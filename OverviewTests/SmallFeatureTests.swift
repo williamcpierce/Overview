@@ -90,3 +90,17 @@ final class TitleEditorTests: OverviewTestCase {
             named: "title-editor", size: NSSize(width: 400, height: 360))
     }
 }
+
+/// The menu bar icon shows whether previews are hidden or being edited.
+final class MenuBarIconTests: XCTestCase {
+    private func symbol(_ hidingAll: Bool, _ editing: Bool) -> String {
+        PreviewManager.menuBarSymbol(hidingAll: hidingAll, editing: editing)
+    }
+
+    func testEachStateHasItsOwnIcon() {
+        XCTAssertEqual(symbol(false, false), "square.2.layers.3d.top.filled")
+        XCTAssertEqual(symbol(true, false), "square.2.layers.3d")
+        XCTAssertEqual(symbol(false, true), "square.3.layers.3d.middle.filled")
+        XCTAssertEqual(symbol(true, true), "square.3.layers.3d")
+    }
+}

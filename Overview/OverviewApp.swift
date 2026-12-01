@@ -6,6 +6,7 @@
  through the app delegate and window service.
 */
 
+import KeyboardShortcuts
 import SwiftUI
 
 @main
@@ -273,9 +274,7 @@ struct OverviewApp: App {
         @ObservedObject var previewManager: PreviewManager
 
         var body: some View {
-            Image(
-                systemName: previewManager.hideAllPreviews
-                    ? "square.2.layers.3d" : "square.2.layers.3d.top.filled")
+            Image(systemName: previewManager.menuBarSymbol)
         }
     }
 
@@ -288,6 +287,8 @@ struct OverviewApp: App {
             Button(previewManager.hideAllPreviews ? "✓ Hide All Previews" : "Hide All Previews") {
                 previewManager.hideAllPreviews.toggle()
             }
+            // Shows the keys set in Settings > Shortcuts, and follows changes to them.
+            .globalKeyboardShortcut(.toggleHideAllPreviews)
         }
     }
 
