@@ -28,15 +28,6 @@ final class SourceServices {
         logger.debug("Initializing source services")
     }
 
-    // MARK: - Window Filtering
-
-    func filterSources(_ sources: [SCWindow], appFilterNames: [String], isFilterBlocklist: Bool)
-        -> [SCWindow]
-    {
-        sourceFilter.filterSources(
-            sources, appFilterNames: appFilterNames, isFilterBlocklist: isFilterBlocklist)
-    }
-
     // MARK: - Focus Management
 
     func focusSource(_ source: SCWindow) {

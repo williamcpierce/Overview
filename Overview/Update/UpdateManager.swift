@@ -13,26 +13,27 @@ import Sparkle
 import SwiftUI
 
 @MainActor
-final class UpdateManager: NSObject, ObservableObject, SPUUpdaterDelegate {
+final class UpdateManager: ObservableObject {
     // Dependencies
     private let logger = AppLogger.settings
     private let updaterController: SPUStandardUpdaterController
+    /// Sparkle holds its delegate weakly.
+    private let channels = UpdateChannels()
 
     // Published State
     @Published private(set) var updater: SPUUpdater
     @Published private(set) var canCheckForUpdates: Bool = false
 
-    override init() {
+    /// - Parameter startingUpdater: Tests pass false, so nothing checks for updates.
+    init(startingUpdater: Bool = true) {
         logger.debug("Initializing update manager")
 
         updaterController = SPUStandardUpdaterController(
-            startingUpdater: true,
-            updaterDelegate: nil,
+            startingUpdater: startingUpdater,
+            updaterDelegate: channels,
             userDriverDelegate: nil
         )
         updater = updaterController.updater
-
-        super.init()
 
         updater.publisher(for: \.canCheckForUpdates)
             .assign(to: &$canCheckForUpdates)
@@ -45,14 +46,5 @@ final class UpdateManager: NSObject, ObservableObject, SPUUpdaterDelegate {
     func checkForUpdates() {
         logger.info("Initiating update check")
         updater.checkForUpdates()
-    }
-
-    // MARK: - SPUUpdaterDelegate
-
-    nonisolated func allowedChannels(for updater: SPUUpdater) -> Set<String> {
-        if Defaults[.enableBetaUpdates] {
-            return Set(["beta"])
-        }
-        return Set()
     }
 }

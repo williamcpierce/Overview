@@ -12,7 +12,6 @@ import SwiftUI
 struct PreviewSettingsTab: View {
     // Dependencies
     private let availableFrameRates = PreviewConstants.availableCaptureFrameRates
-    private let logger = AppLogger.settings
 
     // Private State
     @State private var showingFrameRateInfo: Bool = false
@@ -70,6 +69,11 @@ struct PreviewSettingsTab: View {
                     Defaults.Toggle(
                         "Hide preview for focused source window",
                         key: .hideActiveWindow
+                    )
+
+                    Defaults.Toggle(
+                        "Lower frame rate of hidden previews",
+                        key: .slowHiddenPreviews
                     )
                 }
 

@@ -12,7 +12,6 @@ import SwiftUI
 struct UpdateSettingsTab: View {
     // Dependencies
     @ObservedObject private var updateManager: UpdateManager
-    private let logger = AppLogger.settings
 
     // Private State
     @State private var automaticallyChecksForUpdates: Bool
@@ -45,14 +44,14 @@ struct UpdateSettingsTab: View {
                             updateManager.updater.automaticallyChecksForUpdates = newValue
                         }
 
-                    Toggle("Automatically download updates", isOn: $automaticallyDownloadsUpdates)
+                    Toggle("Automatically download updates", isOn: downloadToggleState)
                         .disabled(!automaticallyChecksForUpdates)
                         .onChange(of: automaticallyDownloadsUpdates) { newValue in
                             updateManager.updater.automaticallyDownloadsUpdates = newValue
                         }
 
-                    Defaults.Toggle("Enable beta updates", key: .enableBetaUpdates).disabled(true)
-                        .help("All updates are beta updates currently, this setting has no effect.")
+                    Defaults.Toggle("Include beta updates", key: .enableBetaUpdates)
+                        .help("Also offer test releases, which may be less reliable.")
                 }
 
                 HStack {
@@ -65,5 +64,13 @@ struct UpdateSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    // Shows off while checking is disabled, without discarding the saved choice.
+    private var downloadToggleState: Binding<Bool> {
+        Binding(
+            get: { automaticallyChecksForUpdates && automaticallyDownloadsUpdates },
+            set: { automaticallyDownloadsUpdates = $0 }
+        )
     }
 }

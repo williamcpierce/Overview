@@ -21,32 +21,45 @@ final class WindowAspectService {
     func synchronizeAspectRatio(
         for window: NSWindow,
         aspectRatio: CGFloat,
-        isCapturing: Bool
+        isCapturing: Bool,
+        isEnabled: Bool,
+        adjustsWidth: Bool = false
     ) {
-        guard isCapturing,
-            aspectRatio != 0,
-            let adjustedSize: NSSize = calculateAdjustedSize(
-                for: window,
-                aspectRatio: aspectRatio
-            )
-        else {
+        guard isEnabled, isCapturing, aspectRatio != 0 else {
+            // Setting resize increments clears any earlier aspect ratio lock.
+            window.resizeIncrements = NSSize(width: 1, height: 1)
             return
         }
 
-        window.setContentSize(adjustedSize)
-        window.contentAspectRatio = NSSize(width: aspectRatio, height: 1)
+        if let adjustedSize: NSSize = calculateAdjustedSize(
+            for: window,
+            aspectRatio: aspectRatio,
+            adjustsWidth: adjustsWidth
+        ) {
+            window.setContentSize(adjustedSize)
+            logger.info("Window resized: \\(Int(adjustedSize.width))x\\(Int(adjustedSize.height))")
+        }
 
-        logger.info("Window resized: \\(Int(adjustedSize.width))x\\(Int(adjustedSize.height))")
+        window.contentAspectRatio = NSSize(width: aspectRatio, height: 1)
     }
 
     // MARK: - Private Methods
 
     private func calculateAdjustedSize(
         for window: NSWindow,
-        aspectRatio: CGFloat
+        aspectRatio: CGFloat,
+        adjustsWidth: Bool
     ) -> NSSize? {
         let windowWidth: CGFloat = window.frame.width
         let windowHeight: CGFloat = window.frame.height
+        if adjustsWidth {
+            let desiredWidth: CGFloat = windowHeight * aspectRatio
+            guard abs(windowWidth - desiredWidth) > Constants.minHeightDifference else {
+                return nil
+            }
+            return NSSize(width: desiredWidth, height: windowHeight)
+        }
+
         let desiredHeight: CGFloat = windowWidth / aspectRatio
 
         let heightDifference: CGFloat = abs(windowHeight - desiredHeight)

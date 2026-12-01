@@ -19,6 +19,7 @@ struct PreviewView: View {
     @ObservedObject private var captureCoordinator: CaptureCoordinator
     private let logger = AppLogger.interface
     let onClose: () -> Void
+    let onDuplicate: () -> Void
 
     // Private State
     @State private var isSelectionViewVisible: Bool = true
@@ -29,22 +30,28 @@ struct PreviewView: View {
     @Default(.captureFrameRate) private var captureFrameRate
     @Default(.hideInactiveApplications) private var hideInactiveApplications
     @Default(.hideActiveWindow) private var hideActiveWindow
+    @Default(.slowHiddenPreviews) private var slowHiddenPreviews
 
     // Window Settings
     @Default(.closeOnCaptureStop) private var closeOnCaptureStop
+    @Default(.syncAspectRatio) private var syncAspectRatio
+    @Default(.aspectAdjustsWidth) private var aspectAdjustsWidth
+    @Default(.keepPreviewsOnTop) private var keepPreviewsOnTop
 
     init(
         previewManager: PreviewManager,
         sourceManager: SourceManager,
         permissionManager: PermissionManager,
         captureCoordinator: CaptureCoordinator,
-        onClose: @escaping () -> Void
+        onClose: @escaping () -> Void,
+        onDuplicate: @escaping () -> Void = {}
     ) {
         self.previewManager = previewManager
         self.sourceManager = sourceManager
         self.permissionManager = permissionManager
         self.captureCoordinator = captureCoordinator
         self.onClose = onClose
+        self.onDuplicate = onDuplicate
     }
 
     var body: some View {
@@ -66,8 +73,14 @@ struct PreviewView: View {
                 )
                 .opacity(isPreviewVisible ? 1 : 0)
         }
-        .frame(minWidth: 100, minHeight: 50)
-        .onAppear(perform: setupCapture)
+        .frame(minWidth: minimumSize.width, minHeight: minimumSize.height)
+        .onAppear {
+            // A duplicated preview may already be capturing by the time it appears.
+            if captureCoordinator.isCapturing {
+                isSelectionViewVisible = false
+            }
+            setupCapture()
+        }
         .onDisappear(perform: teardownCapture)
         .onChange(of: captureCoordinator.capturedFrame?.size) { newSize in
             updatePreviewDimensions(from: captureCoordinator.capturedFrame?.size, to: newSize)
@@ -99,6 +112,25 @@ struct PreviewView: View {
         .onChange(of: captureFrameRate) { _ in
             updatePreviewFrameRate()
         }
+        .onChange(of: slowHiddenPreviews) { _ in
+            updatePreviewFrameRate()
+        }
+    }
+
+    /// At least 100 by 50. While the aspect ratio is locked, both limits are also
+    /// kept in that ratio, so that they can be satisfied together.
+    static func minimumSize(lockedAspectRatio ratio: CGFloat) -> CGSize {
+        let base = CGSize(width: 100, height: 50)
+        guard ratio > 0 else { return base }
+
+        return ratio > base.width / base.height
+            ? CGSize(width: base.height * ratio, height: base.height)
+            : CGSize(width: base.width, height: base.width / ratio)
+    }
+
+    private var minimumSize: CGSize {
+        let isLocked = syncAspectRatio && captureCoordinator.isCapturing
+        return Self.minimumSize(lockedAspectRatio: isLocked ? previewAspectRatio : 0)
     }
 
     // MARK: - View Components
@@ -126,7 +158,8 @@ struct PreviewView: View {
             onEditModeToggle: { previewManager.editModeEnabled.toggle() },
             onSourceWindowFocus: { captureCoordinator.focusSource() },
             teardownCapture: teardownCapture,
-            onClose: onClose
+            onClose: onClose,
+            onDuplicate: onDuplicate
         )
     }
 
@@ -141,7 +174,9 @@ struct PreviewView: View {
             aspectRatio: $previewAspectRatio,
             captureCoordinator: captureCoordinator,
             previewManager: previewManager,
-            sourceManager: sourceManager
+            syncAspectRatio: syncAspectRatio,
+            aspectAdjustsWidth: aspectAdjustsWidth,
+            keepPreviewsOnTop: keepPreviewsOnTop
         )
     }
 
@@ -149,8 +184,7 @@ struct PreviewView: View {
 
     private func setupCapture() {
         Task {
-            logger.info("Initializing capture system")
-            await previewManager.initializeCaptureSystem(captureCoordinator)
+            await previewManager.prepareSources()
         }
     }
 
@@ -182,27 +216,18 @@ struct PreviewView: View {
     }
 
     private func updatePreviewVisibility() {
-        if previewManager.hideAllPreviews {
-            isPreviewVisible = false
-            return
-        }
-
-        let alwaysShown =
-            isSelectionViewVisible || previewManager.editModeEnabled
-            || sourceManager.isOverviewActive
-
-        if alwaysShown {
-            isPreviewVisible = true
-            return
-        }
-
-        let shouldHideForInactiveApps =
-            hideInactiveApplications && !captureCoordinator.isSourceAppFocused
-
-        let shouldHideForActiveWindow =
-            hideActiveWindow && captureCoordinator.isSourceWindowFocused
-
-        isPreviewVisible = !shouldHideForInactiveApps && !shouldHideForActiveWindow
+        isPreviewVisible =
+            PreviewVisibility(
+                hideAllPreviews: previewManager.hideAllPreviews,
+                isSelectingSource: isSelectionViewVisible,
+                isEditing: previewManager.editModeEnabled,
+                isOverviewActive: sourceManager.isOverviewActive,
+                hidesInactiveApplications: hideInactiveApplications,
+                isSourceAppFocused: captureCoordinator.isSourceAppFocused,
+                hidesFocusedWindow: hideActiveWindow,
+                isSourceWindowFocused: captureCoordinator.isSourceWindowFocused
+            ).isVisible
+        captureCoordinator.setPreviewHidden(!isPreviewVisible)
     }
 
     private func updatePreviewFrameRate() {

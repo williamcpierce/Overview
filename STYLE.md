@@ -1,163 +1,80 @@
-# Documentation and Logging Style Guide
+# Style Guide
 
-## Documentation Philosophy
+Code should explain itself through names and structure. Comments say what the
+code cannot: why, and what would go wrong otherwise.
 
-Code should be primarily self-documenting through clear naming and logical structure. Comments should be used sparingly and only when the code's purpose cannot be made obvious through naming alone.
+## Formatting
 
-### File Headers
+`swift-format` with the settings in `.swift-format` decides layout: four spaces,
+100 columns. CI-style check:
 
-Each file requires a minimal header containing:
+```bash
+xcrun swift-format lint --strict -r --configuration .swift-format Overview OverviewTests
+```
 
--   File path
--   Project name
--   Creation date and author
--   Copyright/license information if applicable
--   Brief description for complex components
+The build has no compiler warnings. Keep it that way.
 
-Example:
+## Files
+
+One main type per file, in the folder of its feature, named after the type.
+Each file starts with its path, the project name and, where useful, what it is
+for. Authorship is recorded by git.
 
 ```swift
 /*
- Capture/Services/CaptureServices.swift
+ Capture/CaptureEngine.swift
  Overview
 
- Created by William Pierce on 12/27/24.
-
- A centralized service that coordinates capture-related operations,
- including permission management and stream configuration.
+ Owns one capture stream.
 */
 ```
 
-### Code Organization
+Within a type, group members under short comments (`// Dependencies`,
+`// Published State`, `// Private State`), then `// MARK: -` sections for public
+and private methods.
 
-Properties and methods should be organized into logical groups using regular comments:
+## Types and state
 
-```swift
-// Dependencies
-private let logger = AppLogger.capture
-private let windowManager: WindowManager
+- Prefer value types and pure functions for decisions, so they can be tested
+  without windows or permissions (`PreviewVisibility`, `PreviewCycle`,
+  `SourceListing`).
+- Keep logic out of views. A view reads state and forwards actions.
+- Types with published state are `@MainActor`.
+- `private` by default; `private(set)` for state others only read.
+- Pass dependencies into initializers. Add a parameter with a default when a test
+  needs a substitute, and say that is why.
 
-// Private State
-private var isCapturing: Bool = false
-private var sourceObserver: NSObjectProtocol?
+## Comments
 
-// Published State
-@Published private(set) var isSourceAppFocused: Bool = false
-@Published private(set) var sourceWindowTitle: String?
+- Use `///` for what a type or method is for, when the name is not enough.
+- Explain workarounds where they happen, including the macOS version if known.
+- Do not narrate what the next line does.
 
-// Preview Settings
-@Default(.captureFrameRate) private var captureFrameRate
+## Errors
 
-// Actions
-func startCapture() {
-    // Implementation
-}
-```
+- Do not discard an error silently. Log it, or show it to the user if they asked
+  for the action.
+- Never overwrite stored data that could not be read.
 
-Use `// MARK: -` comments only for major section breaks in larger files:
+## Logging
 
-```swift
-// MARK: - Private Methods
+Each type that logs has one `logger` for its category (`capture`, `interface`,
+`settings`, `shortcuts`, `sources`).
 
-private func validateWindow(_ window: NSWindow) -> Bool {
-    window.contentView != nil && window.frame.size.width > 0
-}
-```
+| Level | For |
+| --- | --- |
+| `debug` | Detail useful while developing |
+| `info` | State changes and finished operations |
+| `warning` | Something unexpected that was handled |
+| `error`, `logError` | Failures |
 
-### Type Documentation
+Messages at `info` and above are kept for the diagnostic report, which the user
+may share: include what helps to diagnose, and nothing more. Do not log in loops
+that run every frame or every second.
 
-Only document complex types that require explanation of their responsibilities or special usage notes. Simple types don't need documentation.
+## Tests
 
-Example:
-
-```swift
-/// Manages the lifecycle and processing of screen capture streams,
-/// handling frame processing, error handling, and state synchronization.
-class CaptureEngine: NSObject, @unchecked Sendable {
-    // Implementation
-}
-```
-
-### Method Documentation
-
-Methods should generally not require documentation. Instead:
-
--   Use clear, descriptive method names that indicate purpose
--   Break complex logic into well-named helper methods
--   Use type signatures to convey parameter requirements
--   Only add documentation for complex algorithms or non-obvious side effects
-
-## Logging Standards
-
-### Logger Configuration
-
-Each class/struct should have a single private logger instance configured for its appropriate category:
-
-```swift
-private let logger = AppLogger.capture  // For capture-related components
-private let logger = AppLogger.interface // For UI-related components
-private let logger = AppLogger.windows   // For window management
-private let logger = AppLogger.settings  // For settings management
-private let logger = AppLogger.shortcuts   // For keyboard shortcut functionality
-```
-
-### Log Levels
-
-Use appropriate log levels based on the information's importance:
-
--   **debug**: Development-time information, disabled in release builds
-
-    ```swift
-    logger.debug("Created layer-backed NSView for frame rendering")
-    ```
-
--   **info**: Important state changes and operations
-
-    ```swift
-    logger.info("Screen recording permission granted")
-    ```
-
--   **warning**: Recoverable issues that might indicate problems
-    ```swift
-    logger.warning("No process ID found for window: '\(window.title ?? "untitled")'")
-    ```
-
-### Error Logging
-
-Always use `logError` for error conditions, providing context when available:
-
-```swift
-logger.logError(error, context: "Failed to update stream configuration")
-```
-
-For error messages without an Error object, use `error`:
-
-```swift
-logger.error("Missing content scale in attachments")
-```
-
-### Logging Best Practices
-
-1. **Be Selective**: Log meaningful state changes and operations, not routine method calls
-2. **Use Debug Level**: For detailed information needed during development
-3. **Include Context**: Log relevant identifiers and values that aid troubleshooting
-4. **Performance**: Avoid logging in tight loops or high-frequency operations
-
-### Examples of Good Logging
-
-```swift
-// State changes
-logger.info("Window opacity updated to \(Int(windowOpacity * 100))%")
-
-// Operation results
-logger.info("Retrieved \(filteredWindows.count) windows for binding")
-
-// Initialization
-logger.debug("Initializing capture services")
-
-// Error with context
-logger.logError(error, context: "Failed to update stream configuration")
-
-// Direct error message
-logger.error("Invalid window state detected")
-```
+- Name a test after the behaviour: `testAHiddenWindowIsStillFound`.
+- Note the issue number when it is the reason for the test.
+- Wait for a condition rather than sleeping for a fixed time, where possible.
+- Prefer checking what the user would see to checking internal state.

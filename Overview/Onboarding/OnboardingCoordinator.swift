@@ -17,10 +17,6 @@ final class OnboardingCoordinator: ObservableObject {
         case granted
     }
 
-    struct PermissionStatuses {
-        let screenRecording: Bool
-    }
-
     // Dependencies
     private let logger = AppLogger.interface
 
@@ -53,7 +49,7 @@ final class OnboardingCoordinator: ObservableObject {
         let onboardingView = OnboardingView(coordinator: self).cornerRadius(8)
         let hostingView = NSHostingView(rootView: onboardingView)
 
-        let window = NSWindow(
+        let window = OnboardingWindow(
             contentRect: NSRect(x: 0, y: 0, width: 500, height: 320),
             styleMask: [.fullSizeContentView],
             backing: .buffered,
@@ -81,6 +77,10 @@ final class OnboardingCoordinator: ObservableObject {
     func requestScreenRecordingPermission() {
         logger.debug("Requesting screen recording permission")
         startPermissionMonitoring()
+
+        // Asks macOS to show its prompt and add Overview to the Screen Recording
+        // list. Querying shareable content alone does not reliably do either.
+        CGRequestScreenCaptureAccess()
 
         Task {
             do {
@@ -121,27 +121,12 @@ final class OnboardingCoordinator: ObservableObject {
         continuationHandler = nil
     }
 
-    func restartApp() {
-        logger.debug("Initiating application restart")
-
-        let process = Process()
-        process.executableURL = Bundle.main.executableURL
-        process.arguments = []
-
-        do {
-            try process.run()
-            NSApplication.shared.terminate(nil)
-        } catch {
-            logger.logError(error, context: "Failed to restart application")
-        }
-    }
-
     // MARK: - Permission Monitoring
 
     private func startPermissionMonitoring() {
         guard permissionCheckTimer == nil else { return }
 
-        permissionCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) {
+        permissionCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) {
             [weak self] _ in
             Task { @MainActor [weak self] in
                 await self?.checkPermissions()
@@ -173,4 +158,10 @@ final class OnboardingCoordinator: ObservableObject {
             stopPermissionMonitoring()
         }
     }
+}
+
+// A window without a title bar cannot become key by default, which leaves its
+// buttons drawn in the inactive style and hard to read in light mode.
+final class OnboardingWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
 }

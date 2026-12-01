@@ -7,6 +7,12 @@
 
 import Foundation
 
+/// A layout as shown in, and read from, the JSON editor.
+struct LayoutJSON: Codable {
+    var name: String
+    var windows: [Window]
+}
+
 struct Layout: Codable, Identifiable, Equatable {
     let id: UUID
     var name: String

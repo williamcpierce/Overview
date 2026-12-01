@@ -12,9 +12,12 @@ import KeyboardShortcuts
 extension KeyboardShortcuts.Name {
     static let focusSelectedWindow = Self("focusSelectedWindow")
     static let toggleHideAllPreviews = Self("toggleHideAllPreviews")
+    static let cyclePreviewsForward = Self("cyclePreviewsForward")
+    static let cyclePreviewsBackward = Self("cyclePreviewsBackward")
+    static let holdToEditPreviews = Self("holdToEditPreviews")
 }
 
-extension KeyboardShortcuts.Name: Codable {
+extension KeyboardShortcuts.Name: @retroactive Codable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(self.rawValue)

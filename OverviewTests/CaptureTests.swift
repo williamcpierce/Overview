@@ -1,0 +1,156 @@
+import Defaults
+import ScreenCaptureKit
+import XCTest
+
+/// Checks that were done by hand: picking a source, live video, and what happens
+/// when the source changes. Uses real capture and the preview's real controls.
+@MainActor
+final class CaptureTests: LivePreviewTestCase {
+    func testPickingASourceShowsItsLiveVideo() async throws {
+        let target = openTarget("Target One")
+
+        let (preview, coordinator) = try await startShowing("Target One")
+
+        XCTAssertTrue(coordinator.isCapturing)
+        XCTAssertEqual(coordinator.sourceWindowTitle, "Target One")
+        try await waitForPicture(of: preview, "the preview is red") {
+            isMostly(.red, color(in: $0, atX: 0.5, y: 0.6))
+        }
+
+        target.backgroundColor = .blue
+
+        try await waitForPicture(of: preview, "the preview follows the change to blue") {
+            isMostly(.blue, color(in: $0, atX: 0.5, y: 0.6))
+        }
+    }
+
+    /// Issue #5.
+    func testPreviewTakesTheShapeOfAResizedSource() async throws {
+        let target = openTarget("Resizable", size: NSSize(width: 640, height: 300))
+        let (preview, coordinator) = try await startShowing("Resizable")
+        try await waitUntil("the preview is wide") {
+            preview.frame.width > preview.frame.height * 1.5
+        }
+
+        target.setContentSize(NSSize(width: 300, height: 480))
+        let shape = target.frame.width / target.frame.height
+
+        try await waitUntil("frames take the new shape", timeout: 10) {
+            guard let size = coordinator.capturedFrame?.size else { return false }
+            return abs(size.width / size.height - shape) < 0.05
+        }
+        try await waitUntil("the preview window does too") {
+            abs(preview.frame.width / preview.frame.height - shape) < 0.05
+        }
+    }
+
+    func testClosingTheSourceReturnsThePreviewToTheList() async throws {
+        var target: NSWindow? = openTarget("Short Lived")
+        let (preview, coordinator) = try await startShowing("Short Lived")
+
+        destroy(&target)
+
+        try await waitUntil("capture stops", timeout: 20) { !coordinator.isCapturing }
+        XCTAssertNil(coordinator.capturedFrame)
+        try await waitForPicture(of: preview, "the video is gone") {
+            !isMostly(.red, color(in: $0, atX: 0.5, y: 0.6))
+        }
+    }
+
+    func testClosingTheSourceCanCloseThePreview() async throws {
+        Defaults[.closeOnCaptureStop] = true
+        var target: NSWindow? = openTarget("Short Lived")
+        _ = try await startShowing("Short Lived")
+
+        destroy(&target)
+
+        try await waitUntil("the preview closes", timeout: 20) {
+            manager.captureCoordinators.isEmpty
+        }
+    }
+
+    /// A hidden or minimized source has not gone away.
+    func testHidingTheSourceKeepsTheCapture() async throws {
+        let target = openTarget("Hidden")
+        let (preview, coordinator) = try await startShowing("Hidden")
+
+        target.orderOut(nil)
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        XCTAssertTrue(coordinator.isCapturing)
+
+        target.backgroundColor = .blue
+        target.orderFrontRegardless()
+        try await waitForPicture(of: preview, "video resumes") {
+            isMostly(.blue, color(in: $0, atX: 0.5, y: 0.6))
+        }
+    }
+
+    func testStopCaptureFromTheMenu() async throws {
+        _ = openTarget("Stoppable")
+        let (preview, coordinator) = try await startShowing("Stoppable")
+
+        try chooseMenuItem("Stop Capture", in: preview)
+
+        try await waitUntil("capture stops") { !coordinator.isCapturing }
+        try await waitForPicture(of: preview, "the video is gone") {
+            !isMostly(.red, color(in: $0, atX: 0.5, y: 0.6))
+        }
+    }
+
+    func testChangingTheFrameRateKeepsCapturing() async throws {
+        _ = openTarget("Steady")
+        let (_, coordinator) = try await startShowing("Steady")
+
+        Defaults[.captureFrameRate] = 60
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        XCTAssertTrue(coordinator.isCapturing)
+        XCTAssertNotNil(coordinator.capturedFrame)
+    }
+
+    /// Issues #249 and #261, with a live stream.
+    func testReplacingPreviewsStopsTheirCapture() async throws {
+        _ = openTarget("Replaced")
+        let (_, coordinator) = try await startShowing("Replaced")
+
+        Defaults[.closeWindowsOnApply] = true
+        manager.applyLayout(Layout(name: "empty", windows: []))
+
+        try await waitUntil("capture stops") { !coordinator.isCapturing }
+    }
+
+    /// Issue #261, after a real capture.
+    func testAPreviewThatCapturedIsFreedWhenClosed() async throws {
+        _ = openTarget("Freed")
+        weak var coordinator: CaptureCoordinator?
+        weak var preview: NSWindow?
+        do {
+            let (window, capture) = try await startShowing("Freed")
+            preview = window
+            coordinator = capture
+            try chooseMenuItem("Close Window", in: window)
+        }
+
+        try await waitUntil("the capture is released") { coordinator == nil }
+        _ = preview
+    }
+
+    /// A game can replace its window, for example when it switches to full screen.
+    /// Recovery then follows the new window. PR #409 by @madejusz.
+    func testRecoveryFollowsAWindowThatWasReplaced() async throws {
+        var original: NSWindow? = openTarget("Replaced")
+        let (_, coordinator) = try await startShowing("Replaced")
+        let replacement = openTarget("Replaced", color: .blue)
+        let newID = CGWindowID(replacement.windowNumber)
+        destroy(&original)
+
+        // macOS goes on listing a closed window for a moment.
+        for _ in 0..<50 where coordinator.selectedSource?.windowID != newID {
+            await coordinator.reacquireSource()
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+
+        XCTAssertEqual(coordinator.selectedSource?.windowID, newID)
+        XCTAssertEqual(coordinator.sourceWindowTitle, "Replaced")
+    }
+}
