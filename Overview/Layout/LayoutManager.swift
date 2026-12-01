@@ -67,6 +67,15 @@ final class LayoutManager: ObservableObject {
         layouts[index] = layout
     }
 
+    func setOpensWithWindows(id: UUID, _ opensWithWindows: Bool) {
+        guard let index = layouts.firstIndex(where: { $0.id == id }) else {
+            logger.warning("Attempted to update non-existent layout: \(id)")
+            return
+        }
+        layouts[index].update(opensWithWindows: opensWithWindows)
+        logger.info("Layout '\(layouts[index].name)' opens with its windows: \(opensWithWindows)")
+    }
+
     func deleteLayout(id: UUID) {
         guard layouts.contains(where: { $0.id == id }) else {
             logger.warning("Attempted to delete non-existent layout: \(id)")
@@ -100,9 +109,13 @@ final class LayoutManager: ObservableObject {
         layouts = imported.map { entry in
             let match = layouts.first { $0.name.lowercased() == entry.name.lowercased() }
             guard var layout = match else {
-                return Layout(name: entry.name, windows: entry.windows)
+                return Layout(
+                    name: entry.name, windows: entry.windows,
+                    opensWithWindows: entry.opensWithWindows)
             }
-            layout.update(name: entry.name, windows: entry.windows)
+            layout.update(
+                name: entry.name, windows: entry.windows,
+                opensWithWindows: entry.opensWithWindows)
             return layout
         }
 
@@ -116,7 +129,9 @@ final class LayoutManager: ObservableObject {
     func exportJSON() -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let entries = layouts.map { LayoutJSON(name: $0.name, windows: $0.windows) }
+        let entries = layouts.map {
+            LayoutJSON(name: $0.name, windows: $0.windows, opensWithWindows: $0.opensWithWindows)
+        }
         let data = (try? encoder.encode(entries)) ?? Data("[]".utf8)
         return String(decoding: data, as: UTF8.self)
     }

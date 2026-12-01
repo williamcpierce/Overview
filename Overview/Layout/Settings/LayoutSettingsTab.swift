@@ -57,11 +57,9 @@ struct LayoutSettingsTab: View {
                                     VStack(alignment: .leading) {
                                         Text(layout.name)
                                             .lineLimit(1)
-                                        Text(
-                                            "\(layout.windows.count) \(layout.windows.count == 1 ? "window" : "windows")"
-                                        )
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                                        Text(Self.summary(of: layout))
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
                                     }
                                     Spacer()
                                     Button {
@@ -93,6 +91,20 @@ struct LayoutSettingsTab: View {
                                     }
                                     .buttonStyle(.plain)
                                     .help("Delete layout")
+
+                                    Toggle(
+                                        "Open with windows",
+                                        isOn: Binding(
+                                            get: { layout.opensWithWindows },
+                                            set: {
+                                                layoutManager.setOpensWithWindows(
+                                                    id: layout.id, $0)
+                                            })
+                                    )
+                                    .labelsHidden()
+                                    .toggleStyle(.switch)
+                                    .controlSize(.mini)
+                                    .help("Open each preview whenever its window appears")
                                 }
                             }
                         }
@@ -188,6 +200,12 @@ struct LayoutSettingsTab: View {
                 },
                 onSave: { applyJSON(layoutsJSON) })
         }
+    }
+
+    /// How many windows a layout has, and whether it opens with them.
+    static func summary(of layout: Layout) -> String {
+        let count = "\(layout.windows.count) \(layout.windows.count == 1 ? "window" : "windows")"
+        return layout.opensWithWindows ? "\(count) · opens with its windows" : count
     }
 
     // MARK: - Actions

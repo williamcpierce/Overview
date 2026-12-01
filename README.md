@@ -67,7 +67,8 @@ Every settings section has an info button explaining each of its options.
 -   **Overlays:** focus border; title with what to show, position and alignment;
     application icon
 -   **Layouts:** save, apply and update arrangements, including which window each
-    preview showed; apply one on launch; edit as JSON
+    preview showed; apply one on launch; open each preview whenever its window
+    appears, such as a game client starting; edit as JSON
 -   **Shortcuts:** hide all previews, cycle through previewed applications, hold
     to edit previews; switch to windows by title or application name
 -   **Sources:** blocklist or allowlist by application and window title; group the

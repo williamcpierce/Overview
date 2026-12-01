@@ -3,8 +3,8 @@
  Overview
 
  Tells observers when focus may have changed (another application, or one of
- Overview's windows, became active), and once a second, to check window titles
- and sizes.
+ Overview's windows, became active), and ten times a second, to check window
+ titles and sizes.
 */
 
 import ScreenCaptureKit
@@ -12,6 +12,10 @@ import ScreenCaptureKit
 final class SourceObserverService {
     // Dependencies
     private let logger = AppLogger.sources
+
+    /// Short enough that a preview follows its window closing or being renamed
+    /// without a visible delay.
+    static let titleCheckInterval: TimeInterval = 0.1
 
     // Private State
     private var focusObservers: [UUID: () async -> Void] = [:]
@@ -116,7 +120,9 @@ final class SourceObserverService {
         titleCheckTimer?.invalidate()
         logger.debug("Starting title check timer")
 
-        titleCheckTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
+        titleCheckTimer = Timer.scheduledTimer(
+            withTimeInterval: Self.titleCheckInterval, repeats: true
+        ) {
             [weak self] _ in
             Task { @MainActor [weak self] in
                 await self?.checkTitles()

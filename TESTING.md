@@ -27,6 +27,7 @@ Each file covers one area, named after it.
 | `PreviewLogicTests` | When a preview shows, its title, size and the menu bar icon |
 | `SourceTests` | Filtering, listing and finding windows again |
 | `ShortcutTests`, `LayoutTests` | Shortcuts and their titles; layouts and JSON |
+| `LayoutFollowingTests` | Layouts that open with their windows: the decisions, storage, and against test windows |
 | `SettingsTests`, `InterfaceTests`, `NumberFieldTests` | Settings, help and screens |
 | `StoredDataTests`, `ConfigurationTests` | Data from older versions; defaults, updates, permission |
 | `DiagnosticsTests`, `CompatibilityTests`, `SystemIntegrationTests` | Report, symbols, login item, color panel |
@@ -72,6 +73,10 @@ them to the Overview target as usual.
 - Dragging a preview over the menu bar, and that it stays there after a restart
 - After the Mac sleeps and wakes, previews come back or offer the source list
 - A layout reopens its windows after the applications have been restarted
+- A layout that opens with its windows, with real game clients: each preview opens in
+  its place as its client starts, and after Overview restarts no client has two; with
+  "Close a preview when its capture stops" on, each closes with its client; a client
+  that logs in after starting is found once the layout has its logged-in title
 - The menu bar icon: two layers, the top filled, normally; two outlined while all
   previews are hidden; three, the middle filled, in edit mode; three outlined in
   edit mode while all are hidden
