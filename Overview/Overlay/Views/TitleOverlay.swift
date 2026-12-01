@@ -23,28 +23,27 @@ struct TitleOverlay: View {
     @Default(.sourceTitleType) private var sourceTitleType
 
     var body: some View {
-        Group {
-            if sourceTitleEnabled && sourceTitleType == .windowTitle,
-                let title = windowTitle
-            {
-                titleContainer(for: title)
-            }
-
-            if sourceTitleEnabled && sourceTitleType == .appName,
-                let title = applicationTitle
-            {
-                titleContainer(for: title)
-            } else if sourceTitleEnabled && sourceTitleType == .fullTitle {
-                let combinedTitle = Self.fullTitle(
-                    applicationTitle: applicationTitle,
-                    windowTitle: windowTitle
-                )
-
-                if let title = combinedTitle, !title.isEmpty {
-                    titleContainer(for: title)
-                }
-            }
+        if sourceTitleEnabled,
+            let title = Self.title(
+                ofType: sourceTitleType, applicationTitle: applicationTitle,
+                windowTitle: windowTitle)
+        {
+            titleContainer(for: title)
         }
+    }
+
+    /// The text to show for the chosen title type, or nil if there is none.
+    static func title(ofType type: TitleType, applicationTitle: String?, windowTitle: String?)
+        -> String?
+    {
+        let title: String?
+        switch type {
+        case .windowTitle: title = windowTitle
+        case .appName: title = applicationTitle
+        case .fullTitle:
+            title = fullTitle(applicationTitle: applicationTitle, windowTitle: windowTitle)
+        }
+        return title?.isEmpty == false ? title : nil
     }
 
     // MARK: - Private Views

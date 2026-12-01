@@ -136,6 +136,24 @@ final class TitleOverlayTests: XCTestCase {
         XCTAssertEqual(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: "Win"), "Win")
         XCTAssertNil(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: nil))
     }
+
+    func testEachTitleTypeShowsItsTitle() {
+        func title(_ type: TitleType, _ app: String?, _ window: String?) -> String? {
+            TitleOverlay.title(ofType: type, applicationTitle: app, windowTitle: window)
+        }
+        XCTAssertEqual(title(.windowTitle, "App", "Win"), "Win")
+        XCTAssertEqual(title(.appName, "App", "Win"), "App")
+        XCTAssertEqual(title(.fullTitle, "App", "Win"), "App: Win")
+        XCTAssertNil(title(.appName, nil, "Win"))
+    }
+
+    /// An empty title showed as an empty dark box.
+    func testAnEmptyTitleShowsNothing() {
+        XCTAssertNil(
+            TitleOverlay.title(ofType: .windowTitle, applicationTitle: "App", windowTitle: ""))
+        XCTAssertNil(
+            TitleOverlay.title(ofType: .fullTitle, applicationTitle: nil, windowTitle: nil))
+    }
 }
 
 /// PR #424: finding a saved window again. Issues #405, #149 and #12.
