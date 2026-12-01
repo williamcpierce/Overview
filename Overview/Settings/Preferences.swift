@@ -12,7 +12,7 @@ extension Defaults.Keys {
     static let preferenceNames: [String] = [
         // General
         saveWindowsOnQuit.name, restoreWindowsOnLaunch.name, rememberPreviewSources.name,
-        createOnLaunch.name, enableBetaUpdates.name,
+        createOnLaunch.name, showInDock.name, enableBetaUpdates.name,
         // Captures
         captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
         hideInactiveApplications.name, hideActiveWindow.name,

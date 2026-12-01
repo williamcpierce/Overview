@@ -83,6 +83,11 @@ extension InfoPopoverContent {
                 text:
                     "Opens one new preview at launch when there were none to restore, so there is somewhere to choose a source."
             ),
+            Section(
+                title: "Keep Overview in the Dock and App Switcher",
+                text:
+                    "Shows Overview in the Dock and in the app switcher (⌘-Tab) all the time. When off, Overview is in the menu bar only, and appears in the Dock and app switcher only while Settings is open."
+            ),
         ]
     )
 }

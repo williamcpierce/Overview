@@ -18,6 +18,7 @@ struct LaunchSettingsSection: View {
             Defaults.Toggle("Restore previews on launch", key: .restoreWindowsOnLaunch)
             Defaults.Toggle("Reopen each preview's window", key: .rememberPreviewSources)
             Defaults.Toggle("Open a preview if none are restored", key: .createOnLaunch)
+            Defaults.Toggle("Keep Overview in the Dock and app switcher", key: .showInDock)
         }
     }
 }

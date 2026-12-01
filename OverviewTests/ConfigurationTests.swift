@@ -56,6 +56,7 @@ final class ConfigurationTests: OverviewTestCase {
         XCTAssertEqual(Defaults[.defaultWindowHeight], 162)
         XCTAssertTrue(Defaults[.syncAspectRatio])
         XCTAssertTrue(Defaults[.createOnLaunch])
+        XCTAssertFalse(Defaults[.showInDock])
         XCTAssertTrue(Defaults[.saveWindowsOnQuit])
         XCTAssertTrue(Defaults[.restoreWindowsOnLaunch])
         XCTAssertFalse(Defaults[.closeOnCaptureStop])
