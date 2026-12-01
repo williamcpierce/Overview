@@ -40,6 +40,21 @@ final class PreviewManager: ObservableObject {
             }
     }
 
+    /// The menu bar icon for the previews' state: outlined while all are hidden,
+    /// with a third layer in edit mode.
+    nonisolated static func menuBarSymbol(hidingAll: Bool, editing: Bool) -> String {
+        switch (hidingAll, editing) {
+        case (false, false): return "square.2.layers.3d.top.filled"
+        case (true, false): return "square.2.layers.3d"
+        case (false, true): return "square.3.layers.3d.middle.filled"
+        case (true, true): return "square.3.layers.3d"
+        }
+    }
+
+    var menuBarSymbol: String {
+        Self.menuBarSymbol(hidingAll: hideAllPreviews, editing: editModeEnabled)
+    }
+
     /// Asks for permission if needed, then lists the available sources.
     func prepareSources() async {
         do {
