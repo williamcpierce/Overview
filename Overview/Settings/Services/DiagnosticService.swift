@@ -137,10 +137,7 @@ final class DiagnosticService {
     }
 
     private func previews() -> [PreviewDetails] {
-        NSApp.windows
-            .filter {
-                $0.contentView?.ancestorOrSelf(ofType: NSHostingView<PreviewView>.self) != nil
-            }
+        WindowServices.shared.windowStorage.previewWindows()
             .map { window in
                 PreviewDetails(
                     frame: SavedWindow(frame: window.frame),

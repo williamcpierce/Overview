@@ -2,7 +2,8 @@
  Window/WindowManager.swift
  Overview
 
- Coordinates window lifecycle management and state persistence.
+ The open preview windows: creating, closing and duplicating them, applying
+ layouts, and restoring them on launch.
 */
 
 import Combine
@@ -58,6 +59,11 @@ final class WindowManager: ObservableObject {
             else { return nil }
             return SavedSource(source)
         }
+        windowServices.windowStorage.previewWindows = { [weak self] in
+            guard let self else { return WindowStorageService.windowsShowingPreviews() }
+            // In the application's order, which is stable, rather than the set's.
+            return NSApp.windows.filter { self.activeWindows.contains($0) }
+        }
         logger.debug("Window manager initialized")
     }
 
@@ -67,7 +73,6 @@ final class WindowManager: ObservableObject {
         }
     }
 
-    /// The capture coordinator of each open preview.
     var captureCoordinators: [CaptureCoordinator] {
         Array(windowCoordinators.values)
     }
@@ -148,15 +153,17 @@ final class WindowManager: ObservableObject {
         return CGSize(width: size.width * scale, height: size.height * scale)
     }
 
+    /// The window is gone from the manager's lists at once, so that saving or
+    /// cycling straight afterwards does not include it.
     func closeWindow(_ window: NSWindow) {
-        Task {
-            window.orderOut(self)
-            activeWindows.remove(window)
-            windowDelegates.removeValue(forKey: window)
+        guard activeWindows.remove(window) != nil else { return }
+        window.orderOut(self)
+        windowDelegates.removeValue(forKey: window)
+        let coordinator = windowCoordinators.removeValue(forKey: window)
 
-            // Ordering a window out does not make its view disappear, so stop the
-            // capture and release the view here, however the close was requested.
-            let coordinator = windowCoordinators.removeValue(forKey: window)
+        // Ordering a window out does not make its view disappear, so stop the
+        // capture and release the view here, however the close was requested.
+        Task {
             await coordinator?.stopCapture()
             window.contentView = nil
             logger.debug("Window closed successfully")
@@ -174,12 +181,10 @@ final class WindowManager: ObservableObject {
         var restoredCount: Int = 0
 
         if Defaults[.restoreWindowsOnLaunch] {
-            windowServices.windowStorage.restoreWindows { [weak self] saved in
-                guard let self = self else { return }
+            for saved in windowServices.windowStorage.savedWindows() {
                 do {
                     try openSavedWindow(saved)
                     restoredCount += 1
-                    logger.debug("Restored window \(restoredCount)")
                 } catch {
                     logger.logError(error, context: "Failed to restore window \(restoredCount + 1)")
                 }
@@ -224,8 +229,7 @@ final class WindowManager: ObservableObject {
             closeAllWindows()
         }
 
-        windowServices.windowStorage.applyWindows(layout.windows) { [weak self] saved in
-            guard let self = self else { return }
+        for saved in layout.windows {
             do {
                 try openSavedWindow(saved)
             } catch {
@@ -233,7 +237,7 @@ final class WindowManager: ObservableObject {
                     error, context: "Failed to create window from layout '\(layout.name)'")
             }
         }
-        logger.info("Applied window layout: '\(layout.name)'")
+        logger.info("Applied window layout '\(layout.name)' with \(layout.windows.count) windows")
     }
 
     // MARK: - Private Methods

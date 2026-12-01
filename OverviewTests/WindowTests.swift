@@ -132,6 +132,22 @@ final class WindowServiceTests: OverviewTestCase {
         XCTAssertTrue(window.collectionBehavior.contains(.managed))
         configuration.updateMissionControl(window, isManaged: false)
         XCTAssertFalse(window.collectionBehavior.contains(.managed))
+        XCTAssertTrue(window.collectionBehavior.contains(.transient))
+    }
+
+    /// "Show on all desktops" changes only its own behavior.
+    func testAllDesktopsSetting() throws {
+        let window = try makeWindow()
+        let configuration = WindowServices.shared.windowConfiguration
+        configuration.updateMissionControl(window, isManaged: false)
+
+        configuration.updateAllDesktops(window, joinsAll: true)
+        XCTAssertTrue(window.collectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertTrue(window.collectionBehavior.contains(.transient))
+
+        configuration.updateAllDesktops(window, joinsAll: false)
+        XCTAssertFalse(window.collectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertTrue(window.collectionBehavior.contains(.transient))
     }
 
     /// Issue #415: a window that cannot become key draws inactive buttons.
@@ -177,5 +193,52 @@ final class MenuBarPlacementTests: XCTestCase {
         let screen = try XCTUnwrap(NSScreen.screens.first).frame
         let atTop = NSRect(x: screen.minX + 50, y: screen.maxY - 100, width: 300, height: 100)
         XCTAssertEqual(atTop.ensureOnScreen(), atTop)
+    }
+}
+
+/// "Show in Mission Control" sets one behavior or the other, never both.
+final class MissionControlBehaviorTests: XCTestCase {
+    private func behavior(_ start: NSWindow.CollectionBehavior, _ shown: Bool)
+        -> NSWindow.CollectionBehavior
+    {
+        WindowConfigurationService.behavior(start, showsInMissionControl: shown)
+    }
+
+    func testOnAndOffAreBothExplicit() {
+        XCTAssertEqual(behavior([], true), [.managed])
+        XCTAssertEqual(behavior([], false), [.transient])
+    }
+
+    func testSwitchingKeepsOtherBehaviors() {
+        let onAllDesktops: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .managed]
+        XCTAssertEqual(behavior(onAllDesktops, false), [.canJoinAllSpaces, .transient])
+        XCTAssertEqual(behavior([.canJoinAllSpaces, .transient], true), onAllDesktops)
+        XCTAssertEqual(behavior([.stationary], true), [.managed])
+    }
+}
+
+/// Where a new preview opens.
+@MainActor
+final class NewPreviewPlacementTests: OverviewTestCase {
+    private let position = WindowServices.shared.windowPosition
+
+    private func frame(_ width: CGFloat, _ height: CGFloat, count: Int) -> NSRect {
+        position.createDefaultFrame(defaultWidth: width, defaultHeight: height, windowCount: count)
+    }
+
+    func testTheFirstOpensCenteredAndEachNextOneOffset() throws {
+        let screen = try XCTUnwrap(NSScreen.main).visibleFrame
+        let first = frame(288, 162, count: 0)
+        let second = frame(288, 162, count: 1)
+
+        XCTAssertEqual(first.size, CGSize(width: 288, height: 162))
+        XCTAssertEqual(first.midX, screen.midX, accuracy: 1)
+        XCTAssertEqual(first.midY, screen.midY, accuracy: 1)
+        XCTAssertEqual(second.minX - first.minX, 25)
+        XCTAssertEqual(second.minY - first.minY, -25)
+    }
+
+    func testNoSmallerThanAPreviewCanBe() {
+        XCTAssertEqual(frame(10, 10, count: 0).size, PreviewWindow.minimumSize)
     }
 }

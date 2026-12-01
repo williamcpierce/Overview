@@ -2,8 +2,8 @@
  Preview/PreviewView.swift
  Overview
 
- The main preview interface, coordinating capture state, window visibility,
- and user interactions across the application's preview functionality.
+ One preview window's content: the source list or the capture, with its
+ overlays, and the rules for when it is shown.
 */
 
 import Defaults
@@ -34,6 +34,9 @@ struct PreviewView: View {
     @Default(.syncAspectRatio) private var syncAspectRatio
     @Default(.aspectAdjustsWidth) private var aspectAdjustsWidth
     @Default(.keepPreviewsOnTop) private var keepPreviewsOnTop
+    @Default(.windowShadowEnabled) private var windowShadowEnabled
+    @Default(.managedByMissionControl) private var managedByMissionControl
+    @Default(.assignPreviewsToAllDesktops) private var assignPreviewsToAllDesktops
 
     init(
         previewManager: PreviewManager,
@@ -112,10 +115,10 @@ struct PreviewView: View {
         }
     }
 
-    /// At least 100 by 50. While the aspect ratio is locked, both limits are also
-    /// kept in that ratio, so that they can be satisfied together.
+    /// At least `PreviewWindow.minimumSize`. While the aspect ratio is locked, both
+    /// limits are kept in that ratio, so that they can be satisfied together.
     static func minimumSize(lockedAspectRatio ratio: CGFloat) -> CGSize {
-        let base = CGSize(width: 100, height: 50)
+        let base = PreviewWindow.minimumSize
         guard ratio > 0 else { return base }
 
         return ratio > base.width / base.height
@@ -171,7 +174,10 @@ struct PreviewView: View {
             previewManager: previewManager,
             syncAspectRatio: syncAspectRatio,
             aspectAdjustsWidth: aspectAdjustsWidth,
-            keepPreviewsOnTop: keepPreviewsOnTop
+            keepPreviewsOnTop: keepPreviewsOnTop,
+            hasShadow: windowShadowEnabled,
+            showsInMissionControl: managedByMissionControl,
+            showsOnAllDesktops: assignPreviewsToAllDesktops
         )
     }
 

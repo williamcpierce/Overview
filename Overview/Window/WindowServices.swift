@@ -2,7 +2,7 @@
  Window/WindowServices.swift
  Overview
 
- Provides centralized access to window services.
+ The shared services for preview windows.
 */
 
 import ScreenCaptureKit
@@ -34,7 +34,7 @@ final class WindowServices {
         if let frame: NSRect = providedFrame {
             windowFrame = frame.ensureOnScreen()
         } else {
-            windowFrame = try windowPosition.createDefaultFrame(
+            windowFrame = windowPosition.createDefaultFrame(
                 defaultWidth: defaultSize.width,
                 defaultHeight: defaultSize.height,
                 windowCount: windowCount

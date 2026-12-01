@@ -256,6 +256,38 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         try await waitUntil("on top again") { preview.level == .statusBar + 1 }
     }
 
+    /// Each window setting reaches open previews when it changes, not at the next
+    /// change of something else. Previews no longer redraw for every frame, which
+    /// used to hide that these were not watched.
+    func testWindowSettingsApplyToOpenPreviewsStraightAway() async throws {
+        _ = openTarget("Settings")
+        let (preview, _) = try await startShowing("Settings")
+        try await waitUntil("a shadow by default") { preview.hasShadow }
+        // A new preview redraws while it takes its source's shape, which would apply
+        // any setting. Wait until it is still.
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+
+        Defaults[.windowShadowEnabled] = false
+        try await waitUntil("the shadow goes", timeout: 2) { !preview.hasShadow }
+
+        Defaults[.assignPreviewsToAllDesktops] = true
+        try await waitUntil("on all desktops", timeout: 2) {
+            preview.collectionBehavior.contains(.canJoinAllSpaces)
+        }
+
+        Defaults[.managedByMissionControl] = false
+        try await waitUntil("hidden in Mission Control", timeout: 2) {
+            preview.collectionBehavior.contains(.transient)
+                && !preview.collectionBehavior.contains(.managed)
+        }
+
+        Defaults[.managedByMissionControl] = true
+        try await waitUntil("shown in Mission Control again", timeout: 2) {
+            preview.collectionBehavior.contains(.managed)
+                && !preview.collectionBehavior.contains(.transient)
+        }
+    }
+
     /// Issues #360 and #221.
     func testTheAspectSettingActsOnACapturingPreview() async throws {
         _ = openTarget("Wide", size: NSSize(width: 640, height: 320))

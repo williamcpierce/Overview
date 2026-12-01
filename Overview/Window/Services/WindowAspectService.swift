@@ -2,7 +2,7 @@
  Window/Services/WindowAspectService.swift
  Overview
 
- Manages window aspect ratio calculations and adjustments.
+ Keeps a preview window in its source's shape.
 */
 
 import AppKit
@@ -10,7 +10,8 @@ import AppKit
 final class WindowAspectService {
     // Constants
     private struct Constants {
-        static let minHeightDifference: CGFloat = 1.0
+        /// Smaller differences are rounding, not worth a resize.
+        static let minSizeDifference: CGFloat = 1.0
     }
 
     // Dependencies
@@ -35,7 +36,7 @@ final class WindowAspectService {
             adjustsWidth: adjustsWidth
         ) {
             window.setContentSize(adjustedSize)
-            logger.info("Window resized: \\(Int(adjustedSize.width))x\\(Int(adjustedSize.height))")
+            logger.info("Window resized: \(Int(adjustedSize.width))x\(Int(adjustedSize.height))")
         }
 
         window.contentAspectRatio = NSSize(width: aspectRatio, height: 1)
@@ -52,7 +53,7 @@ final class WindowAspectService {
         let windowHeight: CGFloat = window.frame.height
         if adjustsWidth {
             let desiredWidth: CGFloat = windowHeight * aspectRatio
-            guard abs(windowWidth - desiredWidth) > Constants.minHeightDifference else {
+            guard abs(windowWidth - desiredWidth) > Constants.minSizeDifference else {
                 return nil
             }
             return NSSize(width: desiredWidth, height: windowHeight)
@@ -60,8 +61,7 @@ final class WindowAspectService {
 
         let desiredHeight: CGFloat = windowWidth / aspectRatio
 
-        let heightDifference: CGFloat = abs(windowHeight - desiredHeight)
-        guard heightDifference > Constants.minHeightDifference else { return nil }
+        guard abs(windowHeight - desiredHeight) > Constants.minSizeDifference else { return nil }
 
         return NSSize(width: windowWidth, height: desiredHeight)
     }

@@ -10,6 +10,9 @@
 import AppKit
 
 final class PreviewWindow: NSWindow {
+    /// The smallest a preview can be, before its source's shape is applied.
+    static let minimumSize = CGSize(width: 100, height: 50)
+
     /// How much of an oversized window must stay on the desktop, to be grabbed.
     private let minimumVisible: CGFloat = 50
 
