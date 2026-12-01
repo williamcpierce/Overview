@@ -72,7 +72,6 @@ final class LaunchAtLoginTests: XCTestCase {
 @MainActor
 final class ColorPanelTests: OverviewTestCase {
     func testOpeningSettingsPutsTheColorPanelBesideAndAboveThem() async throws {
-        _ = NSApplication.shared
         let permission = deniedPermissionManager()
         let sources = SourceManager(permissionManager: permission)
         let previews = PreviewManager(sourceManager: sources, permissionManager: permission)

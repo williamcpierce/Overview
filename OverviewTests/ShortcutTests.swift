@@ -1,5 +1,6 @@
 import Defaults
 import KeyboardShortcuts
+import SwiftUI
 import XCTest
 
 /// Mimics the library: handlers accumulate and disabled names stay disabled.
@@ -170,5 +171,103 @@ final class PreviewCycleTests: XCTestCase {
     func testSeveralPreviewsOfOneApplicationDoNotTrapTheCycle() {
         XCTAssertEqual(next([1, 1, 2], 1), 2)
         XCTAssertEqual(next([1, 2, 1], 2), 1)
+    }
+}
+
+/// Issue #183.
+final class ShortcutTargetMatchingTests: XCTestCase {
+    private func window(_ title: String, owner: String, pid: pid_t, layer: Int = 0)
+        -> [CFString: Any]
+    {
+        [
+            kCGWindowName: title, kCGWindowOwnerName: owner, kCGWindowOwnerPID: pid,
+            kCGWindowLayer: layer,
+        ]
+    }
+
+    private func match(_ title: String, in windows: [[CFString: Any]]) -> pid_t? {
+        SourceFocusService.processID(matching: title, in: windows)
+    }
+
+    func testAWindowTitleWinsOverAnApplicationName() {
+        let windows = [
+            window("Start Page", owner: "Notes", pid: 1),
+            window("Notes", owner: "Safari", pid: 2),
+        ]
+        XCTAssertEqual(match("Notes", in: windows), 2)
+        XCTAssertEqual(match("Safari", in: windows), 2)
+        XCTAssertEqual(match("Start Page", in: windows), 1)
+    }
+
+    func testOnlyOrdinaryWindowsMatchByApplicationName() {
+        let windows = [window("", owner: "Clock", pid: 3, layer: 25)]
+        XCTAssertNil(match("Clock", in: windows))
+        XCTAssertNil(match("", in: windows))
+        XCTAssertNil(match("Missing", in: windows))
+    }
+}
+
+final class ShortcutTitlesTests: XCTestCase {
+    func testCommaSeparatedEntry() {
+        XCTAssertEqual(
+            ShortcutTitles.list(fromCommaSeparated: " EVE - One ,, EVE - Two,"),
+            ["EVE - One", "EVE - Two"])
+        XCTAssertTrue(ShortcutTitles.list(fromCommaSeparated: " , ").isEmpty)
+    }
+
+    func testJSONRoundTripAndCurlyQuotes() throws {
+        let titles = ["a, with a comma", "b"]
+        XCTAssertEqual(try ShortcutTitles.list(fromJSON: ShortcutTitles.json(for: titles)), titles)
+        XCTAssertEqual(try ShortcutTitles.list(fromJSON: "[\u{201C}a\u{201D}]"), ["a"])
+    }
+
+    func testRejectedJSON() {
+        func problem(_ text: String) -> ShortcutTitles.Problem? {
+            do {
+                _ = try ShortcutTitles.list(fromJSON: text)
+                return nil
+            } catch {
+                return error as? ShortcutTitles.Problem
+            }
+        }
+        XCTAssertEqual(problem("[]"), .empty)
+        XCTAssertEqual(problem(#"[""]"#), .blankTitle)
+        guard case .notJSON = problem("nonsense") else { return XCTFail("expected a parse error") }
+    }
+}
+
+/// Issue #393.
+final class TitleListTests: XCTestCase {
+    func testAddingRemovingAndReordering() {
+        var list = TitleList(["a", "b", "c"])
+        let ids = list.entries.map(\.id)
+
+        list.move(ids[2], by: -1)
+        XCTAssertEqual(list.titles, ["a", "c", "b"])
+        list.move(ids[0], by: -1)
+        list.move(ids[1], by: 1)
+        XCTAssertEqual(list.titles, ["a", "c", "b"], "moves past the ends are ignored")
+
+        list.remove(ids[0])
+        list.add("d, with a comma")
+        XCTAssertEqual(list.titles, ["c", "b", "d, with a comma"])
+    }
+
+    func testEmptyRowsAreNotSaved() {
+        var list = TitleList([" a ", ""])
+        list.add("   ")
+        XCTAssertEqual(list.titles, ["a"])
+        XCTAssertTrue(list.canSave)
+        XCTAssertFalse(TitleList([""]).canSave)
+    }
+}
+
+@MainActor
+final class TitleEditorTests: OverviewTestCase {
+    func testTheEditorRenders() throws {
+        try renderView(
+            ShortcutTitlesEditor(titles: ["EVE - One", "EVE - Two"], sources: []) { _ in }
+                .background(Color(NSColor.windowBackgroundColor)),
+            named: "title-editor", size: NSSize(width: 400, height: 360))
     }
 }

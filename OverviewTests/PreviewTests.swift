@@ -10,8 +10,11 @@ import XCTest
 final class SourceListTests: LivePreviewTestCase {
     /// Issue #404.
     func testTheListFollowsWindowsOpeningAndClosing() async throws {
+        let firstVersion = previews.sourceListVersion
         _ = try openPreview()
-        try await Task.sleep(nanoseconds: 500_000_000)
+        try await waitUntil("the preview lists its sources") {
+            previews.sourceListVersion != firstVersion
+        }
 
         let name = "Opened Later \(UUID().uuidString)"
         var later: NSWindow? = openTarget(name)
@@ -131,7 +134,7 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         try await waitForPicture(of: preview, "shown") { showsRed($0) }
     }
 
-    /// Issue #246, and the upper and lower title positions.
+    /// Issue #246, and the top and bottom title positions.
     func testTheTitleAppearsWhereItIsPlaced() async throws {
         _ = openTarget("A Title")
         let (preview, _) = try await startShowing("A Title")

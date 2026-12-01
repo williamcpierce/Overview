@@ -2,8 +2,7 @@
  Source/SourceServices.swift
  Overview
 
- Provides centralized access to source window-related services including filtering,
- focus management, and state observation.
+ The shared filter, focus and observer services for sources.
 */
 
 import ScreenCaptureKit

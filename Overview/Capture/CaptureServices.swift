@@ -2,8 +2,7 @@
  Capture/CaptureServices.swift
  Overview
 
- A centralized service that coordinates capture-related operations,
- including permission management and stream configuration.
+ Lists the windows that can be captured, and starts and reconfigures streams.
 */
 
 import ScreenCaptureKit

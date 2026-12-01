@@ -2,7 +2,7 @@
  Overlay/Views/EditIndicatorOverlay.swift
  Overview
 
- Renders a visual indicator when edit mode is enabled for preview windows.
+ The corner mark shown on previews in edit mode.
 */
 
 import Defaults

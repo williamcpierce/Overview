@@ -2,8 +2,8 @@
  Preview/PreviewManager.swift
  Overview
 
- Manages the initialization and coordination of preview windows,
- handling capture system setup and source window list management.
+ State shared by every preview: the source list, edit mode and Hide All
+ Previews.
 */
 
 import Combine

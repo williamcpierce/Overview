@@ -3,7 +3,7 @@ import ScreenCaptureKit
 import SwiftUI
 import XCTest
 
-/// A solid coloured window for previews to capture.
+/// A solid colored window for previews to capture.
 @MainActor
 func makeTargetWindow(
     title: String, color: NSColor = .red, size: NSSize = NSSize(width: 640, height: 320),
@@ -43,7 +43,6 @@ class LivePreviewTestCase: OverviewTestCase {
         try XCTSkipIf(
             CGDisplayIsAsleep(CGMainDisplayID()) != 0,
             "The display is asleep, so there is nothing to capture")
-        _ = NSApplication.shared
         focusRequests = []
         permission = PermissionManager(accessCheck: {})
         try await permission.ensurePermission()

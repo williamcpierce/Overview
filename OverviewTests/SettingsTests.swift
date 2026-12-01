@@ -13,7 +13,6 @@ final class SettingsTests: OverviewTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        _ = NSApplication.shared
         let permission = deniedPermissionManager()
         sources = SourceManager(permissionManager: permission)
         let previews = PreviewManager(sourceManager: sources, permissionManager: permission)
@@ -141,7 +140,7 @@ final class SettingsTests: OverviewTestCase {
 
     /// The Dock icon goes once the last settings window closes, so the settings
     /// window must be told apart from previews and the setup window. Issue #420.
-    func testTheSettingsWindowIsRecognised() throws {
+    func testTheSettingsWindowIsRecognized() throws {
         let rect = NSRect(x: 0, y: 0, width: 100, height: 100)
         let settings = NSWindow(
             contentRect: rect, styleMask: [.titled, .closable, .fullSizeContentView],
@@ -161,19 +160,6 @@ final class SettingsTests: OverviewTestCase {
         XCTAssertFalse(setup.isSettingsWindow)
     }
 
-    /// The tab bar keeps its own background instead of showing the content's.
-    func testTheSettingsTabBarIsOpaque() {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
-            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.titlebarAppearsTransparent = true
-
-        SettingsView.configure(window)
-
-        XCTAssertFalse(window.titlebarAppearsTransparent)
-    }
-
     /// The content is set apart from the tab bar: a light gray in light mode, as
     /// macOS 26 and later make the bar white, and dark in dark mode.
     func testThePaneColorSuitsEachAppearance() throws {
@@ -187,6 +173,19 @@ final class SettingsTests: OverviewTestCase {
 
         XCTAssertEqual(try brightness(in: .aqua), 0.925, accuracy: 0.01)
         XCTAssertLessThan(try brightness(in: .darkAqua), 0.3)
+    }
+
+    /// The tab bar keeps its own background instead of showing the content's.
+    func testTheSettingsTabBarIsOpaque() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.titlebarAppearsTransparent = true
+
+        SettingsView.configure(window)
+
+        XCTAssertFalse(window.titlebarAppearsTransparent)
     }
 
     /// The height a scrolling tab's content needs, at the settings window's width.

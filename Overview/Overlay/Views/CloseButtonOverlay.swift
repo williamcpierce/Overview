@@ -2,7 +2,7 @@
  Overlay/Views/CloseButtonOverlay.swift
  Overview
 
- Renders a close button overlay when edit mode is enabled.
+ The close button shown on a preview in edit mode or while choosing a source.
 */
 
 import SwiftUI

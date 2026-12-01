@@ -2,8 +2,7 @@
  Source/Views/SourceListView.swift
  Overview
 
- Provides a filtered list of available source windows organized by application
- for the preview window selection interface.
+ The menu of windows to preview, grouped by application if chosen.
 */
 
 import Defaults

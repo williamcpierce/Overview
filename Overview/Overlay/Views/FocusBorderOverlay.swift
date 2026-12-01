@@ -2,8 +2,7 @@
  Overlay/Views/FocusBorderOverlay.swift
  Overview
 
- Renders a configurable focus border around preview windows when the
- source window is active.
+ The border drawn around the preview of the window in use.
 */
 
 import Defaults

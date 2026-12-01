@@ -2,8 +2,8 @@
  Source/SourceManager.swift
  Overview
 
- Coordinates source window management operations including focus handling,
- filtering, and state observation across the application.
+ The windows that can be previewed, their titles and sizes, which application
+ is in use, and switching to a source.
 */
 
 import Defaults

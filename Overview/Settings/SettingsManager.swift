@@ -2,7 +2,7 @@
  Settings/SettingsManager.swift
  Overview
 
- Manages centralized settings operations and reset functionality across the application.
+ Resetting every setting, and creating the diagnostic report.
 */
 
 import Defaults

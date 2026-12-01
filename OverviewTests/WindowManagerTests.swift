@@ -14,7 +14,6 @@ final class WindowManagerTests: OverviewTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        _ = NSApplication.shared
         let permission = deniedPermissionManager()
         let sources = SourceManager(permissionManager: permission)
         let previews = PreviewManager(sourceManager: sources, permissionManager: permission)

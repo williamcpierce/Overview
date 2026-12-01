@@ -2,8 +2,7 @@
  Preview/Views/PreviewCapture.swift
  Overview
 
- Renders the captured source window content with configurable overlays for
- focus borders and window titles.
+ A capture with its overlays: focus border, title and application icon.
 */
 
 import Defaults

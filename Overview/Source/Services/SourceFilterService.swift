@@ -2,7 +2,8 @@
  Source/Services/SourceFilterService.swift
  Overview
 
- Handles source window filtering operations based on basic requirements and user preferences.
+ Decides which windows may be offered as sources: not Overview's own, small or
+ system windows, and those the filter in Settings > Sources allows.
 */
 
 import ScreenCaptureKit

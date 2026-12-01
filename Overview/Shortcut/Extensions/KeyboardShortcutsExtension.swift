@@ -2,7 +2,8 @@
  Shortcut/Extensions/KeyboardShortcutsExtension.swift
  Overview
 
- Defines custom keyboard shortcut names for the KeyboardShortcuts package.
+ The names of Overview's fixed global shortcuts, and how a name is saved with a
+ window shortcut. Window shortcuts get a name each when created.
 */
 
 import KeyboardShortcuts

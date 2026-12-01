@@ -1,4 +1,8 @@
+import Combine
 import Defaults
+import KeyboardShortcuts
+import ScreenCaptureKit
+import Sparkle
 import XCTest
 
 /// Checks on files and defaults that releases depend on.
@@ -79,5 +83,45 @@ final class ConfigurationTests: OverviewTestCase {
             XCTFail("expected a refusal")
         } catch {}
         XCTAssertEqual(denied.permissionStatus, .unknown)
+    }
+}
+
+/// Issue #291.
+final class UpdateChannelTests: XCTestCase {
+    func testBetaChannelIsOfferedOnlyOnRequest() {
+        let channels = UpdateChannels()
+        let updater = SPUStandardUpdaterController(
+            startingUpdater: false, updaterDelegate: channels, userDriverDelegate: nil
+        ).updater
+        defer { Defaults.reset(.enableBetaUpdates) }
+
+        Defaults[.enableBetaUpdates] = false
+        XCTAssertEqual(channels.allowedChannels(for: updater), [])
+        Defaults[.enableBetaUpdates] = true
+        XCTAssertEqual(channels.allowedChannels(for: updater), ["beta"])
+    }
+}
+
+@MainActor
+final class PermissionRequestTests: OverviewTestCase {
+    /// A second caller must wait for the answer, not carry on as if allowed.
+    func testCallersShareOneRequest() async throws {
+        var requests = 0
+        let manager = PermissionManager(accessCheck: {
+            requests += 1
+            try await Task.sleep(nanoseconds: 200_000_000)
+            throw PermissionError.permissionDenied
+        })
+
+        let first = Task { try await manager.ensurePermission() }
+        let second = Task { try await manager.ensurePermission() }
+
+        for attempt in [first, second] {
+            do {
+                try await attempt.value
+                XCTFail("neither caller was given permission")
+            } catch {}
+        }
+        XCTAssertEqual(requests, 1)
     }
 }

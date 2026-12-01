@@ -2,7 +2,9 @@
  Source/Services/SourceObserverService.swift
  Overview
 
- Provides source window state observation and notification management.
+ Tells observers when focus may have changed (another application, or one of
+ Overview's windows, became active), and once a second, to check window titles
+ and sizes.
 */
 
 import ScreenCaptureKit
