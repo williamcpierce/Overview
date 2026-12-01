@@ -48,17 +48,9 @@ struct WindowSettingsTab: View {
                     HStack {
                         Text("Default width")
                         Spacer()
-                        TextField(
-                            "",
-                            value: Binding(
-                                get: { defaultWindowWidth },
-                                set: { newValue in
-                                    defaultWindowWidth = max(newValue, 80)
-                                }
-                            ), formatter: NumberFormatter()
-                        )
-                        .frame(width: 120)
-                        .textFieldStyle(.roundedBorder)
+                        NumberField(value: $defaultWindowWidth, minimum: 100)
+                            .frame(width: 120)
+                            .textFieldStyle(.roundedBorder)
                         Text("px")
                             .foregroundColor(.secondary)
                     }
@@ -66,17 +58,9 @@ struct WindowSettingsTab: View {
                     HStack {
                         Text("Default height")
                         Spacer()
-                        TextField(
-                            "",
-                            value: Binding(
-                                get: { defaultWindowHeight },
-                                set: { newValue in
-                                    defaultWindowHeight = max(newValue, 40)
-                                }
-                            ), formatter: NumberFormatter()
-                        )
-                        .frame(width: 120)
-                        .textFieldStyle(.roundedBorder)
+                        NumberField(value: $defaultWindowHeight, minimum: 50)
+                            .frame(width: 120)
+                            .textFieldStyle(.roundedBorder)
                         Text("px")
                             .foregroundColor(.secondary)
                     }
@@ -84,6 +68,8 @@ struct WindowSettingsTab: View {
 
                 Defaults.Toggle("Shadows", key: .windowShadowEnabled)
                 Defaults.Toggle("Synchronize aspect ratio", key: .syncAspectRatio)
+                Defaults.Toggle(
+                    "Keep height and change width instead", key: .aspectAdjustsWidth)
             }
 
             // MARK: - System Visibility Section
@@ -104,6 +90,7 @@ struct WindowSettingsTab: View {
                         "Show windows in Mission Control", key: .managedByMissionControl)
                     Defaults.Toggle(
                         "Show windows on all desktops", key: .assignPreviewsToAllDesktops)
+                    Defaults.Toggle("Keep previews above other windows", key: .keepPreviewsOnTop)
                 }
             }
 
@@ -121,8 +108,11 @@ struct WindowSettingsTab: View {
                 }
                 .padding(.bottom, 4)
                 VStack {
+                    LaunchAtLoginToggle()
                     Defaults.Toggle("Always create window on launch", key: .createOnLaunch)
                     Defaults.Toggle("Close window with preview source", key: .closeOnCaptureStop)
+                    Defaults.Toggle(
+                        "Remember each preview's window", key: .rememberPreviewSources)
                     Defaults.Toggle("Save window positions on quit", key: .saveWindowsOnQuit)
                     Defaults.Toggle(
                         "Restore window positions on launch", key: .restoreWindowsOnLaunch)

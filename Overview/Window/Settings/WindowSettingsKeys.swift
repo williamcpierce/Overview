@@ -15,6 +15,8 @@ extension Defaults.Keys {
     static let defaultWindowHeight = Key<Double>("defaultWindowHeight", default: 162)
     static let windowShadowEnabled = Key<Bool>("windowShadowEnabled", default: true)
     static let syncAspectRatio = Key<Bool>("syncAspectRatio", default: true)
+    static let aspectAdjustsWidth = Key<Bool>("aspectAdjustsWidth", default: false)
+    static let keepPreviewsOnTop = Key<Bool>("keepPreviewsOnTop", default: true)
 
     // System Visibility Settings
     static let managedByMissionControl = Key<Bool>("managedByMissionControl", default: true)
@@ -25,6 +27,8 @@ extension Defaults.Keys {
     static let closeOnCaptureStop = Key<Bool>("closeOnCaptureStop", default: false)
     static let saveWindowsOnQuit = Key<Bool>("savePositionsOnClose", default: true)
     static let restoreWindowsOnLaunch = Key<Bool>("restoreWindowsOnLaunch", default: true)
+
+    static let rememberPreviewSources = Key<Bool>("rememberPreviewSources", default: true)
 
     // Data Storage Keys
     static let storedWindows = Key<Data?>("StoredWindowPositions", default: nil)

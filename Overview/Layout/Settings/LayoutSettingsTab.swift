@@ -10,11 +10,6 @@
 import Defaults
 import SwiftUI
 
-struct LayoutJSON: Codable {
-    var name: String
-    var windows: [Window]
-}
-
 struct LayoutSettingsTab: View {
     // Dependencies
     @ObservedObject private var layoutManager: LayoutManager
@@ -28,7 +23,6 @@ struct LayoutSettingsTab: View {
     @State private var showingDeleteAlert: Bool = false
     @State private var layoutToModify: Layout? = nil
     @State private var newLayoutName: String = ""
-    @State private var selectedLayoutNameBeforeJSON: String? = nil
 
     // JSON Editor State
     @State private var isJSONEditorVisible: Bool = false
@@ -90,11 +84,8 @@ struct LayoutSettingsTab: View {
                                         layoutToModify = layout
                                         showingApplyAlert = true
                                     } label: {
-                                        Image(
-                                            systemName:
-                                                "checkmark.arrow.trianglehead.counterclockwise"
-                                        )
-                                        .foregroundColor(.secondary)
+                                        Image(systemName: CompatibleSymbol.applyLayout.name)
+                                            .foregroundColor(.secondary)
                                     }
                                     .buttonStyle(.plain)
                                     .help("Apply layout")
@@ -209,67 +200,24 @@ struct LayoutSettingsTab: View {
             }
         }
         .sheet(isPresented: $isJSONEditorVisible) {
-            VStack(spacing: 0) {
-                if let error = jsonError {
-                    HStack {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.red)
-                        Text(error)
-                            .foregroundColor(.red)
-                    }
-                    .padding()
-                    .background(Color.red.opacity(0.1))
-                }
-
-                TextEditor(text: $layoutsJSON)
-                    .font(.system(.body, design: .monospaced))
-                    .disableAutocorrection(true)
-                    .scrollContentBackground(.hidden)
-                    .frame(minHeight: 300)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .padding()
-            .safeAreaInset(edge: .bottom) {
-                VStack {
-                    Divider()
-                    HStack(spacing: 12) {
-                        Spacer()
-                        Button("Cancel") {
-                            isJSONEditorVisible = false
-                            jsonError = nil
-                        }
-                        .keyboardShortcut(.cancelAction)
-                        Button("Save") {
-                            applyJSON(layoutsJSON)
-                        }
-                        .keyboardShortcut(.defaultAction)
-                        Spacer()
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-                }
-                .background(.ultraThinMaterial)
-            }
-            .background(.ultraThickMaterial)
-            .frame(width: 600)
+            JSONEditorSheet(
+                text: $layoutsJSON, error: jsonError, width: 600, minimumHeight: 300,
+                onCancel: {
+                    isJSONEditorVisible = false
+                    jsonError = nil
+                },
+                onSave: { applyJSON(layoutsJSON) })
         }
     }
 
     // MARK: - Actions
 
     private func prepareJSONEditor() {
-        if let launchUUID: UUID = launchLayoutUUID {
-            selectedLayoutNameBeforeJSON =
-                layoutManager.layouts.first {
-                    $0.id == launchUUID
-                }?.name
-        } else {
-            selectedLayoutNameBeforeJSON = nil
-        }
-
-        layoutsJSON = layoutsToJSON()
+        layoutsJSON = layoutManager.exportJSON()
+        jsonError = nil
         isJSONEditorVisible = true
     }
+
     private func createLayout() {
         guard !newLayoutName.isEmpty, layoutManager.createLayout(name: newLayoutName) != nil
         else {
@@ -279,101 +227,10 @@ struct LayoutSettingsTab: View {
         newLayoutName = ""
     }
 
-    private func layoutsToJSON() -> String {
-        let layoutsForJSON = layoutManager.layouts.map { layout in
-            LayoutJSON(name: layout.name, windows: layout.windows)
-        }
-
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-
-        do {
-            let jsonData = try encoder.encode(layoutsForJSON)
-            return String(data: jsonData, encoding: .utf8) ?? "[]"
-        } catch {
-            logger.logError(error, context: "Failed to convert layouts to JSON")
-            return "[]"
-        }
-    }
-
-    private func applyJSON(_ jsonString: String) {
-        jsonError = nil
-
-        // Replace any curly quotes with straight quotes
-        let processedJSON =
-            jsonString
-            .replacingOccurrences(of: "\u{201C}", with: "\"")
-            .replacingOccurrences(of: "\u{201D}", with: "\"")
-
-        do {
-            guard let jsonData = processedJSON.data(using: .utf8) else {
-                jsonError = "Invalid text encoding"
-                return
-            }
-
-            let decoder = JSONDecoder()
-            let layoutsFromJSON = try decoder.decode([LayoutJSON].self, from: jsonData)
-
-            if !validateLayouts(layoutsFromJSON) {
-                return
-            }
-
-            importLayouts(layoutsFromJSON)
-            restoreLaunchSetting()
+    private func applyJSON(_ text: String) {
+        jsonError = layoutManager.importJSON(text)
+        if jsonError == nil {
             isJSONEditorVisible = false
-            logger.info("Successfully imported \(layoutsFromJSON.count) layouts from JSON")
-        } catch {
-            jsonError = "JSON Error: \(error.localizedDescription)"
-            logger.logError(error, context: "Failed to import layouts from JSON")
-        }
-    }
-
-    // MARK: - Helper Methods
-
-    private func validateLayouts(_ layouts: [LayoutJSON]) -> Bool {
-        if layouts.contains(where: { $0.name.isEmpty }) {
-            jsonError = "Layout names cannot be empty"
-            return false
-        }
-        let uniqueNames = Set(layouts.map { $0.name.lowercased() })
-        if uniqueNames.count != layouts.count {
-            jsonError = "Layout names must be unique (case-insensitive)"
-            return false
-        }
-        return true
-    }
-
-    private func importLayouts(_ layoutsFromJSON: [LayoutJSON]) {
-        while !layoutManager.layouts.isEmpty {
-            layoutManager.deleteLayout(id: layoutManager.layouts[0].id)
-        }
-
-        for layout in layoutsFromJSON {
-            _ = windowManager.saveLayout(name: layout.name)
-
-            if let newLayout = layoutManager.layouts.last {
-                layoutManager.updateLayout(id: newLayout.id, name: layout.name)
-
-                if let index = layoutManager.layouts.firstIndex(where: { $0.id == newLayout.id }) {
-                    var updatedLayout = layoutManager.layouts[index]
-                    updatedLayout.update(windows: layout.windows)
-                    layoutManager.layouts[index] = updatedLayout
-                }
-            }
-        }
-    }
-
-    private func restoreLaunchSetting() {
-        if let previousLayoutName: String = selectedLayoutNameBeforeJSON,
-            let matchingLayout = layoutManager.layouts.first(where: {
-                $0.name == previousLayoutName
-            })
-        {
-            launchLayoutUUID = matchingLayout.id
-            logger.debug("Restored launch layout setting to '\(previousLayoutName)'")
-        } else {
-            launchLayoutUUID = nil
-            logger.debug("Previous launch layout no longer exists, cleared setting")
         }
     }
 }

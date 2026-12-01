@@ -1,0 +1,83 @@
+import Defaults
+import XCTest
+
+/// Checks on files and defaults that releases depend on.
+@MainActor
+final class ConfigurationTests: OverviewTestCase {
+    private let root = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    private func infoPlist() throws -> [String: Any] {
+        let data = try Data(contentsOf: root.appendingPathComponent("Overview/Info.plist"))
+        return try XCTUnwrap(
+            PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+    }
+
+    func testUpdaterConfiguration() throws {
+        let info = try infoPlist()
+        XCTAssertEqual(info["SUEnableAutomaticChecks"] as? Bool, true)
+        XCTAssertEqual(
+            info["SUFeedURL"] as? String,
+            "https://williampierce.io/overview/releases/appcast.xml")
+        // Changing this key would strand every installed copy.
+        XCTAssertEqual(
+            info["SUPublicEDKey"] as? String, "fm2kUnJuAO4xV8wvCntVYueLcMgbsrp/U9lhN8UXOJs=")
+    }
+
+    func testAppcastIsWellFormedAndOrdered() throws {
+        let feed = try XMLDocument(
+            contentsOf: root.appendingPathComponent("appcast.xml"), options: [])
+        let items = try feed.nodes(forXPath: "//item")
+        XCTAssertFalse(items.isEmpty)
+
+        var builds: [String] = []
+        for item in items {
+            let title = try XCTUnwrap(item.nodes(forXPath: "title").first?.stringValue)
+            let url = try item.nodes(forXPath: "enclosure/@url").first?.stringValue
+            XCTAssertTrue(url?.contains("/\(title)/") ?? false, "download link of \(title)")
+            builds.append(
+                try XCTUnwrap(item.nodes(forXPath: "*[local-name()='version']").first?.stringValue))
+        }
+
+        let newestFirst = builds.sorted { $0.compare($1, options: .numeric) == .orderedDescending }
+        XCTAssertEqual(builds, newestFirst)
+        XCTAssertEqual(Set(builds).count, builds.count)
+    }
+
+    /// A changed default silently changes behavior for users who never set it.
+    func testDefaultSettings() {
+        XCTAssertEqual(Defaults[.captureFrameRate], 10)
+        XCTAssertEqual(Defaults[.windowOpacity], 0.95)
+        XCTAssertEqual(Defaults[.defaultWindowWidth], 288)
+        XCTAssertEqual(Defaults[.defaultWindowHeight], 162)
+        XCTAssertTrue(Defaults[.syncAspectRatio])
+        XCTAssertTrue(Defaults[.createOnLaunch])
+        XCTAssertTrue(Defaults[.saveWindowsOnQuit])
+        XCTAssertTrue(Defaults[.restoreWindowsOnLaunch])
+        XCTAssertFalse(Defaults[.closeOnCaptureStop])
+        XCTAssertFalse(Defaults[.hideActiveWindow])
+        XCTAssertFalse(Defaults[.hideInactiveApplications])
+        XCTAssertTrue(Defaults[.keepPreviewsOnTop])
+        XCTAssertEqual(Defaults[.sourceTitleAlignment], .left)
+        XCTAssertFalse(Defaults[.aspectAdjustsWidth])
+        XCTAssertTrue(Defaults[.titleFilterTerms].isEmpty)
+        XCTAssertTrue(Defaults[.groupSourcesByApplication])
+        XCTAssertFalse(Defaults[.sourceIconEnabled])
+        XCTAssertFalse(Defaults[.slowHiddenPreviews])
+        XCTAssertFalse(Defaults[.enableBetaUpdates], "stable releases only, unless asked")
+        XCTAssertTrue(Defaults[.rememberPreviewSources])
+    }
+
+    func testPermissionManagerUsesTheSuppliedCheck() async throws {
+        let granted = PermissionManager(accessCheck: {})
+        try await granted.ensurePermission()
+        XCTAssertEqual(granted.permissionStatus, .granted)
+
+        let denied = deniedPermissionManager()
+        do {
+            try await denied.ensurePermission()
+            XCTFail("expected a refusal")
+        } catch {}
+        XCTAssertEqual(denied.permissionStatus, .unknown)
+    }
+}

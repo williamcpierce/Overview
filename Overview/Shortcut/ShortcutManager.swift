@@ -14,6 +14,7 @@ final class ShortcutManager: ObservableObject {
     // Dependencies
     private var sourceManager: SourceManager
     private var previewManager: PreviewManager
+    private let registry: HotkeyRegistry
     private let logger = AppLogger.shortcuts
 
     // Published State
@@ -22,21 +23,34 @@ final class ShortcutManager: ObservableObject {
     // Private State
     private var cancellables = Set<AnyCancellable>()
 
-    init(sourceManager: SourceManager, previewManager: PreviewManager) {
+    /// Supplies the sources of the open previews, in on-screen order.
+    var cycleTargets: () -> [CycleTarget] = { [] }
+
+    /// Edit mode as it was before the hold shortcut was pressed.
+    private var editModeBeforeHold: Bool?
+
+    init(
+        sourceManager: SourceManager,
+        previewManager: PreviewManager,
+        registry: HotkeyRegistry? = nil
+    ) {
         self.sourceManager = sourceManager
         self.previewManager = previewManager
+        self.registry = registry ?? SystemHotkeyRegistry()
         self.shortcutStorage = ShortcutStorage()
         setupShortcuts()
     }
 
     private func setupShortcuts() {
         setupHideAllPreviewsShortcut()
+        setupPreviewCycleShortcuts()
+        setupHoldToEditShortcut()
 
         shortcutStorage.shortcuts.forEach { shortcut in
             if shortcut.isEnabled {
                 setupShortcutObserver(for: shortcut)
             } else {
-                KeyboardShortcuts.disable(shortcut.shortcutName)
+                registry.disable(shortcut.shortcutName)
             }
         }
 
@@ -51,7 +65,7 @@ final class ShortcutManager: ObservableObject {
                     if shortcut.isEnabled {
                         self?.setupShortcutObserver(for: shortcut)
                     } else {
-                        KeyboardShortcuts.disable(shortcut.shortcutName)
+                        self?.registry.disable(shortcut.shortcutName)
                     }
                 }
             }
@@ -59,16 +73,69 @@ final class ShortcutManager: ObservableObject {
     }
 
     private func setupHideAllPreviewsShortcut() {
-        KeyboardShortcuts.onKeyDown(for: .toggleHideAllPreviews) { [weak self] in
+        registry.onKeyDown(for: .toggleHideAllPreviews) { [weak self] in
             Task { @MainActor in
                 self?.previewManager.hideAllPreviews.toggle()
             }
         }
     }
 
+    private func setupHoldToEditShortcut() {
+        registry.onKeyDown(for: .holdToEditPreviews) { [weak self] in
+            Task { @MainActor in
+                guard let self, self.editModeBeforeHold == nil else { return }
+                self.editModeBeforeHold = self.previewManager.editModeEnabled
+                self.previewManager.editModeEnabled = true
+            }
+        }
+
+        registry.onKeyUp(for: .holdToEditPreviews) { [weak self] in
+            Task { @MainActor in
+                guard let self, let earlier = self.editModeBeforeHold else { return }
+                self.previewManager.editModeEnabled = earlier
+                self.editModeBeforeHold = nil
+            }
+        }
+    }
+
+    private func setupPreviewCycleShortcuts() {
+        let directions: [(KeyboardShortcuts.Name, Bool)] = [
+            (.cyclePreviewsForward, true), (.cyclePreviewsBackward, false),
+        ]
+
+        for (name, forward) in directions {
+            registry.onKeyDown(for: name) { [weak self] in
+                Task { @MainActor in
+                    self?.cyclePreviews(forward: forward)
+                }
+            }
+        }
+    }
+
+    func cyclePreviews(forward: Bool) {
+        let target = PreviewCycle.nextTarget(
+            in: cycleTargets(),
+            focusedProcessID: sourceManager.focusedProcessId,
+            forward: forward
+        )
+
+        guard let target else {
+            logger.debug("No previewed applications to cycle through")
+            return
+        }
+
+        target.focus()
+    }
+
     private func setupShortcutObserver(for shortcut: Shortcut) {
         guard shortcut.isEnabled else { return }
-        KeyboardShortcuts.onKeyDown(for: shortcut.shortcutName) { [weak self] in
+
+        // This runs again after every change to the shortcut list. Enable the name,
+        // since a disabled one stays disabled, and drop the earlier handler, since
+        // handlers accumulate and each press would otherwise act several times.
+        registry.enable(shortcut.shortcutName)
+        registry.removeHandler(for: shortcut.shortcutName)
+        registry.onKeyDown(for: shortcut.shortcutName) { [weak self] in
             guard let self = self else { return }
             Task { @MainActor in
                 self.activateSourceWindow(for: shortcut)
@@ -92,19 +159,23 @@ final class ShortcutManager: ObservableObject {
             }
         }
 
+        if let name = NSRunningApplication(processIdentifier: focusedProcessId)?.localizedName,
+            titles.contains(name)
+        {
+            return name
+        }
+
         return nil
     }
 
-    private func getNextTitle(after currentTitle: String, in titles: [String]) -> String {
-        guard let currentIndex = titles.firstIndex(of: currentTitle) else {
-            logger.warning("Current title not found in list: '\(currentTitle)'")
-            return titles[0]
+    /// The order to try a shortcut's titles in: those after the focused title
+    /// first, wrapping around, and the focused title itself last.
+    static func focusOrder(of titles: [String], after currentTitle: String?) -> [String] {
+        guard let currentTitle, let index = titles.firstIndex(of: currentTitle) else {
+            return titles
         }
 
-        let nextIndex: Int = (currentIndex + 1) % titles.count
-        let nextTitle: String = titles[nextIndex]
-        logger.debug("Next title in cycle: '\(nextTitle)'")
-        return nextTitle
+        return Array(titles[(index + 1)...] + titles[...index])
     }
 
     private func activateSourceWindow(for shortcut: Shortcut) {
@@ -114,37 +185,15 @@ final class ShortcutManager: ObservableObject {
             return
         }
 
-        /// Find the currently focused window title if it's in our list
-        if let currentTitle = findCurrentlyFocusedTitle(in: titles) {
-            logger.debug("Currently focused title: '\(currentTitle)'")
+        let currentTitle = findCurrentlyFocusedTitle(in: titles)
 
-            /// Try to focus windows starting after the current one
-            let nextTitle = getNextTitle(after: currentTitle, in: titles)
-            let remainingTitles = titles.suffix(from: (titles.firstIndex(of: nextTitle) ?? 0))
-
-            for title in remainingTitles {
-                if focusWindow(withTitle: title) {
-                    return
-                }
+        for title in Self.focusOrder(of: titles, after: currentTitle) {
+            if focusWindow(withTitle: title) {
+                return
             }
-
-            /// If we haven't found a window yet, wrap around to the beginning
-            for title in titles.prefix(upTo: (titles.firstIndex(of: currentTitle) ?? 0)) {
-                if focusWindow(withTitle: title) {
-                    return
-                }
-            }
-
-            logger.warning("No other focusable windows found in cycle")
-        } else {
-            logger.debug("Current window not in shortcut list, starting from beginning")
-            for title in titles {
-                if focusWindow(withTitle: title) {
-                    return
-                }
-            }
-            logger.warning("Failed to focus any window for shortcut: \(titles)")
         }
+
+        logger.warning("Failed to focus any window for shortcut: \(titles)")
     }
 
     private func focusWindow(withTitle title: String) -> Bool {
@@ -156,11 +205,13 @@ final class ShortcutManager: ObservableObject {
         logger.debug("Failed to focus window: '\(title)'")
         return false
     }
-    
+
     func resetShortcuts() {
         logger.debug("Resetting shortcut manager")
         shortcutStorage.resetToDefaults()
-        KeyboardShortcuts.reset(.toggleHideAllPreviews)
+        KeyboardShortcuts.reset(
+            .toggleHideAllPreviews, .cyclePreviewsForward, .cyclePreviewsBackward,
+            .holdToEditPreviews)
         self.objectWillChange.send()
         logger.info("Shortcut manager reset completed")
     }

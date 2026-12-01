@@ -20,7 +20,6 @@ struct SettingsView: View {
     @ObservedObject var windowManager: WindowManager
     @ObservedObject var layoutManager: LayoutManager
     @ObservedObject var shortcutManager: ShortcutManager
-    private let logger = AppLogger.settings
 
     init(
         sourceManager: SourceManager,
@@ -62,7 +61,7 @@ struct SettingsView: View {
                 .frame(minHeight: 288, maxHeight: 504)
 
             SourceSettingsTab(settingsManager: settingsManager)
-                .tabItem { Label("Sources", systemImage: "inset.filled.rectangle.badge.record") }
+                .tabItem { Label("Sources", systemImage: CompatibleSymbol.sources.name) }
                 .frame(minHeight: 288, maxHeight: 504)
 
             UpdateSettingsTab(updateManager: updateManager)
@@ -84,12 +83,10 @@ struct SettingsView: View {
         // MARK: - Settings Window Level
 
         .onAppear {
-            let settingsStyleMask: NSWindow.StyleMask.RawValue = 32771
-            if let settingsWindow = NSApp.windows.first(where: {
-                $0.styleMask.rawValue == settingsStyleMask
-            }) {
+            if let settingsWindow = NSApp.windows.first(where: \.isSettingsWindow) {
                 settingsWindow.level = .statusBar + 2
                 settingsWindow.collectionBehavior = [.managed]
+                ColorPanelPlacement.place(NSColorPanel.shared, beside: settingsWindow)
             }
         }
     }

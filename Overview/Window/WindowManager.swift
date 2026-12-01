@@ -7,6 +7,7 @@
  Coordinates window lifecycle management and state persistence.
 */
 
+import Combine
 import Defaults
 import SwiftUI
 
@@ -23,7 +24,15 @@ final class WindowManager: ObservableObject {
     // Private State
     private var activeWindows: Set<NSWindow> = []
     private var windowDelegates: [NSWindow: WindowDelegate] = [:]
+    private var windowCoordinators: [NSWindow: CaptureCoordinator] = [:]
     private var sessionWindowCounter: Int
+    private var screenObserver: NSObjectProtocol?
+    /// Whether this session has opened its saved previews. Until it has, the saved
+    /// ones are still the only copy, so quitting must not replace them.
+    private var hasHandledLaunch: Bool = false
+    private var permissionSubscription: AnyCancellable?
+    private let sourceSearchAttempts: Int = 5
+    private let sourceSearchInterval: UInt64 = 600_000_000
 
     init(
         previewManager: PreviewManager,
@@ -36,10 +45,62 @@ final class WindowManager: ObservableObject {
         self.permissionManager = permissionManager
         self.layoutManager = layoutManager
         self.sessionWindowCounter = 0
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.rescueUnreachableWindows()
+            }
+        }
+        windowServices.windowStorage.sourceOfWindow = { [weak self] window in
+            guard Defaults[.rememberPreviewSources],
+                let source = self?.windowCoordinators[window]?.selectedSource
+            else { return nil }
+            return SavedSource(source)
+        }
         logger.debug("Window manager initialized")
     }
 
-    func createWindow(at frame: NSRect? = nil) throws {
+    deinit {
+        if let screenObserver {
+            NotificationCenter.default.removeObserver(screenObserver)
+        }
+    }
+
+    /// The capture coordinator of each open preview.
+    var captureCoordinators: [CaptureCoordinator] {
+        Array(windowCoordinators.values)
+    }
+
+    /// The applications shown by open previews, from top to bottom and then left to right.
+    func cycleTargets() -> [CycleTarget] {
+        activeWindows
+            .sorted { first, second in
+                (-first.frame.maxY, first.frame.minX) < (-second.frame.maxY, second.frame.minX)
+            }
+            .compactMap { window in
+                guard let source = windowCoordinators[window]?.selectedSource,
+                    let processID = source.owningApplication?.processID
+                else { return nil }
+
+                return CycleTarget(processID: processID) { [weak self] in
+                    self?.sourceManager.focusSource(source)
+                }
+            }
+    }
+
+    /// Brings back previews left off screen, for example when a display is unplugged.
+    func rescueUnreachableWindows(screenFrames: [NSRect] = NSScreen.screens.map(\.frame)) {
+        for window in activeWindows where !window.frame.isReachable(in: screenFrames) {
+            window.setFrame(window.frame.ensureOnScreen(), display: true)
+            logger.info("Moved a preview back onto a connected display")
+        }
+    }
+
+    @discardableResult
+    func createWindow(at frame: NSRect? = nil) throws -> NSWindow {
         do {
             let defaultSize = CGSize(
                 width: Defaults[.defaultWindowWidth], height: Defaults[.defaultWindowHeight])
@@ -55,9 +116,24 @@ final class WindowManager: ObservableObject {
 
             window.orderFront(self)
             logger.info("Created new preview window: id=\(sessionWindowCounter)")
+            return window
         } catch {
             logger.logError(error, context: "Failed to create preview window")
             throw WindowManagerError.windowCreationFailed
+        }
+    }
+
+    /// Opens another preview of the same source beside this one.
+    func duplicateWindow(_ window: NSWindow) {
+        let source = windowCoordinators[window]?.selectedSource
+
+        do {
+            let copy = try createWindow(at: window.frame.offsetBy(dx: 25, dy: -25))
+            if let source, let coordinator = windowCoordinators[copy] {
+                previewManager.startSourcePreview(captureCoordinator: coordinator, source: source)
+            }
+        } catch {
+            logger.logError(error, context: "Failed to duplicate preview window")
         }
     }
 
@@ -66,11 +142,19 @@ final class WindowManager: ObservableObject {
             window.orderOut(self)
             activeWindows.remove(window)
             windowDelegates.removeValue(forKey: window)
+
+            // Ordering a window out does not make its view disappear, so stop the
+            // capture and release the view here, however the close was requested.
+            let coordinator = windowCoordinators.removeValue(forKey: window)
+            await coordinator?.stopCapture()
+            window.contentView = nil
             logger.debug("Window closed successfully")
         }
     }
 
     func handleWindowsOnLaunch() {
+        hasHandledLaunch = true
+
         if layoutManager.shouldApplyLayoutOnLaunch(),
             let launchLayout = layoutManager.getLaunchLayout()
         {
@@ -81,10 +165,10 @@ final class WindowManager: ObservableObject {
         var restoredCount: Int = 0
 
         if Defaults[.restoreWindowsOnLaunch] {
-            windowServices.windowStorage.restoreWindows { [weak self] frame in
+            windowServices.windowStorage.restoreWindows { [weak self] saved in
                 guard let self = self else { return }
                 do {
-                    try createWindow(at: frame)
+                    try openSavedWindow(saved)
                     restoredCount += 1
                     logger.debug("Restored window \(restoredCount)")
                 } catch {
@@ -96,15 +180,34 @@ final class WindowManager: ObservableObject {
         handleRestoreCompletion(restoredCount)
     }
 
+    /// For a launch without permission: opens the saved previews once permission
+    /// is granted, for instance from a preview's source list, rather than at the
+    /// next launch.
+    func handleWindowsWhenPermitted() {
+        guard !hasHandledLaunch else { return }
+
+        permissionSubscription = permissionManager.$permissionStatus
+            .first { $0 == .granted }
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, !self.hasHandledLaunch else { return }
+                    self.logger.info("Permission granted; opening the saved previews")
+                    self.handleWindowsOnLaunch()
+                }
+            }
+    }
+
+    /// Saves the open previews, unless they were never restored: launching without
+    /// permission, then quitting, would otherwise erase the saved ones.
     func handleWindowsOnQuit() {
+        guard hasHandledLaunch else {
+            logger.info("Keeping saved previews: they were not restored in this session")
+            return
+        }
+
         if Defaults[.saveWindowsOnQuit] {
             windowServices.windowStorage.storeWindows()
         }
-    }
-
-    func saveLayout(name: String) -> Layout? {
-        let layout = layoutManager.createLayout(name: name)
-        return layout
     }
 
     func applyLayout(_ layout: Layout) {
@@ -112,10 +215,10 @@ final class WindowManager: ObservableObject {
             closeAllWindows()
         }
 
-        windowServices.windowStorage.applyWindows(layout.windows) { [weak self] frame in
+        windowServices.windowStorage.applyWindows(layout.windows) { [weak self] saved in
             guard let self = self else { return }
             do {
-                try createWindow(at: frame)
+                try openSavedWindow(saved)
             } catch {
                 logger.logError(
                     error, context: "Failed to create window from layout '\(layout.name)'")
@@ -125,6 +228,42 @@ final class WindowManager: ObservableObject {
     }
 
     // MARK: - Private Methods
+
+    private func openSavedWindow(_ saved: Window) throws {
+        let window = try createWindow(at: saved.frame)
+
+        if Defaults[.rememberPreviewSources], let source = saved.source {
+            reattach(source, to: window)
+        }
+    }
+
+    /// Looks for the saved window a few times, since its application may still be
+    /// opening. If it does not appear, the preview offers the source list as usual.
+    private func reattach(_ source: SavedSource, to window: NSWindow) {
+        Task {
+            for attempt in 1...sourceSearchAttempts {
+                // Stop if the preview was closed or the user chose something else.
+                guard let coordinator = windowCoordinators[window],
+                    coordinator.selectedSource == nil
+                else { return }
+
+                // A window just closed can stay listed, hidden, for a moment. So hidden
+                // and minimized windows are only considered on the last attempt.
+                let sources = (try? await sourceManager.getFilteredSources()) ?? []
+                let candidates =
+                    attempt < sourceSearchAttempts ? sources.filter(\.isOnScreen) : sources
+                if let match = source.match(in: candidates) {
+                    logger.info("Found '\(source.title)' again on attempt \(attempt)")
+                    previewManager.startSourcePreview(
+                        captureCoordinator: coordinator, source: match)
+                    return
+                }
+
+                try? await Task.sleep(nanoseconds: sourceSearchInterval)
+            }
+            logger.info("Could not find '\(source.title)' again")
+        }
+    }
 
     private func createDefaultWindow() {
         do {
@@ -150,9 +289,9 @@ final class WindowManager: ObservableObject {
 
     private func setupWindowContent(_ window: NSWindow) {
         let captureCoordinator = CaptureCoordinator(
-            sourceManager: sourceManager,
-            permissionManager: permissionManager
+            sourceManager: sourceManager
         )
+        windowCoordinators[window] = captureCoordinator
 
         let contentView = PreviewView(
             previewManager: previewManager,
@@ -162,6 +301,10 @@ final class WindowManager: ObservableObject {
             onClose: { [weak self, weak window] in
                 guard let window = window else { return }
                 self?.closeWindow(window)
+            },
+            onDuplicate: { [weak self, weak window] in
+                guard let window = window else { return }
+                self?.duplicateWindow(window)
             }
         )
         window.contentView = NSHostingView(rootView: contentView)
@@ -175,7 +318,8 @@ final class WindowManager: ObservableObject {
     }
 
     private func handleRestoreCompletion(_ restoredCount: Int) {
-        if restoredCount == 0 && Defaults[.createOnLaunch] {
+        // Previews opened while waiting for permission make a default one unneeded.
+        if restoredCount == 0 && Defaults[.createOnLaunch] && activeWindows.isEmpty {
             logger.info("No windows restored, creating default window")
             createDefaultWindow()
         } else {
@@ -204,14 +348,11 @@ private final class WindowDelegate: NSObject, NSWindowDelegate {
 
 enum WindowManagerError: LocalizedError {
     case windowCreationFailed
-    case invalidScreenConfiguration
 
     var errorDescription: String? {
         switch self {
         case .windowCreationFailed:
             return "Failed to create window with valid configuration"
-        case .invalidScreenConfiguration:
-            return "No valid screen configuration available"
         }
     }
 }

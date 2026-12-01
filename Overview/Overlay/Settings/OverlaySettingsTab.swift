@@ -23,6 +23,7 @@ struct OverlaySettingsTab: View {
     @Default(.sourceTitleFontSize) private var sourceTitleFontSize
     @Default(.sourceTitleBackgroundOpacity) private var sourceTitleBackgroundOpacity
     @Default(.sourceTitleLocation) private var sourceTitleLocation
+    @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
 
     var body: some View {
@@ -110,6 +111,15 @@ struct OverlaySettingsTab: View {
                     }
 
                     HStack {
+                        Picker("Alignment", selection: $sourceTitleAlignment) {
+                            Text("Left").tag(TitleAlignment.left)
+                            Text("Center").tag(TitleAlignment.center)
+                            Text("Right").tag(TitleAlignment.right)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+
+                    HStack {
                         Picker("Type", selection: $sourceTitleType) {
                             Text("Window Title").tag(TitleType.windowTitle)
                             Text("Application Name").tag(TitleType.appName)
@@ -118,6 +128,11 @@ struct OverlaySettingsTab: View {
                         .pickerStyle(.menu)
                     }
                 }
+            }
+            // MARK: - Application Icon Section
+
+            Section {
+                Defaults.Toggle("Show application icon", key: .sourceIconEnabled)
             }
         }
         .formStyle(.grouped)

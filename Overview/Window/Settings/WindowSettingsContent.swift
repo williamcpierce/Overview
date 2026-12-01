@@ -42,6 +42,10 @@ extension InfoPopoverContent {
                 title: "Show Windows on All Desktops",
                 text: "Show preview windows on all desktops, including over fullscreen windows"
             ),
+            Section(
+                title: "Keep Previews Above Other Windows",
+                text: "When off, previews are ordinary windows that others can cover"
+            ),
         ],
         isWarning: false
     )
@@ -50,13 +54,22 @@ extension InfoPopoverContent {
         title: "Window Management",
         sections: [
             Section(
+                title: "Launch Overview at Login",
+                text: "Starts Overview when you log in. macOS manages this under Login Items."
+            ),
+            Section(
                 title: "Always Create Window on Launch",
                 text:
-                    "Creates a preview window at on launch if none were restored from a previous session"
+                    "Creates a preview window on launch if none were restored from a previous session"
             ),
             Section(
                 title: "Close Window with Preview Source",
                 text: "Closes preview window when source window closes"
+            ),
+            Section(
+                title: "Remember Each Preview's Window",
+                text:
+                    "Layouts and restored windows reopen the window each preview showed, if it can be found. Window titles are saved on this Mac for this."
             ),
             Section(
                 title: "Save Window Positions on Quit",

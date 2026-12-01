@@ -15,7 +15,7 @@ import SwiftUI
 @MainActor
 final class SourceManager: ObservableObject {
     // Dependencies
-    @ObservedObject var permissionManager: PermissionManager
+    private let permissionManager: PermissionManager
     private let sourceServices: SourceServices = SourceServices.shared
     private let captureServices: CaptureServices = CaptureServices.shared
     private let logger = AppLogger.sources
@@ -25,9 +25,13 @@ final class SourceManager: ObservableObject {
     @Published private(set) var focusedProcessId: pid_t?
     @Published private(set) var isOverviewActive: Bool = true
     @Published private(set) var sourceTitles: [SourceID: String] = [:]
+    @Published private(set) var sourceSizes: [SourceID: CGSize] = [:]
 
     // Private State
     private let observerId = UUID()
+    private let listWindows: (() async throws -> [SCWindow])?
+    private let sourceFilter: SourceFilterService?
+    private let focusOverride: ((SCWindow) -> Void)?
 
     // Type Definitions
     struct SourceID: Hashable {
@@ -35,16 +39,38 @@ final class SourceManager: ObservableObject {
         let windowID: CGWindowID
     }
 
-    init(permissionManager: PermissionManager) {
+    /// The optional parameters let tests work with their own windows.
+    init(
+        permissionManager: PermissionManager,
+        listWindows: (() async throws -> [SCWindow])? = nil,
+        sourceFilter: SourceFilterService? = nil,
+        focus: ((SCWindow) -> Void)? = nil
+    ) {
         self.permissionManager = permissionManager
+        self.listWindows = listWindows
+        self.sourceFilter = sourceFilter
+        self.focusOverride = focus
         setupObservers()
         logger.debug("Source window manager initialization complete")
+    }
+
+    deinit {
+        // The observer service is shared and would otherwise keep the registration.
+        let id = observerId
+        let services = sourceServices
+        Task { @MainActor in
+            services.removeObserver(id: id)
+        }
     }
 
     // MARK: - Public Methods
 
     func focusSource(_ source: SCWindow) {
         logger.debug("Processing source window focus request: '\(source.title ?? "untitled")'")
+        if let focusOverride {
+            focusOverride(source)
+            return
+        }
         sourceServices.focusSource(source)
     }
 
@@ -61,8 +87,7 @@ final class SourceManager: ObservableObject {
 
     func getAvailableSources() async throws -> [SCWindow] {
         try await permissionManager.ensurePermission()
-        let availableSources = try await CaptureServices.shared.getAvailableSources()
-        return availableSources
+        return try await allWindows()
     }
 
     func getFilteredSources() async throws -> [SCWindow] {
@@ -72,12 +97,13 @@ final class SourceManager: ObservableObject {
         }
 
         logger.debug("Retrieving filtered window list")
-        let availableSources = try await captureServices.getAvailableSources()
+        let availableSources = try await allWindows()
 
-        let filteredSources = sourceServices.filterSources(
+        let filteredSources = (sourceFilter ?? sourceServices.sourceFilter).filterSources(
             availableSources,
             appFilterNames: Defaults[.appFilterNames],
-            isFilterBlocklist: Defaults[.filterMode] == FilterMode.blocklist
+            isFilterBlocklist: Defaults[.filterMode] == FilterMode.blocklist,
+            titleTerms: Defaults[.titleFilterTerms]
         )
 
         logger.info("Retrieved \(filteredSources.count) filtered source windows")
@@ -85,6 +111,13 @@ final class SourceManager: ObservableObject {
     }
 
     // MARK: - Private Methods
+
+    private func allWindows() async throws -> [SCWindow] {
+        if let listWindows {
+            return try await listWindows()
+        }
+        return try await captureServices.getAvailableSources()
+    }
 
     private func setupObservers() {
         sourceServices.sourceObserver.addObserver(
@@ -131,7 +164,8 @@ final class SourceManager: ObservableObject {
         if let activeProcessId {
             logger.debug("Recovered focused process ID by activity: \(activeProcessId)")
         } else {
-            logger.debug("No active source process found for \(activeApp.bundleIdentifier ?? "unknown")")
+            logger.debug(
+                "No active source process found for \(activeApp.bundleIdentifier ?? "unknown")")
         }
 
         return activeProcessId
@@ -144,15 +178,23 @@ final class SourceManager: ObservableObject {
         }
 
         do {
-            let sources = try await captureServices.getAvailableSources()
-            sourceTitles = Dictionary(
-                uniqueKeysWithValues: sources.compactMap { source in
-                    guard let processID = source.owningApplication?.processID,
-                        let title = source.title
-                    else { return nil }
-                    return (SourceID(processID: processID, windowID: source.windowID), title)
-                }
-            )
+            let sources = try await allWindows()
+            var titles: [SourceID: String] = [:]
+            var sizes: [SourceID: CGSize] = [:]
+            for source in sources {
+                guard let processID = source.owningApplication?.processID else { continue }
+                let sourceID = SourceID(processID: processID, windowID: source.windowID)
+                titles[sourceID] = source.title
+                sizes[sourceID] = source.frame.size
+            }
+
+            // Publishing unchanged values would redraw every preview each second.
+            if titles != sourceTitles {
+                sourceTitles = titles
+            }
+            if sizes != sourceSizes {
+                sourceSizes = sizes
+            }
         } catch {
             logger.logError(error, context: "Failed to update source window titles")
         }
