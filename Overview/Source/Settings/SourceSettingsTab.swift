@@ -8,7 +8,6 @@ import SwiftUI
 
 struct SourceSettingsTab: View {
     // Dependencies
-    @ObservedObject var settingsManager: SettingsManager
     private let logger = AppLogger.settings
 
     // Private State

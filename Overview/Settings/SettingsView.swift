@@ -12,12 +12,14 @@ import SwiftUI
 
 struct SettingsView: View {
     // Dependencies
-    @ObservedObject var sourceManager: SourceManager
-    @ObservedObject var settingsManager: SettingsManager
-    @ObservedObject var updateManager: UpdateManager
-    @ObservedObject var windowManager: WindowManager
-    @ObservedObject var layoutManager: LayoutManager
-    @ObservedObject var shortcutManager: ShortcutManager
+    // Not observed here: each tab observes what it shows. Observing the source
+    // manager would redraw every tab whenever another application is focused.
+    let sourceManager: SourceManager
+    let settingsManager: SettingsManager
+    let updateManager: UpdateManager
+    let windowManager: WindowManager
+    let layoutManager: LayoutManager
+    let shortcutManager: ShortcutManager
 
     init(
         sourceManager: SourceManager,
@@ -26,7 +28,6 @@ struct SettingsView: View {
         windowManager: WindowManager,
         layoutManager: LayoutManager,
         shortcutManager: ShortcutManager
-
     ) {
         self.sourceManager = sourceManager
         self.settingsManager = settingsManager
@@ -58,7 +59,7 @@ struct SettingsView: View {
                 .tabItem { Label("Shortcuts", systemImage: "command.square.fill") }
                 .frame(minHeight: 288, maxHeight: 504)
 
-            SourceSettingsTab(settingsManager: settingsManager)
+            SourceSettingsTab()
                 .tabItem { Label("Sources", systemImage: CompatibleSymbol.sources.name) }
                 .frame(minHeight: 288, maxHeight: 504)
 
@@ -82,10 +83,19 @@ struct SettingsView: View {
 
         .onAppear {
             if let settingsWindow = NSApp.windows.first(where: \.isSettingsWindow) {
-                settingsWindow.level = .statusBar + 2
-                settingsWindow.collectionBehavior = [.managed]
+                Self.configure(settingsWindow)
                 ColorPanelPlacement.place(NSColorPanel.shared, beside: settingsWindow)
             }
         }
+    }
+
+    /// Above the previews, which would otherwise cover it.
+    ///
+    /// Settings moves to the desktop in use when Overview becomes active, rather than
+    /// macOS switching to the desktop where it opened: leaving Mission Control over
+    /// a full screen application did that while Settings was open (issue #238).
+    static func configure(_ window: NSWindow) {
+        window.level = .statusBar + 2
+        window.collectionBehavior = [.managed, .moveToActiveSpace]
     }
 }

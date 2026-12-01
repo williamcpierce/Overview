@@ -72,22 +72,41 @@ struct OverviewApp: App {
     private var settingsButton: some View {
         Group {
             if #available(macOS 14.0, *) {
-                SettingsLink {
-                    Text("Settings...")
-                }
-                .keyboardShortcut(",")
-                .onAppear {
-                    NSApp.setActivationPolicy(.regular)
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+                SettingsButton()
             } else {
                 Button("Settings...") {
-                    NSApp.setActivationPolicy(.regular)
-                    NSApp.activate(ignoringOtherApps: true)
+                    Self.prepareForSettings()
                     NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
                 }
                 .keyboardShortcut(",")
             }
+        }
+    }
+
+    /// Shows Overview in the Dock and the app switcher while Settings is open, and
+    /// brings it forward so that the window opens in front. The app delegate hides
+    /// it again when the last settings window closes.
+    ///
+    /// Only when Settings is chosen: this used to run when the menu appeared, so
+    /// opening the menu alone put Overview in the app switcher until a settings
+    /// window next closed (issue #420).
+    static func prepareForSettings() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// `SettingsLink` takes no action of its own, so on macOS 14 and later the
+    /// settings window is opened through the environment instead.
+    @available(macOS 14.0, *)
+    private struct SettingsButton: View {
+        @Environment(\.openSettings) private var openSettings
+
+        var body: some View {
+            Button("Settings...") {
+                OverviewApp.prepareForSettings()
+                openSettings()
+            }
+            .keyboardShortcut(",")
         }
     }
 
@@ -299,9 +318,10 @@ struct OverviewApp: App {
 
                 let alert = NSAlert()
                 alert.messageText = "Failed to Generate Report"
-                alert.informativeText = "An error occurred while generating the diagnostic report."
+                alert.informativeText = error.localizedDescription
                 alert.alertStyle = .warning
                 alert.addButton(withTitle: "OK")
+                alert.window.level = Self.alertLevel
                 alert.runModal()
             }
         }
@@ -316,19 +336,27 @@ struct OverviewApp: App {
         alert.informativeText = DiagnosticService.privacyNotice
         alert.addButton(withTitle: "Create Report")
         alert.addButton(withTitle: "Cancel")
-        // Above the previews, which can cover ordinary alerts.
-        alert.window.level = .statusBar + 2
+        alert.window.level = Self.alertLevel
         NSApp.activate(ignoringOtherApps: true)
         return alert.runModal() == .alertFirstButtonReturn
     }
 
+    /// Above the previews, which can cover ordinary alerts.
+    private static let alertLevel: NSWindow.Level = .statusBar + 2
+
+    /// Opens Overview again once this copy has quit, so that the two never run at
+    /// once: both would hold the global shortcuts, and the new one could read the
+    /// open previews before this one has saved them.
     @MainActor
     private func restartApp() {
         logger.debug("Initiating application restart")
 
         let process = Process()
-        process.executableURL = Bundle.main.executableURL
-        process.arguments = []
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = [
+            "-c", Self.relaunchScript, "relaunch",
+            String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath,
+        ]
 
         do {
             try process.run()
@@ -337,4 +365,8 @@ struct OverviewApp: App {
             logger.logError(error, context: "Failed to restart application")
         }
     }
+
+    /// Waits for the process given as `$1` to end, then opens the app at `$2`.
+    static let relaunchScript =
+        "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.1; done; /usr/bin/open \"$2\""
 }
