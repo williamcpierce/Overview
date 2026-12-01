@@ -188,6 +188,19 @@ final class SettingsTests: OverviewTestCase {
         XCTAssertFalse(window.titlebarAppearsTransparent)
     }
 
+    /// In light mode the window is white behind the gray pane, and showed as a
+    /// white bar wherever the pane left a gap, as above the Reset footer.
+    func testTheWindowBehindTheSettingsIsThePaneColor() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+
+        SettingsView.configure(window)
+
+        XCTAssertEqual(window.backgroundColor, SettingsView.paneColor)
+    }
+
     /// The height a scrolling tab's content needs, at the settings window's width.
     private func contentHeight(_ view: some View) throws -> CGFloat {
         let size = NSSize(width: 432, height: 1200)

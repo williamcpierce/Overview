@@ -83,7 +83,8 @@ struct SettingsView: View {
                 .tabItem { Label("Sources", systemImage: CompatibleSymbol.sources.name) }
                 .tag(6)
         }
-        .safeAreaInset(edge: .bottom) {
+        // No spacing: a gap there would show the window behind.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack {
                 Divider()
                 ResetSettingsButton(settingsManager: settingsManager)
@@ -129,9 +130,13 @@ struct SettingsView: View {
     ///
     /// The tab bar draws its own background. SwiftUI leaves it see-through, so it
     /// showed whatever was behind it and looked the same as the content.
+    ///
+    /// The window behind the content is the pane's color too. In light mode it
+    /// is white, and showed as a white bar wherever the pane left a gap.
     static func configure(_ window: NSWindow) {
         window.level = .statusBar + 2
         window.titlebarAppearsTransparent = false
+        window.backgroundColor = paneColor
         window.titlebarSeparatorStyle = .line
         window.collectionBehavior = [.managed, .moveToActiveSpace]
     }
