@@ -299,9 +299,10 @@ struct OverviewApp: App {
 
                 let alert = NSAlert()
                 alert.messageText = "Failed to Generate Report"
-                alert.informativeText = "An error occurred while generating the diagnostic report."
+                alert.informativeText = error.localizedDescription
                 alert.alertStyle = .warning
                 alert.addButton(withTitle: "OK")
+                alert.window.level = Self.alertLevel
                 alert.runModal()
             }
         }
@@ -316,19 +317,27 @@ struct OverviewApp: App {
         alert.informativeText = DiagnosticService.privacyNotice
         alert.addButton(withTitle: "Create Report")
         alert.addButton(withTitle: "Cancel")
-        // Above the previews, which can cover ordinary alerts.
-        alert.window.level = .statusBar + 2
+        alert.window.level = Self.alertLevel
         NSApp.activate(ignoringOtherApps: true)
         return alert.runModal() == .alertFirstButtonReturn
     }
 
+    /// Above the previews, which can cover ordinary alerts.
+    private static let alertLevel: NSWindow.Level = .statusBar + 2
+
+    /// Opens Overview again once this copy has quit, so that the two never run at
+    /// once: both would hold the global shortcuts, and the new one could read the
+    /// open previews before this one has saved them.
     @MainActor
     private func restartApp() {
         logger.debug("Initiating application restart")
 
         let process = Process()
-        process.executableURL = Bundle.main.executableURL
-        process.arguments = []
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = [
+            "-c", Self.relaunchScript, "relaunch",
+            String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath,
+        ]
 
         do {
             try process.run()
@@ -337,4 +346,8 @@ struct OverviewApp: App {
             logger.logError(error, context: "Failed to restart application")
         }
     }
+
+    /// Waits for the process given as `$1` to end, then opens the app at `$2`.
+    static let relaunchScript =
+        "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.1; done; /usr/bin/open \"$2\""
 }
