@@ -104,11 +104,6 @@ final class ShortcutStorage: ObservableObject {
     }
 
     private static func loadShortcuts() -> [Shortcut] {
-        guard let data = Defaults[.storedShortcuts],
-            let shortcuts = try? JSONDecoder().decode([Shortcut].self, from: data)
-        else {
-            return []
-        }
-        return shortcuts
+        StoredJSON.load([Shortcut].self, from: .storedShortcuts) ?? []
     }
 }

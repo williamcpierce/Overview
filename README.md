@@ -4,11 +4,9 @@ Create live window previews for any application, and activate them efficiently w
 
 ![Example Screenshot](https://downloads.williampierce.io/Banner.jpg)
 
-## Beta Release
+## Community
 
-**Note: Overview is beta software. It may contain bugs or unexpected behavior. Use at your own risk.**
-
-For development updates, please join our Discord:
+For help, feedback and development updates, join the Discord:
 
 [![Discord Banner](https://discord.com/api/guilds/1295309622445473865/widget.png?style=banner2)](https://discord.gg/ekKMnejQbA)
 
@@ -46,78 +44,49 @@ For development updates, please join our Discord:
 
 ### Controls
 
--   Left-click preview: Switch to source application
--   Right-click preview: Access context menu
-    -   Toggle Edit Mode for repositioning/resizing
+-   Left-click preview: switch to the source application
+-   Right-click preview: context menu
+    -   Edit Mode, to move and resize previews
     -   Stop capture
-    -   Close preview window
--   `⌘N` Create new preview window
--   `⌘E` Toggle edit mode
--   `⌘,` Open settings
+    -   Duplicate the preview
+    -   Close the preview
+-   `⌘N` new preview window
+-   `⌘E` toggle edit mode
+-   `⌘,` open settings
 
 ### Settings
 
-See setting menu info panels for full details
+Each settings tab has info buttons with more detail.
 
--   Previews
-    -   Frame Rate
-    -   Preview Hiding
-        -   Hide previews for inactive source applications
-        -   Hide preview for focused source window
-        -   Toggle hiding all previews
--   Windows
-    -   Appearance
-        -   Opacity
-        -   Default dimensions
-        -   Shadows
-        -   Synchronize aspect ratio
-    -   System Visibility
-        -   Show windows in Mission Control
-        -   Show windows on all desktops (including fullscreen)
-    -   Management
-        -   Always create window on launch
-        -   Close window with preview source
-        -   Save window positions on quit
-        -   Restore window positions on launch
-- Overlays
-    -   Source Focus
-        -   Border width
-        -   Border color
-    -   Source Title
-        -   Font size
-        -   Background opacity
-        -   Location
-        -   Type (window, application, or both)
--   Layouts
-    -   Window Layouts
-        - Create layouts to save window arrangements
-        - Apply layouts to restore window configurations
-        - Update existing layouts
-    - Apply layout on launch
-    - Close all windows when applying layouts
--   Shortcuts
-    -   Source Activation
-        -   Keyboard shortcuts for focusing source windows
-        -   Multiple source window titles per shortcut for cycling
-        -   Enable or disable individual shortcuts
--   Sources
-    -   Source Application Filter
-        -   Source list filtering
-    -   Filter mode (blocklist/allowlist)
--   Updates
-    -   Automatically check for updates
-    -   Automatically download updates
-    -   Enable beta updates
+-   **Previews:** frame rate; hide previews for inactive applications or for the
+    focused window; lower the frame rate of hidden previews; shortcut to hide all
+-   **Windows:** opacity, default size, shadows; match the source's aspect ratio by
+    height or width; Mission Control and all desktops; keep above other windows;
+    launch at login; remember each preview's window; save and restore positions
+-   **Overlays:** focus border; source title with position and alignment; source
+    application icon
+-   **Layouts:** save, apply and update arrangements, including which window each
+    preview showed; apply one on launch; edit as JSON
+-   **Shortcuts:** switch to windows by title or application name, cycling through
+    several; cycle through previewed applications; hold to edit previews
+-   **Sources:** block or allow applications and window titles; group the source
+    list by application
+-   **Updates:** check and download automatically; optionally include betas
 
 ## Privacy & Security
 
 Overview requires Screen Recording permission to function, but:
 
--   Only captures window content for preview purposes
--   Does not store or transmit window content
--   All operations remain local to the device
+-   Window content is only used for previews, and is never stored or sent
+-   Window titles are saved on this Mac with layouts and shortcuts
+-   Update checks are the only network requests the app makes
+-   A diagnostic report is only created when you ask, and includes window titles
 
 ## Known Issues
+
+-   **Notifications do not appear while previews are running:** macOS treats screen capture like screen sharing. Turn on "Allow notifications when mirroring or sharing the display" in System Settings > Notifications.
+-   **Stage Manager:** previews can look distorted while Stage Manager is on.
+-   **Window shortcuts:** titles must match the window's title exactly.
 
 For the complete list of known issues, see [github.com/williamcpierce/Overview/issues](https://github.com/williamcpierce/Overview/issues?q=is%3Aopen+is%3Aissue+label%3Abug)
 
@@ -134,27 +103,18 @@ See [FUNDING.md](https://github.com/williamcpierce/Overview/blob/main/FUNDING.md
 
 ## Development
 
-### Technical Requirements
+-   Xcode 26 or later; Swift 5 language mode; deployment target macOS 13
+-   SwiftUI and AppKit, ScreenCaptureKit
+-   [Defaults](https://github.com/sindresorhus/Defaults),
+    [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) and
+    [Sparkle](https://github.com/sparkle-project/Sparkle)
 
--   Xcode 26.0 or later
--   Swift 5.0
--   macOS 13.0+ deployment target
-
-### Frameworks and Libraries
-
--   SwiftUI for user interface
--   ScreenCaptureKit for window capture
--   KeyboardShortcuts for shortcut handling
--   Sparkle for automatic updates
-
-### Coding Standards
-
-The project adheres to a style guide (see [STYLE.md](https://github.com/williamcpierce/Overview/blob/main/STYLE.md)) that emphasizes:
-
--   Self-documenting code with clear naming
--   Consistent file organization and documentation
--   Structured logging with appropriate levels
--   Clear separation of concerns and modularity
+| Document | Contents |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the app is put together |
+| [STYLE.md](STYLE.md) | Code conventions |
+| [TESTING.md](TESTING.md) | Automated tests and checks to make by hand |
+| [AGENTS.md](AGENTS.md) | Commands and pitfalls, for contributors and coding agents |
 
 ## License
 

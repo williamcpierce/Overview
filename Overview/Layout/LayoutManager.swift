@@ -84,18 +84,68 @@ final class LayoutManager: ObservableObject {
         logger.info("Deleted layout '\(layoutName)'")
     }
 
+    /// Why these layouts cannot be imported, or nil if they can.
+    static func problem(importing imported: [LayoutJSON]) -> String? {
+        if imported.contains(where: { $0.name.isEmpty }) {
+            return "Layout names cannot be empty"
+        }
+        if Set(imported.map { $0.name.lowercased() }).count != imported.count {
+            return "Layout names must be unique (case-insensitive)"
+        }
+        return nil
+    }
+
+    /// Replaces every layout with the imported ones. A layout whose name is kept
+    /// keeps its identity, so "apply layout on launch" still points to it.
+    func replaceLayouts(with imported: [LayoutJSON]) {
+        layouts = imported.map { entry in
+            let match = layouts.first { $0.name.lowercased() == entry.name.lowercased() }
+            guard var layout = match else {
+                return Layout(name: entry.name, windows: entry.windows)
+            }
+            layout.update(name: entry.name, windows: entry.windows)
+            return layout
+        }
+
+        if let launch = Defaults[.launchLayoutUUID], !layouts.contains(where: { $0.id == launch }) {
+            Defaults[.launchLayoutUUID] = nil
+        }
+        logger.info("Imported \(layouts.count) layouts")
+    }
+
+    /// Every layout as the text shown by the JSON editor.
+    func exportJSON() -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let entries = layouts.map { LayoutJSON(name: $0.name, windows: $0.windows) }
+        let data = (try? encoder.encode(entries)) ?? Data("[]".utf8)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// Replaces the layouts with those in the text. Returns why not, if it cannot;
+    /// nothing changes then.
+    func importJSON(_ text: String) -> String? {
+        let imported: [LayoutJSON]
+        do {
+            imported = try JSONDecoder().decode(
+                [LayoutJSON].self, from: Data(text.withStraightQuotes.utf8))
+        } catch {
+            logger.logError(error, context: "Failed to import layouts from JSON")
+            return "JSON Error: \(error.localizedDescription)"
+        }
+
+        if let problem = Self.problem(importing: imported) {
+            return problem
+        }
+        replaceLayouts(with: imported)
+        return nil
+    }
+
     func getLaunchLayout() -> Layout? {
         guard let uuid = Defaults[.launchLayoutUUID] else {
             return nil
         }
         return layouts.first(where: { $0.id == uuid })
-    }
-
-    func applyLayout(_ layout: Layout, using handler: (Window) -> Void) {
-        logger.info("Applying layout '\(layout.name)' with \(layout.windows.count) windows")
-        layout.windows.forEach { windowState in
-            handler(windowState)
-        }
     }
 
     func shouldApplyLayoutOnLaunch() -> Bool {
@@ -128,11 +178,6 @@ final class LayoutManager: ObservableObject {
     }
 
     private static func loadLayouts() -> [Layout] {
-        guard let data = Defaults[.storedLayouts],
-            let layouts = try? JSONDecoder().decode([Layout].self, from: data)
-        else {
-            return []
-        }
-        return layouts
+        StoredJSON.load([Layout].self, from: .storedLayouts) ?? []
     }
 }

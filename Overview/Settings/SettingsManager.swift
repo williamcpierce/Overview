@@ -18,7 +18,7 @@ final class SettingsManager: ObservableObject {
     private let layoutManager: LayoutManager
     private let shortcutManager: ShortcutManager
     private let logger = AppLogger.settings
-    
+
     // Services
     let diagnosticService: DiagnosticService
 
@@ -28,8 +28,9 @@ final class SettingsManager: ObservableObject {
         self.updateManager = updateManager
         self.layoutManager = layoutManager
         self.shortcutManager = shortcutManager
-        self.diagnosticService = DiagnosticService(shortcutManager: shortcutManager, layoutManager: layoutManager)
-        
+        self.diagnosticService = DiagnosticService(
+            shortcutManager: shortcutManager, layoutManager: layoutManager)
+
         logger.debug("Settings manager initialized with diagnostic service")
     }
 
@@ -37,67 +38,18 @@ final class SettingsManager: ObservableObject {
 
     func resetAllSettings() {
         logger.info("Initiating settings reset")
-
-        /// Reset Shortcut settings
         shortcutManager.resetShortcuts()
-
-        /// Reset Window settings
-        Defaults.reset(
-            .windowOpacity,
-            .defaultWindowWidth,
-            .defaultWindowHeight,
-            .windowShadowEnabled,
-            .syncAspectRatio,
-            .managedByMissionControl,
-            .createOnLaunch,
-            .closeOnCaptureStop,
-            .assignPreviewsToAllDesktops,
-            .saveWindowsOnQuit,
-            .restoreWindowsOnLaunch
-        )
-
-        /// Reset Overlay settings
-        Defaults.reset(
-            .focusBorderEnabled,
-            .focusBorderWidth,
-            .focusBorderColor,
-            .sourceTitleEnabled,
-            .sourceTitleFontSize,
-            .sourceTitleBackgroundOpacity,
-            .sourceTitleLocation,
-            .sourceTitleType
-        )
-
-        /// Reset Layout settings
-        Defaults.reset(
-            .storedLayouts,
-            .launchLayoutUUID,
-            .closeWindowsOnApply
-        )
         layoutManager.resetToDefaults()
-
-        /// Reset Preview settings
-        Defaults.reset(
-            .captureFrameRate,
-            .hideInactiveApplications,
-            .hideActiveWindow
-        )
-
-        /// Reset Source settings
-        Defaults.reset(
-            .filterMode,
-            .appFilterNames
-        )
-
+        Defaults.reset(Defaults.Keys.preferenceNames)
         logger.info("Settings reset completed successfully")
     }
-    
+
     // MARK: - Diagnostic Functions
-    
+
     func generateDiagnosticReport() async throws -> String {
         return try await diagnosticService.generateDiagnosticReport()
     }
-    
+
     func saveDiagnosticReport(_ report: String) async throws -> URL {
         return try await diagnosticService.saveDiagnosticReport(report)
     }

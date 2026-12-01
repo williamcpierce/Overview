@@ -21,6 +21,7 @@ struct TitleOverlay: View {
     @Default(.sourceTitleFontSize) private var sourceTitleFontSize
     @Default(.sourceTitleBackgroundOpacity) private var sourceTitleBackgroundOpacity
     @Default(.sourceTitleLocation) private var sourceTitleLocation
+    @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
 
     var body: some View {
@@ -36,7 +37,7 @@ struct TitleOverlay: View {
             {
                 titleContainer(for: title)
             } else if sourceTitleEnabled && sourceTitleType == .fullTitle {
-                let combinedTitle = buildFullTitle(
+                let combinedTitle = Self.fullTitle(
                     applicationTitle: applicationTitle,
                     windowTitle: windowTitle
                 )
@@ -55,19 +56,20 @@ struct TitleOverlay: View {
             title: title,
             fontSize: sourceTitleFontSize,
             backgroundOpacity: sourceTitleBackgroundOpacity,
-            sourceTitleLocation: sourceTitleLocation
+            sourceTitleLocation: sourceTitleLocation,
+            alignment: sourceTitleAlignment
         )
     }
 
     // MARK: - Helper for Combined Title
 
-    private func buildFullTitle(applicationTitle: String?, windowTitle: String?) -> String? {
+    static func fullTitle(applicationTitle: String?, windowTitle: String?) -> String? {
         switch (applicationTitle, windowTitle) {
-        case let (.some(app), .some(window)):
+        case (.some(let app), .some(let window)):
             return "\(app): \(window)"
-        case let (.some(app), .none):
+        case (.some(let app), .none):
             return app
-        case let (.none, .some(window)):
+        case (.none, .some(let window)):
             return window
         default:
             return nil
@@ -81,6 +83,7 @@ private struct TitleContainerView: View {
     let fontSize: Double
     let backgroundOpacity: Double
     let sourceTitleLocation: Bool
+    let alignment: TitleAlignment
 
     var body: some View {
         VStack {
@@ -99,8 +102,9 @@ private struct TitleContainerView: View {
 
     private var titleBar: some View {
         HStack {
+            if alignment != .left { Spacer() }
             titleText
-            Spacer()
+            if alignment != .right { Spacer() }
         }
         .padding(5)
     }

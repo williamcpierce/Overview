@@ -50,6 +50,21 @@ final class SourceFocusService {
         return success
     }
 
+    /// The process owning a window with exactly this title, or failing that the
+    /// application with exactly this name.
+    static func processID(matching title: String, in windows: [[CFString: Any]]) -> pid_t? {
+        guard !title.isEmpty else { return nil }
+
+        // Only ordinary windows count by name, not menu bar items and the like.
+        let match =
+            windows.first { $0[kCGWindowName] as? String == title }
+            ?? windows.first {
+                $0[kCGWindowOwnerName] as? String == title && $0[kCGWindowLayer] as? Int == 0
+            }
+
+        return match?[kCGWindowOwnerPID] as? pid_t
+    }
+
     // MARK: - Private Methods
 
     private func findApplication(forSourceTitle title: String) -> NSRunningApplication? {
@@ -59,14 +74,7 @@ final class SourceFocusService {
 
         logger.debug("Searching \(sourceList.count) source windows for title match: '\(title)'")
 
-        guard
-            let sourceInfo = sourceList.first(where: { info in
-                guard let sourceTitle = info[kCGWindowName] as? String,
-                    !sourceTitle.isEmpty
-                else { return false }
-                return sourceTitle == title
-            }), let sourcePID = sourceInfo[kCGWindowOwnerPID] as? pid_t
-        else {
+        guard let sourcePID = Self.processID(matching: title, in: sourceList) else {
             logger.warning("No matching source window found: '\(title)'")
             return nil
         }

@@ -14,7 +14,6 @@ import SwiftUI
 struct PreviewCapture: View {
     // Dependencies
     @ObservedObject private var captureCoordinator: CaptureCoordinator
-    private let logger = AppLogger.interface
 
     // Window Settings
     @Default(.windowOpacity) private var windowOpacity
@@ -42,6 +41,10 @@ struct PreviewCapture: View {
 
     private func previewContent(for frame: CapturedFrame) -> some View {
         Capture(frame: frame)
+            .overlay(
+                SourceIconOverlay(
+                    processID: captureCoordinator.selectedSource?.owningApplication?.processID)
+            )
             .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
             .overlay(
                 TitleOverlay(

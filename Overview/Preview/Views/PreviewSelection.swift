@@ -15,7 +15,6 @@ struct PreviewSelection: View {
     // Dependencies
     @ObservedObject private var captureCoordinator: CaptureCoordinator
     @ObservedObject private var previewManager: PreviewManager
-    private let logger = AppLogger.interface
 
     // Private State
     @State private var selectedSource: SCWindow?
@@ -48,7 +47,12 @@ struct PreviewSelection: View {
             SourceListView(
                 selectedSource: $selectedSource,
                 sources: previewManager.availableSources,
-                onSourceSelected: handleSourceSelection
+                // The picker outlives the preview, so it must not own the capture.
+                onSourceSelected: { [weak captureCoordinator, previewManager] source in
+                    guard let captureCoordinator, let source else { return }
+                    previewManager.startSourcePreview(
+                        captureCoordinator: captureCoordinator, source: source)
+                }
             )
             .id(previewManager.sourceListVersion)
 
@@ -67,15 +71,6 @@ struct PreviewSelection: View {
     private func refreshSourceList() {
         Task {
             await previewManager.updateAvailableSources()
-        }
-    }
-
-    private func handleSourceSelection(_ source: SCWindow?) {
-        if let source: SCWindow = source {
-            previewManager.startSourcePreview(
-                captureCoordinator: captureCoordinator,
-                source: source
-            )
         }
     }
 }

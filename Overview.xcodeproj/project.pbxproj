@@ -14,6 +14,9 @@
 		C88D5D792D5871B000F0990C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C88D5D782D5871B000F0990C /* Sparkle */; };
 		C8A838362D0410CF002EC00B /* OverviewApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8A838342D0410CF002EC00B /* OverviewApp.swift */; };
 		C8DB80772D72A1EC00B2948E /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = C8DB80762D72A1EC00B2948E /* Defaults */; };
+		AA7E57000000000000000021 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = AA7E57000000000000000011 /* Sparkle */; };
+		AA7E57000000000000000022 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = AA7E57000000000000000012 /* KeyboardShortcuts */; };
+		AA7E57000000000000000023 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = AA7E57000000000000000013 /* Defaults */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +32,7 @@
 		C8BBECDF2D59F50E00459820 /* OverviewAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewAppDelegate.swift; sourceTree = "<group>"; };
 		C8CE2DC12D2BEFC5002D11AC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C8D63F692D61E771005168F6 /* appcast.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = appcast.xml; sourceTree = "<group>"; };
+		AA7E57000000000000000001 /* OverviewTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OverviewTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -36,6 +40,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				AppLogger.swift,
+				LogHistory.swift,
 			);
 			target = C87695812CBA082D00FBCA6C /* Overview */;
 		};
@@ -43,12 +48,17 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Extensions/KeyboardShortcutsExtension.swift,
+				HotkeyRegistry.swift,
+				PreviewCycle.swift,
+				Settings/ShortcutTitlesEditor.swift,
 				Settings/ShortcutSettingsContent.swift,
 				Settings/ShortcutSettingsKeys.swift,
 				Settings/ShortcutSettingsTab.swift,
 				Shortcut.swift,
 				ShortcutManager.swift,
 				ShortcutStorage.swift,
+				ShortcutTitles.swift,
+				TitleList.swift,
 			);
 			target = C87695812CBA082D00FBCA6C /* Overview */;
 		};
@@ -65,6 +75,8 @@
 				Services/SourceFilterService.swift,
 				Services/SourceFocusService.swift,
 				Services/SourceObserverService.swift,
+				SavedSource.swift,
+				SourceListing.swift,
 				Settings/SourceSettingsContent.swift,
 				Settings/SourceSettingsKeys.swift,
 				Settings/SourceSettingsTab.swift,
@@ -80,6 +92,7 @@
 				Settings/UpdateSettingsContent.swift,
 				Settings/UpdateSettingsKeys.swift,
 				Settings/UpdateSettingsTab.swift,
+				UpdateChannels.swift,
 				UpdateManager.swift,
 			);
 			target = C87695812CBA082D00FBCA6C /* Overview */;
@@ -87,13 +100,19 @@
 		C8A837D82D0405C0002EC00B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Components/ColorPanelPlacement.swift,
+				Components/CompatibleSymbol.swift,
 				Components/InfoPopover.swift,
+				Components/JSONEditorSheet.swift,
+				Components/NumberField.swift,
 				Components/OpacitySlider.swift,
 				Components/ResetSettingsButton.swift,
 				Components/WiggleModifier.swift,
+				Preferences.swift,
 				Services/DiagnosticService.swift,
 				SettingsManager.swift,
 				SettingsView.swift,
+				StoredJSON.swift,
 			);
 			target = C87695812CBA082D00FBCA6C /* Overview */;
 		};
@@ -102,6 +121,7 @@
 			membershipExceptions = (
 				PreviewManager.swift,
 				PreviewView.swift,
+				PreviewVisibility.swift,
 				Settings/PreviewSettingsContent.swift,
 				Settings/PreviewSettingsKeys.swift,
 				Settings/PreviewSettingsTab.swift,
@@ -127,10 +147,13 @@
 			membershipExceptions = (
 				Extensions/NSRectExtension.swift,
 				Extensions/NSViewExtension.swift,
+				Extensions/NSWindowExtension.swift,
+				PreviewWindow.swift,
 				Services/WindowAspectService.swift,
 				Services/WindowConfigurationService.swift,
 				Services/WindowPositionService.swift,
 				Services/WindowStorageService.swift,
+				Settings/LaunchAtLoginToggle.swift,
 				Settings/WindowSettingsContent.swift,
 				Settings/WindowSettingsKeys.swift,
 				Settings/WindowSettingsTab.swift,
@@ -159,6 +182,7 @@
 				Views/CloseButtonOverlay.swift,
 				Views/EditIndicatorOverlay.swift,
 				Views/FocusBorderOverlay.swift,
+				Views/SourceIconOverlay.swift,
 				Views/TitleOverlay.swift,
 			);
 			target = C87695812CBA082D00FBCA6C /* Overview */;
@@ -189,6 +213,7 @@
 		C8C2E4942D2BAEA8004F8C1F /* Window */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (C8C2E4952D2BAEAD004F8C1F /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Window; sourceTree = "<group>"; };
 		C8C56D062D6BE14200B91999 /* Onboarding */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (C8C56D072D6BE15100B91999 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Onboarding; sourceTree = "<group>"; };
 		C8CCFE3E2D36307C005F724E /* Overlay */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (C8CCFE3F2D363083005F724E /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Overlay; sourceTree = "<group>"; };
+		AA7E57000000000000000002 /* OverviewTests */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (); explicitFileTypes = {}; explicitFolders = (); path = OverviewTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -202,6 +227,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA7E57000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA7E57000000000000000021 /* Sparkle in Frameworks */,
+				AA7E57000000000000000022 /* KeyboardShortcuts in Frameworks */,
+				AA7E57000000000000000023 /* Defaults in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -209,6 +244,7 @@
 			isa = PBXGroup;
 			children = (
 				C87695842CBA082D00FBCA6C /* Overview */,
+				AA7E57000000000000000002 /* OverviewTests */,
 				C87695832CBA082D00FBCA6C /* Products */,
 				C8A4D35B2D50975E0003B5C9 /* FUNDING.md */,
 				C87695982CBA087400FBCA6C /* LICENSE.md */,
@@ -222,6 +258,7 @@
 			isa = PBXGroup;
 			children = (
 				C87695822CBA082D00FBCA6C /* Overview.app */,
+				AA7E57000000000000000001 /* OverviewTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -284,6 +321,42 @@
 			productReference = C87695822CBA082D00FBCA6C /* Overview.app */;
 			productType = "com.apple.product-type.application";
 		};
+		AA7E57000000000000000003 /* OverviewTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA7E57000000000000000006 /* Build configuration list for PBXNativeTarget "OverviewTests" */;
+			buildPhases = (
+				AA7E57000000000000000004 /* Sources */,
+				AA7E57000000000000000005 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C800AF742D6D3AA3001A6E31 /* Layout */,
+				C828A4032D0A948D0023E7F1 /* Logging */,
+				C8323A2B2D081388001B91A6 /* Shortcut */,
+				C8544FAE2D6139570064AC74 /* Permission */,
+				C868D7E22D082CCB00EF1F4C /* Source */,
+				C88D5D6C2D58714B00F0990C /* Update */,
+				C8A837D72D0405B7002EC00B /* Settings */,
+				C8A8387E2D0421ED002EC00B /* Preview */,
+				C8A838892D0421EF002EC00B /* Capture */,
+				C8C2E4942D2BAEA8004F8C1F /* Window */,
+				C8C56D062D6BE14200B91999 /* Onboarding */,
+				C8CCFE3E2D36307C005F724E /* Overlay */,
+				AA7E57000000000000000002 /* OverviewTests */,
+			);
+			name = OverviewTests;
+			packageProductDependencies = (
+				AA7E57000000000000000011 /* Sparkle */,
+				AA7E57000000000000000012 /* KeyboardShortcuts */,
+				AA7E57000000000000000013 /* Defaults */,
+			);
+			productName = OverviewTests;
+			productReference = AA7E57000000000000000001 /* OverviewTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -295,6 +368,9 @@
 				LastUpgradeCheck = 1630;
 				TargetAttributes = {
 					C87695812CBA082D00FBCA6C = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					AA7E57000000000000000003 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -318,6 +394,7 @@
 			projectRoot = "";
 			targets = (
 				C87695812CBA082D00FBCA6C /* Overview */,
+				AA7E57000000000000000003 /* OverviewTests */,
 			);
 		};
 /* End PBXProject section */
@@ -341,6 +418,13 @@
 			files = (
 				C8A838362D0410CF002EC00B /* OverviewApp.swift in Sources */,
 				C881CD112D59F56700B5A480 /* OverviewAppDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA7E57000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -480,7 +564,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.2.2;
+				CURRENT_PROJECT_VERSION = 1.3.0;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"Overview/Preview Content\"";
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -495,7 +579,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = "v1.2.4-beta";
+				MARKETING_VERSION = "v1.3.0-beta";
 				PRODUCT_BUNDLE_IDENTIFIER = io.williampierce.Overview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -513,7 +597,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.2.4;
+				CURRENT_PROJECT_VERSION = 1.3.0;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"Overview/Preview Content\"";
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -528,11 +612,43 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = "v1.2.4-beta";
+				MARKETING_VERSION = "v1.3.0-beta";
 				PRODUCT_BUNDLE_IDENTIFIER = io.williampierce.Overview;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AA7E57000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.williampierce.OverviewTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AA7E57000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.williampierce.OverviewTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -554,6 +670,15 @@
 			buildConfigurations = (
 				C87695922CBA082F00FBCA6C /* Debug */,
 				C87695932CBA082F00FBCA6C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA7E57000000000000000006 /* Build configuration list for PBXNativeTarget "OverviewTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA7E57000000000000000007 /* Debug */,
+				AA7E57000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -599,6 +724,21 @@
 			productName = Sparkle;
 		};
 		C8DB80762D72A1EC00B2948E /* Defaults */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C8DB80752D72A1EC00B2948E /* XCRemoteSwiftPackageReference "Defaults" */;
+			productName = Defaults;
+		};
+		AA7E57000000000000000011 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C88D5D772D5871B000F0990C /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+		AA7E57000000000000000012 /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C856D8D82D62CE3900E82033 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
+		};
+		AA7E57000000000000000013 /* Defaults */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C8DB80752D72A1EC00B2948E /* XCRemoteSwiftPackageReference "Defaults" */;
 			productName = Defaults;

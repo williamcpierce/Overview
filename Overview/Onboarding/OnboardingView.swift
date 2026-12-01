@@ -10,11 +10,14 @@ import SwiftUI
 struct OnboardingView: View {
     // Dependencies
     @ObservedObject var coordinator: OnboardingCoordinator
-    private let logger = AppLogger.interface
 
     // View State
-    @State private var tabIndex = 0
-    @State private var appIconIsActive = false
+    @State private var tabIndex: Int
+
+    init(coordinator: OnboardingCoordinator, startingAt tabIndex: Int = 0) {
+        self.coordinator = coordinator
+        _tabIndex = State(initialValue: tabIndex)
+    }
 
     var body: some View {
         ZStack {

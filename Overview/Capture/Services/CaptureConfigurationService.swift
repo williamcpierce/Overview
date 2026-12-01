@@ -13,7 +13,7 @@ import ScreenCaptureKit
 final class CaptureConfigurationService {
     private let logger = AppLogger.capture
 
-    func createConfiguration(_ source: SCWindow, frameRate: Double) -> (
+    func createConfiguration(_ source: SCWindow, frameRate: Double, size: CGSize) -> (
         SCStreamConfiguration, SCContentFilter
     ) {
         logger.debug(
@@ -21,8 +21,8 @@ final class CaptureConfigurationService {
         )
 
         let config = SCStreamConfiguration()
-        config.width = Int(source.frame.width)
-        config.height = Int(source.frame.height)
+        config.width = Int(size.width)
+        config.height = Int(size.height)
         config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(frameRate))
         config.queueDepth = 3
         config.showsCursor = false
@@ -33,9 +33,9 @@ final class CaptureConfigurationService {
         return (config, filter)
     }
 
-    func updateConfiguration(_ stream: SCStream?, _ source: SCWindow, frameRate: Double)
-        async throws
-    {
+    func updateConfiguration(
+        _ stream: SCStream?, _ source: SCWindow, frameRate: Double, size: CGSize
+    ) async throws {
         logger.debug("Updating stream configuration: frameRate=\(frameRate)")
 
         guard let stream: SCStream = stream else {
@@ -43,7 +43,7 @@ final class CaptureConfigurationService {
             return
         }
 
-        let (config, filter) = createConfiguration(source, frameRate: frameRate)
+        let (config, filter) = createConfiguration(source, frameRate: frameRate, size: size)
 
         do {
             try await stream.updateConfiguration(config)

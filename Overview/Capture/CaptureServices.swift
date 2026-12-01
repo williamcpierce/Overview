@@ -35,17 +35,21 @@ final class CaptureServices {
     func startCapture(
         source: SCWindow,
         engine: CaptureEngine,
-        frameRate: Double
+        frameRate: Double,
+        size: CGSize
     ) async throws -> AsyncThrowingStream<CapturedFrame, Error> {
-        let (config, filter) = configService.createConfiguration(source, frameRate: frameRate)
+        let (config, filter) = configService.createConfiguration(
+            source, frameRate: frameRate, size: size)
         return engine.startCapture(configuration: config, filter: filter)
     }
 
     func updateStreamConfiguration(
         source: SCWindow,
         stream: SCStream?,
-        frameRate: Double
+        frameRate: Double,
+        size: CGSize
     ) async throws {
-        try await configService.updateConfiguration(stream, source, frameRate: frameRate)
+        try await configService.updateConfiguration(
+            stream, source, frameRate: frameRate, size: size)
     }
 }

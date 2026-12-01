@@ -11,8 +11,6 @@
 import SwiftUI
 
 struct WindowInteraction: NSViewRepresentable {
-    // Dependencies
-    private let logger = AppLogger.interface
 
     // Bindings
     @Binding var editModeEnabled: Bool
@@ -23,12 +21,14 @@ struct WindowInteraction: NSViewRepresentable {
     let onSourceWindowFocus: () -> Void
     let teardownCapture: () async -> Void
     let onClose: () -> Void
+    let onDuplicate: () -> Void
 
     func makeNSView(context: Context) -> NSView {
         let handler = WindowInteractionHandler()
         handler.onEditModeToggle = onEditModeToggle
         handler.onSourceWindowFocus = onSourceWindowFocus
         handler.onStopCapture = { Task { @MainActor in await teardownCapture() } }
+        handler.onDuplicateWindow = onDuplicate
         handler.onCloseWindow = {
             Task { @MainActor in
                 await teardownCapture()
@@ -65,12 +65,15 @@ private final class WindowInteractionHandler: NSView, NSMenuDelegate {
     var onSourceWindowFocus: (() -> Void)?
     var onStopCapture: (() -> Void)?
     var onCloseWindow: (() -> Void)?
+    var onDuplicateWindow: (() -> Void)?
 
     override init(frame: NSRect) {
         editModeItem = NSMenuItem(
             title: "Edit Mode", action: #selector(toggleEditMode), keyEquivalent: "")
         stopCaptureItem = NSMenuItem(
             title: "Stop Capture", action: #selector(stopCapture), keyEquivalent: "")
+        let duplicateItem = NSMenuItem(
+            title: "Duplicate Window", action: #selector(duplicateWindow), keyEquivalent: "")
         let closeItem = NSMenuItem(
             title: "Close Window", action: #selector(closeWindow), keyEquivalent: "")
 
@@ -82,9 +85,11 @@ private final class WindowInteractionHandler: NSView, NSMenuDelegate {
         editModeItem.target = self
         stopCaptureItem.target = self
         closeItem.target = self
+        duplicateItem.target = self
 
         contextMenu.addItem(editModeItem)
         contextMenu.addItem(stopCaptureItem)
+        contextMenu.addItem(duplicateItem)
         contextMenu.addItem(NSMenuItem.separator())
         contextMenu.addItem(closeItem)
 
@@ -103,7 +108,7 @@ private final class WindowInteractionHandler: NSView, NSMenuDelegate {
         editModeItem.state = editModeEnabled ? .on : .off
         stopCaptureItem.isEnabled = !isSelectionVisible
     }
-    
+
     override func mouseDown(with event: NSEvent) {
         if editModeEnabled {
             // Start the drag explicitly rather than relying on
@@ -130,4 +135,5 @@ private final class WindowInteractionHandler: NSView, NSMenuDelegate {
     @objc private func toggleEditMode() { onEditModeToggle?() }
     @objc private func stopCapture() { onStopCapture?() }
     @objc private func closeWindow() { onCloseWindow?() }
+    @objc private func duplicateWindow() { onDuplicateWindow?() }
 }

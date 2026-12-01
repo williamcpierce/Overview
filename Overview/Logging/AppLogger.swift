@@ -17,7 +17,6 @@ struct AppLogger {
     static let capture: CategoryLogger = CategoryLogger(category: .capture)
     static let shortcuts: CategoryLogger = CategoryLogger(category: .shortcuts)
     static let interface: CategoryLogger = CategoryLogger(category: .interface)
-    static let performance: CategoryLogger = CategoryLogger(category: .performance)
     static let settings: CategoryLogger = CategoryLogger(category: .settings)
     static let sources: CategoryLogger = CategoryLogger(category: .sources)
 }
@@ -27,7 +26,6 @@ extension AppLogger {
         case capture = "Capture"
         case shortcuts = "Shortcuts"
         case interface = "Interface"
-        case performance = "Performance"
         case settings = "Settings"
         case sources = "Sources"
     }
@@ -35,14 +33,12 @@ extension AppLogger {
     enum Level {
         case debug
         case error
-        case fault
         case info
         case warning
 
         var osLogType: OSLogType {
             switch self {
             case .debug: return .debug
-            case .fault: return .fault
             case .info: return .info
             case .warning, .error: return .error
             }
@@ -72,6 +68,11 @@ extension AppLogger {
     ) {
         let formattedMessage: String = "\(location.description) \(message)"
         loggers[category]?.log(level: level.osLogType, "\(formattedMessage)")
+
+        // Debug lines are frequent enough to push everything else out.
+        if level != .debug {
+            record(formattedMessage, level: level, category: category)
+        }
     }
 
     static func logError(
@@ -86,6 +87,12 @@ extension AppLogger {
         }
 
         loggers[category]?.error("\(message)")
+        record(message, level: .error, category: category)
+    }
+
+    private static func record(_ message: String, level: Level, category: Category) {
+        let time = Date().ISO8601Format()
+        LogHistory.shared.append("\(time) \(level) [\(category.rawValue)] \(message)")
     }
 }
 
@@ -112,10 +119,6 @@ extension CategoryLogger {
 
     func error(_ message: String, file: String = #file, function: String = #function) {
         log(message, level: .error, location: .init(file: file, function: function))
-    }
-
-    func fault(_ message: String, file: String = #file, function: String = #function) {
-        log(message, level: .fault, location: .init(file: file, function: function))
     }
 
     func info(_ message: String, file: String = #file, function: String = #function) {
