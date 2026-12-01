@@ -16,6 +16,10 @@ struct ShortcutTitlesEditor: View {
     @State private var list: TitleList
     @State private var sourceToAdd: SCWindow?
 
+    /// Room around the fields for their focus rings, which are drawn outside the
+    /// field and were cut off by the edges of the scroll view.
+    private static let focusRingInset: CGFloat = 4
+
     init(titles: [String], sources: [SCWindow], onSave: @escaping ([String]) -> Void) {
         self.sources = sources
         self.onSave = onSave
@@ -24,22 +28,34 @@ struct ShortcutTitlesEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Window Titles")
-                .font(.headline)
-            Text("The shortcut moves through these in order.")
-                .foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Window Titles")
+                    .font(.headline)
+                Text("Each press of the shortcut switches to the next of these, in order.")
+                    .foregroundColor(.secondary)
+            }
 
             ScrollView {
-                VStack {
+                VStack(spacing: 8) {
+                    if list.entries.isEmpty {
+                        SettingsList.EmptyRow(text: "No titles")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     ForEach($list.entries) { $entry in
                         row($entry)
                     }
                 }
+                .padding(Self.focusRingInset)
             }
+            // Lines the fields up with the text above, outside the inset.
+            .padding(.horizontal, -Self.focusRingInset)
             .frame(height: 200)
 
             HStack {
+                // Fixed, or the source menu beside it takes all the width and
+                // leaves the button without its label.
                 Button("Add Title") { list.add() }
+                    .fixedSize()
                 SourceListView(
                     selectedSource: $sourceToAdd,
                     sources: sources,
@@ -49,8 +65,9 @@ struct ShortcutTitlesEditor: View {
                             sourceToAdd = nil
                         }
                     },
-                    previewText: "Add open window"
+                    previewText: "Add an Open Window's Title"
                 )
+                .labelsHidden()
             }
 
             Divider()
@@ -68,32 +85,31 @@ struct ShortcutTitlesEditor: View {
             }
         }
         .padding()
-        .frame(width: 400)
+        .frame(width: 420)
     }
 
     private func row(_ entry: Binding<TitleList.Entry>) -> some View {
         let id = entry.wrappedValue.id
 
-        return HStack {
-            TextField("Window title", text: entry.title)
+        return HStack(spacing: 8) {
+            TextField("Window title", text: entry.title, prompt: Text("Window title"))
                 .textFieldStyle(.roundedBorder)
                 .disableAutocorrection(true)
                 .labelsHidden()
-            Button(action: { list.move(id, by: -1) }) {
-                Image(systemName: "chevron.up")
+            Group {
+                Button(action: { list.move(id, by: -1) }) {
+                    Image(systemName: "chevron.up")
+                }
+                .help("Move earlier")
+                .disabled(list.entries.first?.id == id)
+                Button(action: { list.move(id, by: 1) }) {
+                    Image(systemName: "chevron.down")
+                }
+                .help("Move later")
+                .disabled(list.entries.last?.id == id)
             }
-            .help("Move earlier")
-            .disabled(list.entries.first?.id == id)
-            Button(action: { list.move(id, by: 1) }) {
-                Image(systemName: "chevron.down")
-            }
-            .help("Move later")
-            .disabled(list.entries.last?.id == id)
-            Button(action: { list.remove(id) }) {
-                Image(systemName: "xmark.circle.fill")
-            }
-            .help("Remove")
+            .buttonStyle(.borderless)
+            SettingsList.RemoveButton { list.remove(id) }
         }
-        .buttonStyle(.borderless)
     }
 }

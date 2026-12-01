@@ -8,15 +8,26 @@
 import SwiftUI
 
 struct JSONEditorSheet: View {
+    let title: String
+    /// What saving does, so it is clear before Save is clicked.
+    let message: String
     @Binding var text: String
     let error: String?
-    var width: CGFloat = 500
     var minimumHeight: CGFloat = 200
     let onCancel: () -> Void
     let onSave: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                Text(message)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, 12)
+
             if let error {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -24,6 +35,7 @@ struct JSONEditorSheet: View {
                 }
                 .foregroundColor(.red)
                 .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.red.opacity(0.1))
             }
 
@@ -43,7 +55,6 @@ struct JSONEditorSheet: View {
                         .keyboardShortcut(.cancelAction)
                     Button("Save", action: onSave)
                         .keyboardShortcut(.defaultAction)
-                    Spacer()
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
@@ -51,7 +62,8 @@ struct JSONEditorSheet: View {
             .background(.ultraThinMaterial)
         }
         .background(.ultraThickMaterial)
-        .frame(width: width)
+        // A sheet wider than the settings window is cut off at both sides.
+        .frame(width: 420)
     }
 }
 

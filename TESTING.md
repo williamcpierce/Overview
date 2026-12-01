@@ -57,7 +57,8 @@ them to the Overview target as usual.
 - Diagnostic Report asks first and says the report includes window titles
 - Previews of other applications, including full screen and other Spaces
 - Picking a source from a preview's list, grouped and ungrouped
-- The pencil editor for a shortcut's titles: type, reorder, remove, save
+- The window titles editor for a shortcut (⋯ > Edit Window Titles): type, reorder,
+  remove, save; the blue focus ring around each title field is not cut off
 - Clicking a preview switches to its application
 - Pressing global shortcuts: a window shortcut, cycling and hold-to-edit
 - Dragging and resizing previews in edit mode: after a resize, the picture is

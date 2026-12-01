@@ -1,6 +1,9 @@
 /*
  Window/Settings/WindowSettingsTab.swift
  Overview
+
+ The Windows tab: how previews look, their size, where they are shown and when
+ they hide.
 */
 
 import Defaults
@@ -18,21 +21,22 @@ struct WindowSettingsTab: View {
             Section {
                 SettingsSectionHeader(title: "Appearance", info: .windowAppearance)
 
-                HStack(spacing: 8) {
-                    Text("Opacity")
-                    OpacitySlider(value: $windowOpacity)
-                    Text("\(Int(windowOpacity * 100))%")
-                        .foregroundColor(.secondary)
-                        .frame(width: 40)
-                }
+                OpacityRow(label: "Opacity", value: $windowOpacity)
                 Defaults.Toggle("Shadows", key: .windowShadowEnabled)
             }
 
             Section {
                 SettingsSectionHeader(title: "Size", info: .windowSize)
 
-                dimensionField("New preview width", value: $defaultWindowWidth, minimum: 100)
-                dimensionField("New preview height", value: $defaultWindowHeight, minimum: 50)
+                PointsRow(label: "New previews") {
+                    Text("Width")
+                        .foregroundColor(.secondary)
+                    PointsField(name: "Width", value: $defaultWindowWidth, minimum: 100)
+                        .padding(.trailing, 8)
+                    Text("Height")
+                        .foregroundColor(.secondary)
+                    PointsField(name: "Height", value: $defaultWindowHeight, minimum: 50)
+                }
                 Defaults.Toggle("Synchronize aspect ratio", key: .syncAspectRatio)
                 if syncAspectRatio {
                     Defaults.Toggle("Adjust width instead of height", key: .aspectAdjustsWidth)
@@ -46,21 +50,15 @@ struct WindowSettingsTab: View {
                 Defaults.Toggle("Show on all desktops", key: .assignPreviewsToAllDesktops)
                 Defaults.Toggle("Show in Mission Control", key: .managedByMissionControl)
             }
+
+            Section {
+                SettingsSectionHeader(title: "Hiding", info: .previewHiding)
+
+                Defaults.Toggle(
+                    "Hide previews of inactive applications", key: .hideInactiveApplications)
+                Defaults.Toggle("Hide the focused window's preview", key: .hideActiveWindow)
+            }
         }
         .formStyle(.grouped)
-    }
-
-    private func dimensionField(_ label: String, value: Binding<Double>, minimum: Double)
-        -> some View
-    {
-        HStack {
-            Text(label)
-            Spacer()
-            NumberField(value: value, minimum: minimum)
-                .frame(width: 80)
-                .textFieldStyle(.roundedBorder)
-            Text("pt")
-                .foregroundColor(.secondary)
-        }
     }
 }

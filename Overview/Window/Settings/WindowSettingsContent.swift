@@ -60,8 +60,8 @@ extension InfoPopoverContent {
         ]
     )
 
-    static let launchAndQuit = InfoPopoverContent(
-        title: "Launch and Quit",
+    static let loginAndDock = InfoPopoverContent(
+        title: "Login and Dock",
         sections: [
             Section(
                 title: "Launch at Login",
@@ -69,9 +69,25 @@ extension InfoPopoverContent {
                     "Starts Overview when you log in. macOS lists it in System Settings > General > Login Items, and may ask you to allow it there."
             ),
             Section(
-                title: "Save and Restore Previews",
+                title: "Keep Overview in the Dock and App Switcher",
                 text:
-                    "Remembers where each preview is, and how big, when Overview quits, and reopens them when it starts. A layout set to apply on launch, in Settings > Layouts, is used instead."
+                    "Shows Overview in the Dock and in the app switcher (⌘-Tab) all the time. When off, Overview is in the menu bar only, and appears in the Dock and app switcher only while Settings is open."
+            ),
+        ]
+    )
+
+    static let restoringPreviews = InfoPopoverContent(
+        title: "Restoring Previews",
+        sections: [
+            Section(
+                title: "Save Previews on Quit",
+                text:
+                    "Remembers where each open preview is, and how big, when Overview quits. When off, the previews saved last time are kept."
+            ),
+            Section(
+                title: "Restore Previews on Launch",
+                text:
+                    "Reopens the saved previews when Overview starts. A layout set to apply on launch, in Settings > Layouts, is used instead."
             ),
             Section(
                 title: "Reopen Each Preview's Window",
@@ -82,11 +98,6 @@ extension InfoPopoverContent {
                 title: "Open a Preview if None Are Restored",
                 text:
                     "Opens one new preview at launch when there were none to restore, so there is somewhere to choose a source."
-            ),
-            Section(
-                title: "Keep Overview in the Dock and App Switcher",
-                text:
-                    "Shows Overview in the Dock and in the app switcher (⌘-Tab) all the time. When off, Overview is in the menu bar only, and appears in the Dock and app switcher only while Settings is open."
             ),
         ]
     )

@@ -57,16 +57,17 @@ For help, feedback and development updates, join the Discord:
 
 Every settings section has an info button explaining each of its options.
 
--   **General:** launch at login, saving and restoring previews, and reopening
-    each preview's window; keeping Overview in the Dock and app switcher;
+-   **General:** launch at login and keeping Overview in the Dock and app
+    switcher; saving and restoring previews, and reopening each preview's window;
     checking and downloading updates automatically, optionally including betas
 -   **Captures:** frame rate, 1 FPS while hidden, closing a preview when its capture
-    stops; hide previews of inactive applications or of the focused window
+    stops
 -   **Windows:** opacity and shadows; size of new previews and synchronizing their
-    aspect ratio with the source's; on top, all desktops and Mission Control
+    aspect ratio with the source's; on top, all desktops and Mission Control; hide
+    previews of inactive applications or of the focused window
 -   **Overlays:** focus border; title with what to show, position and alignment;
     application icon
--   **Layouts:** save, apply and update arrangements, including which window each
+-   **Layouts:** save, apply and replace arrangements, including which window each
     preview showed; apply one on launch; open each preview whenever its window
     appears, such as a game client starting; edit as JSON
 -   **Shortcuts:** hide all previews, cycle through previewed applications, hold

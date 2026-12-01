@@ -1,6 +1,9 @@
 /*
  Preview/Settings/PreviewSettingsTab.swift
  Overview
+
+ The Captures tab: how often previews update, and what happens when a capture
+ ends. Hiding previews is in the Windows tab, with where they are shown.
 */
 
 import Defaults
@@ -19,23 +22,26 @@ struct PreviewSettingsTab: View {
                 SettingsSectionHeader(
                     title: "Capture", info: .capture, showWarning: captureFrameRate > 10.0)
 
-                Picker("Frame rate", selection: $captureFrameRate) {
-                    ForEach(availableFrameRates, id: \.self) { rate in
-                        Text("\(Int(rate))").tag(rate)
+                // A plain row with the segments at their own width: as a form
+                // row, they stretch and drop below the label.
+                HStack {
+                    Text("Frame rate")
+                        .lineLimit(1)
+                        .help("Frames per second")
+                    Spacer()
+                    Picker("Frame rate", selection: $captureFrameRate) {
+                        ForEach(availableFrameRates, id: \.self) { rate in
+                            Text("\(Int(rate))").tag(rate)
+                        }
                     }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .help("Frames per second")
                 }
-                .pickerStyle(.segmented)
 
                 Defaults.Toggle("Update hidden previews at 1 FPS", key: .slowHiddenPreviews)
                 Defaults.Toggle("Close a preview when its capture stops", key: .closeOnCaptureStop)
-            }
-
-            Section {
-                SettingsSectionHeader(title: "Hiding", info: .previewHiding)
-
-                Defaults.Toggle(
-                    "Hide previews of inactive applications", key: .hideInactiveApplications)
-                Defaults.Toggle("Hide the focused window's preview", key: .hideActiveWindow)
             }
         }
         .formStyle(.grouped)

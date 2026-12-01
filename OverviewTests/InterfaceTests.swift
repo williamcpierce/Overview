@@ -43,7 +43,8 @@ final class SetupScreenTests: OverviewTestCase {
         }
         try renderView(
             JSONEditorSheet(
-                text: .constant("[]"), error: "Example problem", onCancel: {}, onSave: {}),
+                title: "Example", message: "What saving does.", text: .constant("[]"),
+                error: "Example problem", onCancel: {}, onSave: {}),
             named: "json-editor", size: size)
     }
 }

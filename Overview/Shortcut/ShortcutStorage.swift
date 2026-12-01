@@ -27,9 +27,7 @@ final class ShortcutStorage: ObservableObject {
     // MARK: - Public Methods
 
     func createShortcut(windowTitles: [String]) -> Shortcut? {
-        let shortcutName = KeyboardShortcuts.Name("windowShortcut_\(UUID().uuidString)")
-
-        let shortcut = Shortcut(windowTitles: windowTitles, shortcutName: shortcutName)
+        let shortcut = Shortcut(windowTitles: windowTitles, shortcutName: Self.newName())
         shortcuts.append(shortcut)
 
         logger.info(
@@ -78,6 +76,45 @@ final class ShortcutStorage: ObservableObject {
         )
     }
 
+    /// Every window shortcut as the text shown by the JSON editor.
+    func exportJSON() -> String {
+        ShortcutJSON.text(for: shortcuts)
+    }
+
+    /// Replaces the window shortcuts with those in the text. Returns why not, if
+    /// it cannot; nothing changes then.
+    func importJSON(_ text: String) -> String? {
+        do {
+            replaceShortcuts(with: try ShortcutJSON.entries(fromText: text))
+            return nil
+        } catch {
+            logger.logError(error, context: "Failed to import window shortcuts from JSON")
+            return error.localizedDescription
+        }
+    }
+
+    /// A shortcut whose id is kept keeps its keys. One with no id, or an id that
+    /// is not in use, is new and has no keys yet. Shortcuts left out are deleted.
+    func replaceShortcuts(with entries: [ShortcutJSON]) {
+        let keptIDs = Set(entries.compactMap(\.id))
+        for removed in shortcuts where !keptIDs.contains(removed.id) {
+            KeyboardShortcuts.reset(removed.shortcutName)
+        }
+
+        shortcuts = entries.map { entry in
+            guard let id = entry.id, var shortcut = shortcuts.first(where: { $0.id == id })
+            else {
+                return Shortcut(
+                    windowTitles: entry.windowTitles, shortcutName: Self.newName(),
+                    isEnabled: entry.isEnabled)
+            }
+            shortcut.windowTitles = entry.windowTitles
+            shortcut.isEnabled = entry.isEnabled
+            return shortcut
+        }
+        logger.info("Imported \(shortcuts.count) window shortcuts")
+    }
+
     func resetToDefaults() {
         logger.debug("Resetting shortcut storage")
         let shortcutsToReset = shortcuts
@@ -90,6 +127,10 @@ final class ShortcutStorage: ObservableObject {
     }
 
     // MARK: - Private Methods
+
+    private static func newName() -> KeyboardShortcuts.Name {
+        KeyboardShortcuts.Name("windowShortcut_\(UUID().uuidString)")
+    }
 
     private func saveShortcuts() {
         do {

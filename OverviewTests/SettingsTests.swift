@@ -256,8 +256,8 @@ final class SettingsTests: OverviewTestCase {
 final class SettingsHelpTests: XCTestCase {
     private let everyPopover: [InfoPopoverContent] = [
         .capture, .previewHiding, .windowAppearance, .windowSize, .windowVisibility,
-        .launchAndQuit, .windowFocus, .sourceTitle, .sourceIcon, .windowLayouts,
-        .layoutOptions, .previewShortcuts, .shortcutActivation, .shortcutWindowTitles,
+        .loginAndDock, .restoringPreviews, .windowFocus, .sourceTitle, .sourceIcon,
+        .windowLayouts, .layoutOptions, .previewShortcuts, .windowShortcuts,
         .sourceFilter, .sourceApplications, .sourceTitles, .sourceList, .updates,
     ]
 
@@ -279,9 +279,22 @@ final class SettingsHelpTests: XCTestCase {
         }
     }
 
+    /// Blank and repeated entries are not added to a source filter.
+    func testOnlyNewFilterEntriesCanBeAdded() {
+        XCTAssertTrue(SourceSettingsTab.canAdd("EVE Online", to: []))
+        XCTAssertTrue(SourceSettingsTab.canAdd(" Notes ", to: ["EVE Online"]))
+        XCTAssertFalse(SourceSettingsTab.canAdd("  ", to: []))
+        XCTAssertFalse(SourceSettingsTab.canAdd("EVE Online ", to: ["EVE Online"]))
+    }
+
     func testTheFilterModeIsExplained() {
         XCTAssertTrue(
             SourceSettingsTab.filterModeSummary(isBlocklist: true).contains("not offered"))
         XCTAssertTrue(SourceSettingsTab.filterModeSummary(isBlocklist: false).hasPrefix("Only"))
+        XCTAssertEqual(
+            SourceSettingsTab.listTitle("Applications", isBlocklist: true), "Blocked Applications")
+        XCTAssertEqual(
+            SourceSettingsTab.listTitle("Window Titles", isBlocklist: false),
+            "Allowed Window Titles")
     }
 }

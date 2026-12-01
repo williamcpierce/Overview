@@ -25,7 +25,7 @@ extension InfoPopoverContent {
             Section(
                 title: "With Hiding",
                 text:
-                    "Not drawn while Settings > Captures hides the focused window's preview, since that preview is hidden."
+                    "Not drawn while Settings > Windows > Hiding hides the focused window's preview, since that preview is hidden."
             ),
         ]
     )
