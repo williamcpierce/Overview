@@ -2,7 +2,7 @@
  Layout/Settings/LayoutSettingsTab.swift
  Overview
 
- Provides a user interface for creating, managing, and applying window layouts.
+ The Layouts settings tab.
 */
 
 import Defaults
@@ -15,7 +15,6 @@ struct LayoutSettingsTab: View {
     private let logger = AppLogger.settings
 
     // Private State
-    @State private var showingLayoutInfo: Bool = false
     @State private var showingApplyAlert: Bool = false
     @State private var showingUpdateAlert: Bool = false
     @State private var showingDeleteAlert: Bool = false
@@ -38,27 +37,14 @@ struct LayoutSettingsTab: View {
     var body: some View {
         Form {
             Section {
-                HStack {
-                    Text("Window Layouts")
-                        .font(.headline)
-
-                    Spacer()
-
-                    Button(action: {
-                        prepareJSONEditor()
-                    }) {
+                SettingsSectionHeader(title: "Layouts", info: .windowLayouts) {
+                    Button(action: prepareJSONEditor) {
                         Image(systemName: "ellipsis.curlybraces")
                             .foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
                     .help("Edit layouts as JSON")
-
-                    InfoPopover(
-                        content: .windowLayouts,
-                        isPresented: $showingLayoutInfo
-                    )
                 }
-                .padding(.bottom, 4)
 
                 VStack {
                     List {
@@ -96,7 +82,7 @@ struct LayoutSettingsTab: View {
                                             .foregroundColor(.secondary)
                                     }
                                     .buttonStyle(.plain)
-                                    .help("Update layout")
+                                    .help("Update layout with the open previews")
 
                                     Button {
                                         layoutToModify = layout
@@ -125,21 +111,17 @@ struct LayoutSettingsTab: View {
                 }
             }
 
-            VStack {
-                HStack {
-                    Text("Apply layout on launch")
-                    Spacer()
-                    Picker("", selection: $launchLayoutUUID) {
-                        Text("None").tag(nil as UUID?)
-                        ForEach(layoutManager.layouts) { layout in
-                            Text(layout.name).tag(layout.id as UUID?)
-                        }
+            Section {
+                SettingsSectionHeader(title: "Applying Layouts", info: .layoutOptions)
+
+                Picker("Apply on launch", selection: $launchLayoutUUID) {
+                    Text("None").tag(nil as UUID?)
+                    ForEach(layoutManager.layouts) { layout in
+                        Text(layout.name).tag(layout.id as UUID?)
                     }
-                    .frame(width: 160)
                 }
 
-                Defaults.Toggle(
-                    "Close all windows when applying layouts", key: .closeWindowsOnApply)
+                Defaults.Toggle("Close open previews first", key: .closeWindowsOnApply)
             }
         }
         .formStyle(.grouped)
@@ -155,7 +137,7 @@ struct LayoutSettingsTab: View {
             if let layout = layoutToModify {
                 Group {
                     if Defaults[.closeWindowsOnApply] {
-                        Text("Apply layout '\(layout.name)'? This will close all current windows.")
+                        Text("Apply layout '\(layout.name)'? The open previews will close first.")
                     } else {
                         Text("Apply layout '\(layout.name)'?")
                     }
@@ -174,7 +156,7 @@ struct LayoutSettingsTab: View {
             }
         } message: {
             if let layout = layoutToModify {
-                Text("Update layout '\(layout.name)' with current window layout?")
+                Text("Replace layout '\(layout.name)' with the previews that are open now?")
             } else {
                 Text("Select a layout to update")
             }

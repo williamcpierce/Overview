@@ -2,8 +2,8 @@
  Settings/Components/InfoPopover.swift
  Overview
 
- Provides informational popovers for settings controls with consistent styling
- and optional warning states.
+ The info button and popover that explain a settings section, and the header
+ every section uses.
 */
 
 import SwiftUI
@@ -16,7 +16,46 @@ struct InfoPopoverContent {
 
     let title: String
     let sections: [Section]
-    let isWarning: Bool
+}
+
+/// The heading of a settings section: its title, an info button explaining every
+/// control in it, and optionally a button of its own and a switch that turns the
+/// whole section on or off.
+struct SettingsSectionHeader<Accessory: View>: View {
+    let title: String
+    let info: InfoPopoverContent
+    /// Shows a warning instead of the info symbol, for a risky choice.
+    var showWarning: Bool = false
+    var isOn: Binding<Bool>? = nil
+    @ViewBuilder var accessory: Accessory
+
+    @State private var showingInfo: Bool = false
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.headline)
+            Spacer()
+            accessory
+            InfoPopover(content: info, isPresented: $showingInfo, showWarning: showWarning)
+            if let isOn {
+                Toggle(title, isOn: isOn)
+                    .labelsHidden()
+            }
+        }
+        .padding(.bottom, 4)
+    }
+}
+
+extension SettingsSectionHeader where Accessory == EmptyView {
+    init(
+        title: String, info: InfoPopoverContent, showWarning: Bool = false,
+        isOn: Binding<Bool>? = nil
+    ) {
+        self.init(title: title, info: info, showWarning: showWarning, isOn: isOn) {
+            EmptyView()
+        }
+    }
 }
 
 struct InfoPopover: View {

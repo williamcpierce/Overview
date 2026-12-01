@@ -5,52 +5,66 @@
 
 extension InfoPopoverContent {
     static let windowFocus = InfoPopoverContent(
-        title: "Source Focus Overlay",
+        title: "Focus Border",
         sections: [
             Section(
                 title: "Summary",
                 text:
-                    "Displays a customizable border around preview windows when their source is active"
+                    "Draws a border around the preview of the window you are using, to show at a glance which one that is."
             ),
             Section(
-                title: "Border Width",
-                text: "Adjust the border width"
+                title: "Width and Color",
+                text:
+                    "The border's thickness, in points, and its color. The corner mark shown in edit mode uses the same color."
             ),
             Section(
-                title: "Border Color",
-                text: "Adjust the border color"
+                title: "Several Windows of One Application",
+                text:
+                    "macOS reports which application is in use, not which of its windows, so every preview of that application shows the border. Each EVE Online client is its own application, so this does not affect them."
             ),
-        ],
-        isWarning: false
+            Section(
+                title: "With Hiding",
+                text:
+                    "Not drawn while Settings > Captures hides the focused window's preview, since that preview is hidden."
+            ),
+        ]
     )
 
     static let sourceTitle = InfoPopoverContent(
-        title: "Source Title Overlay",
+        title: "Title",
         sections: [
             Section(
                 title: "Summary",
-                text: "Shows the title of the source window on the preview"
+                text: "Shows a title on each preview."
+            ),
+            Section(
+                title: "Show",
+                text: "The window's title, its application's name, or both."
+            ),
+            Section(
+                title: "Position and Alignment",
+                text: "At the top or bottom of the preview, on the left, center or right."
             ),
             Section(
                 title: "Font Size",
-                text: "Adjust for readability"
+                text: "The size of the title text, in points."
             ),
             Section(
-                title: "Opacity",
+                title: "Background",
                 text:
-                    "Control source title backdrop visibility. Higher opacity values improve text legibility but obstruct preview content."
+                    "How dark the band behind the title is. A darker band is easier to read but covers more of the preview."
             ),
+        ]
+    )
+
+    static let sourceIcon = InfoPopoverContent(
+        title: "Application Icon",
+        sections: [
             Section(
-                title: "Location",
+                title: "Summary",
                 text:
-                    "Control source title location on previews."
-            ),
-            Section(
-                title: "Title Type",
-                text:
-                    "Choose whether to display the title of the source window, the name of the source application, or both."
-            ),
-        ],
-        isWarning: false
+                    "Shows the source application's icon in a corner of the preview, on the side away from the title."
+            )
+        ]
     )
 }

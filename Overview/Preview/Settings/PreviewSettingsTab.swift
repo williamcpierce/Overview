@@ -4,82 +4,38 @@
 */
 
 import Defaults
-import KeyboardShortcuts
 import SwiftUI
 
 struct PreviewSettingsTab: View {
-    // Dependencies
+    // Constants
     private let availableFrameRates = PreviewConstants.availableCaptureFrameRates
-
-    // Private State
-    @State private var showingFrameRateInfo: Bool = false
-    @State private var showingPreviewHidingInfo: Bool = false
 
     // Preview Settings
     @Default(.captureFrameRate) private var captureFrameRate
 
     var body: some View {
         Form {
-
-            // MARK: - Frame Rate Section
-
             Section {
-                HStack {
-                    Text("Frame Rate")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .frameRate,
-                        isPresented: $showingFrameRateInfo,
-                        showWarning: captureFrameRate > 10.0
-                    )
-                }
-                .padding(.bottom, 4)
+                SettingsSectionHeader(
+                    title: "Capture", info: .capture, showWarning: captureFrameRate > 10.0)
 
-                Picker("FPS", selection: $captureFrameRate) {
+                Picker("Frame rate", selection: $captureFrameRate) {
                     ForEach(availableFrameRates, id: \.self) { rate in
                         Text("\(Int(rate))").tag(rate)
                     }
                 }
                 .pickerStyle(.segmented)
+
+                Defaults.Toggle("Update hidden previews at 1 FPS", key: .slowHiddenPreviews)
+                Defaults.Toggle("Close a preview when its capture stops", key: .closeOnCaptureStop)
             }
 
-            // MARK: - Preview Hiding Section
-
             Section {
-                HStack {
-                    Text("Preview Hiding")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .previewHiding,
-                        isPresented: $showingPreviewHidingInfo
-                    )
-                }
-                .padding(.bottom, 4)
+                SettingsSectionHeader(title: "Hiding", info: .previewHiding)
 
-                VStack {
-                    Defaults.Toggle(
-                        "Hide previews for inactive source applications",
-                        key: .hideInactiveApplications
-                    )
-
-                    Defaults.Toggle(
-                        "Hide preview for focused source window",
-                        key: .hideActiveWindow
-                    )
-
-                    Defaults.Toggle(
-                        "Lower frame rate of hidden previews",
-                        key: .slowHiddenPreviews
-                    )
-                }
-
-                HStack {
-                    Text("Toggle hiding all previews")
-                    Spacer()
-                    KeyboardShortcuts.Recorder("", name: .toggleHideAllPreviews)
-                }
+                Defaults.Toggle(
+                    "Hide previews of inactive applications", key: .hideInactiveApplications)
+                Defaults.Toggle("Hide the focused window's preview", key: .hideActiveWindow)
             }
         }
         .formStyle(.grouped)

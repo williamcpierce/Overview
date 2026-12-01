@@ -7,32 +7,16 @@ import Defaults
 import SwiftUI
 
 struct WindowSettingsTab: View {
-    // Private State
-    @State private var showingAppearanceInfo: Bool = false
-    @State private var showingVisibilityInfo: Bool = false
-    @State private var showingManagementInfo: Bool = false
-
     // Window Settings
     @Default(.windowOpacity) private var windowOpacity
     @Default(.defaultWindowWidth) private var defaultWindowWidth
     @Default(.defaultWindowHeight) private var defaultWindowHeight
+    @Default(.syncAspectRatio) private var syncAspectRatio
 
     var body: some View {
         Form {
-
-            // MARK: - Appearance Section
-
             Section {
-                HStack {
-                    Text("Appearance")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .windowAppearance,
-                        isPresented: $showingAppearanceInfo
-                    )
-                }
-                .padding(.bottom, 4)
+                SettingsSectionHeader(title: "Appearance", info: .windowAppearance)
 
                 HStack(spacing: 8) {
                     Text("Opacity")
@@ -41,82 +25,41 @@ struct WindowSettingsTab: View {
                         .foregroundColor(.secondary)
                         .frame(width: 40)
                 }
-
-                VStack {
-                    HStack {
-                        Text("Default width")
-                        Spacer()
-                        NumberField(value: $defaultWindowWidth, minimum: 100)
-                            .frame(width: 120)
-                            .textFieldStyle(.roundedBorder)
-                        Text("px")
-                            .foregroundColor(.secondary)
-                    }
-
-                    HStack {
-                        Text("Default height")
-                        Spacer()
-                        NumberField(value: $defaultWindowHeight, minimum: 50)
-                            .frame(width: 120)
-                            .textFieldStyle(.roundedBorder)
-                        Text("px")
-                            .foregroundColor(.secondary)
-                    }
-                }
-
                 Defaults.Toggle("Shadows", key: .windowShadowEnabled)
-                Defaults.Toggle("Synchronize aspect ratio", key: .syncAspectRatio)
-                Defaults.Toggle(
-                    "Keep height and change width instead", key: .aspectAdjustsWidth)
             }
 
-            // MARK: - System Visibility Section
-
             Section {
-                HStack {
-                    Text("System Visibility")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .windowVisibility,
-                        isPresented: $showingVisibilityInfo
-                    )
-                }
-                .padding(.bottom, 4)
-                VStack {
-                    Defaults.Toggle(
-                        "Show windows in Mission Control", key: .managedByMissionControl)
-                    Defaults.Toggle(
-                        "Show windows on all desktops", key: .assignPreviewsToAllDesktops)
-                    Defaults.Toggle("Keep previews above other windows", key: .keepPreviewsOnTop)
-                }
+                SettingsSectionHeader(title: "Size", info: .windowSize)
+
+                dimensionField("New preview width", value: $defaultWindowWidth, minimum: 100)
+                dimensionField("New preview height", value: $defaultWindowHeight, minimum: 50)
+                Defaults.Toggle("Keep the source's shape", key: .syncAspectRatio)
+                Defaults.Toggle("Adjust width instead of height", key: .aspectAdjustsWidth)
+                    .disabled(!syncAspectRatio)
             }
 
-            // MARK: - Window Management Section
-
             Section {
-                HStack {
-                    Text("Management")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .windowManagement,
-                        isPresented: $showingManagementInfo
-                    )
-                }
-                .padding(.bottom, 4)
-                VStack {
-                    LaunchAtLoginToggle()
-                    Defaults.Toggle("Always create window on launch", key: .createOnLaunch)
-                    Defaults.Toggle("Close window with preview source", key: .closeOnCaptureStop)
-                    Defaults.Toggle(
-                        "Remember each preview's window", key: .rememberPreviewSources)
-                    Defaults.Toggle("Save window positions on quit", key: .saveWindowsOnQuit)
-                    Defaults.Toggle(
-                        "Restore window positions on launch", key: .restoreWindowsOnLaunch)
-                }
+                SettingsSectionHeader(title: "Placement", info: .windowVisibility)
+
+                Defaults.Toggle("Keep previews on top", key: .keepPreviewsOnTop)
+                Defaults.Toggle("Show on all desktops", key: .assignPreviewsToAllDesktops)
+                Defaults.Toggle("Show in Mission Control", key: .managedByMissionControl)
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func dimensionField(_ label: String, value: Binding<Double>, minimum: Double)
+        -> some View
+    {
+        HStack {
+            Text(label)
+            Spacer()
+            NumberField(value: value, minimum: minimum)
+                .frame(width: 80)
+                .textFieldStyle(.roundedBorder)
+            Text("pt")
+                .foregroundColor(.secondary)
+        }
     }
 }
