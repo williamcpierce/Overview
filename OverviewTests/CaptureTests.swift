@@ -44,6 +44,26 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// A small preview of a large window does not capture every pixel of it: the
+    /// stream is sized for what the preview can show, and follows its resizing.
+    func testTheStreamIsSizedForThePreview() async throws {
+        _ = openTarget("Large", size: NSSize(width: 800, height: 400))
+        let (preview, coordinator) = try await startShowing(
+            "Large", at: NSRect(x: 500, y: 450, width: 200, height: 100))
+        let scale = preview.backingScaleFactor
+        func surfaceWidth() -> Double { Double(coordinator.capturedFrame?.surface?.width ?? 0) }
+
+        try await waitUntil("frames match the small preview", timeout: 10) {
+            abs(surfaceWidth() - min(800, 200 * scale)) <= 2
+        }
+
+        preview.setContentSize(NSSize(width: 360, height: 180))
+
+        try await waitUntil("frames grow with the preview", timeout: 10) {
+            abs(surfaceWidth() - min(800, 360 * scale)) <= 2
+        }
+    }
+
     func testClosingTheSourceReturnsThePreviewToTheList() async throws {
         var target: NSWindow? = openTarget("Short Lived")
         let (preview, coordinator) = try await startShowing("Short Lived")

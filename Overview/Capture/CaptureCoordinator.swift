@@ -2,8 +2,8 @@
  Capture/CaptureCoordinator.swift
  Overview
 
- Manages the lifecycle of each screen capture operation, coordinating source
- window selection, frame processing, and state synchronization.
+ One preview's capture: starts and stops its stream, replaces a stream that
+ fails, follows the source's size, title and focus, and passes frames on.
 */
 
 import Combine
@@ -16,7 +16,8 @@ final class CaptureCoordinator: ObservableObject {
     typealias StreamSource = () async throws -> AsyncThrowingStream<CapturedFrame, Error>
 
     // Published State
-    @Published private(set) var capturedFrame: CapturedFrame?
+    /// The size of the latest frame. It changes far less often than the frames do.
+    @Published private(set) var frameSize: CGSize?
     @Published private(set) var isCapturing: Bool = false
     @Published private(set) var isSourceAppFocused: Bool = false
     @Published private(set) var isSourceWindowFocused: Bool = false
@@ -27,9 +28,23 @@ final class CaptureCoordinator: ObservableObject {
             sourceWindowTitle = selectedSource?.title
             synchronizeSourceTitle(from: sourceManager.sourceTitles)
             sourceApplicationTitle = selectedSource?.owningApplication?.applicationName
-            Task { await synchronizeFocusState() }
+            synchronizeFocusState()
         }
     }
+
+    /// The latest frame. Not published: anything observing this coordinator would
+    /// be redrawn for every frame. The view that draws frames subscribes to `frames`.
+    private(set) var capturedFrame: CapturedFrame? {
+        didSet {
+            frames.send(capturedFrame)
+            if frameSize != capturedFrame?.size {
+                frameSize = capturedFrame?.size
+            }
+        }
+    }
+
+    /// Every frame as it arrives, and nil when the capture stops.
+    let frames = PassthroughSubject<CapturedFrame?, Never>()
 
     // Dependencies
     private let sourceManager: SourceManager
@@ -39,7 +54,14 @@ final class CaptureCoordinator: ObservableObject {
 
     // Private State
     private var activeFrameProcessingTask: Task<Void, Never>?
+    /// The size the stream was last configured with, in pixels.
     private var configuredSize: CGSize?
+    /// The preview's content in pixels, as its window last reported it.
+    private var previewPixelSize: CGSize?
+    private var previewResizeTask: Task<Void, Never>?
+    /// How long a preview's size must hold before the stream follows it, so that
+    /// dragging its edge does not reconfigure the stream many times a second.
+    private let previewResizeDelay: UInt64
     private var isPreviewHidden: Bool = false
     private var recoveryAttempts: Int = 0
     private var isStarting: Bool = false
@@ -58,16 +80,20 @@ final class CaptureCoordinator: ObservableObject {
     private let streamSource: StreamSource?
     private var subscriptions = Set<AnyCancellable>()
 
+    /// The parameters after `sourceManager` let tests use a stand-in stream and
+    /// shorter waits.
     init(
         sourceManager: SourceManager,
         streamSource: StreamSource? = nil,
         recoveryDelay: UInt64 = 1_000_000_000,
-        healthyStreamDuration: TimeInterval = 5
+        healthyStreamDuration: TimeInterval = 5,
+        previewResizeDelay: UInt64 = 300_000_000
     ) {
         self.sourceManager = sourceManager
         self.streamSource = streamSource
         self.recoveryDelay = recoveryDelay
         self.healthyStreamDuration = healthyStreamDuration
+        self.previewResizeDelay = previewResizeDelay
         setupSubscriptions()
     }
 
@@ -106,7 +132,8 @@ final class CaptureCoordinator: ObservableObject {
 
         logger.debug("Starting capture for source window: '\(source.title ?? "Untitled")'")
 
-        let size = latestSize(of: source) ?? source.frame.size
+        let size = Self.streamSize(
+            source: latestSize(of: source) ?? source.frame.size, preview: previewPixelSize)
         configuredSize = size
 
         return try await captureServices.startCapture(
@@ -119,6 +146,7 @@ final class CaptureCoordinator: ObservableObject {
 
     func stopCapture() async {
         stopCount += 1
+        previewResizeTask?.cancel()
         guard isCapturing else { return }
 
         activeFrameProcessingTask?.cancel()
@@ -140,7 +168,8 @@ final class CaptureCoordinator: ObservableObject {
                 source: source,
                 stream: captureEngine.stream,
                 frameRate: frameRate,
-                size: configuredSize ?? source.frame.size
+                size: configuredSize
+                    ?? Self.streamSize(source: source.frame.size, preview: previewPixelSize)
             )
             logger.info("Stream configuration updated successfully")
         } catch {
@@ -148,7 +177,8 @@ final class CaptureCoordinator: ObservableObject {
         }
     }
 
-    /// The rate the stream should run at now.
+    /// The chosen frame rate, or 1 while the preview is hidden if hidden previews
+    /// are slowed.
     var frameRate: Double {
         isPreviewHidden && Defaults[.slowHiddenPreviews] ? 1 : Defaults[.captureFrameRate]
     }
@@ -159,6 +189,21 @@ final class CaptureCoordinator: ObservableObject {
 
         if frameRate != previousRate {
             Task { await updateStreamConfiguration() }
+        }
+    }
+
+    /// Called by the preview's window when its size or display changes. The
+    /// stream follows once the size has held for a moment.
+    func setPreviewPixelSize(_ size: CGSize) {
+        guard size != previewPixelSize else { return }
+        previewPixelSize = size
+
+        previewResizeTask?.cancel()
+        guard isCapturing else { return }
+        previewResizeTask = Task { [weak self, previewResizeDelay] in
+            try? await Task.sleep(nanoseconds: previewResizeDelay)
+            guard !Task.isCancelled else { return }
+            self?.resizeStream()
         }
     }
 
@@ -288,8 +333,9 @@ final class CaptureCoordinator: ObservableObject {
     // MARK: - State Synchronization
 
     private func setupSubscriptions() {
+        // Published before the value changes, so read the new value on the next turn.
         sourceManager.$focusedProcessId
-            .sink { [weak self] _ in Task { await self?.synchronizeFocusState() } }
+            .sink { [weak self] _ in Task { self?.synchronizeFocusState() } }
             .store(in: &subscriptions)
 
         sourceManager.$sourceTitles
@@ -318,28 +364,60 @@ final class CaptureCoordinator: ObservableObject {
         return (sizes ?? sourceManager.sourceSizes)[sourceID]
     }
 
+    /// The size to capture a source at: no more pixels than the preview shows,
+    /// in the source's own shape, so that the preview looks as it would at full
+    /// size. Never larger than the source in points, which was the size used
+    /// before v1.3.1, and the source's size while the preview's is unknown.
+    static func streamSize(source: CGSize, preview: CGSize?) -> CGSize {
+        guard source.width >= 1, source.height >= 1, let preview,
+            preview.width >= 1, preview.height >= 1
+        else { return source }
+
+        // Large enough to cover the preview in both directions, which matters when
+        // its shape is not locked to the source's.
+        let scale = min(1, max(preview.width / source.width, preview.height / source.height))
+        return CGSize(
+            width: max(1, (source.width * scale).rounded()),
+            height: max(1, (source.height * scale).rounded()))
+    }
+
     /// A stream keeps the size it started with, so follow the window as it is resized.
     private func followSourceSize(in sizes: [SourceManager.SourceID: CGSize]) {
+        guard let source = selectedSource, let size = latestSize(of: source, in: sizes)
+        else { return }
+        resizeStream(sourceSize: size)
+    }
+
+    /// Reconfigures the stream if the source or the preview has changed size enough.
+    private func resizeStream(sourceSize: CGSize? = nil) {
         guard isCapturing, let source = selectedSource,
             let size = Self.newStreamSize(
-                configured: configuredSize, latest: latestSize(of: source, in: sizes))
+                configured: configuredSize,
+                latest: Self.streamSize(
+                    source: sourceSize ?? latestSize(of: source) ?? source.frame.size,
+                    preview: previewPixelSize))
         else { return }
 
         configuredSize = size
         Task { await updateStreamConfiguration() }
     }
 
-    private func synchronizeFocusState() async {
-        guard let selectedSource: SCWindow = selectedSource else {
-            isSourceWindowFocused = false
-            return
+    // Each value is assigned only when it differs: an assignment redraws the preview
+    // even when nothing changed, and these run whenever any window changes.
+
+    private func synchronizeFocusState() {
+        let application = selectedSource?.owningApplication
+        let windowFocused =
+            application != nil && application?.processID == sourceManager.focusedProcessId
+        let appFocused =
+            application != nil && application?.bundleIdentifier == sourceManager.focusedBundleId
+
+        if isSourceWindowFocused != windowFocused {
+            isSourceWindowFocused = windowFocused
         }
-
-        let selectedProcessId: pid_t? = selectedSource.owningApplication?.processID
-        let selectedBundleId: String? = selectedSource.owningApplication?.bundleIdentifier
-
-        isSourceWindowFocused = selectedProcessId == sourceManager.focusedProcessId
-        isSourceAppFocused = selectedBundleId == sourceManager.focusedBundleId
+        if isSourceAppFocused != appFocused {
+            isSourceAppFocused = appFocused
+        }
     }
 
     private func synchronizeSourceTitle(from titles: [SourceManager.SourceID: String]) {
@@ -348,8 +426,14 @@ final class CaptureCoordinator: ObservableObject {
         else { return }
 
         let sourceID = SourceManager.SourceID(processID: processID, windowID: source.windowID)
-        sourceWindowTitle = titles[sourceID] ?? sourceWindowTitle
-        sourceApplicationTitle = source.owningApplication?.applicationName
+        let windowTitle = titles[sourceID] ?? sourceWindowTitle
+        let applicationTitle = source.owningApplication?.applicationName
+        if sourceWindowTitle != windowTitle {
+            sourceWindowTitle = windowTitle
+        }
+        if sourceApplicationTitle != applicationTitle {
+            sourceApplicationTitle = applicationTitle
+        }
     }
 }
 

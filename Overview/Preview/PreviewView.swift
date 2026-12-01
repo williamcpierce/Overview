@@ -77,8 +77,8 @@ struct PreviewView: View {
             setupCapture()
         }
         .onDisappear(perform: teardownCapture)
-        .onChange(of: captureCoordinator.capturedFrame?.size) { newSize in
-            updatePreviewDimensions(from: captureCoordinator.capturedFrame?.size, to: newSize)
+        .onChange(of: captureCoordinator.frameSize) { newSize in
+            updatePreviewDimensions(to: newSize)
         }
         .onChange(of: captureCoordinator.isCapturing) { _ in
             updateViewState()
@@ -192,8 +192,8 @@ struct PreviewView: View {
 
     // MARK: - State Updates
 
-    private func updatePreviewDimensions(from oldSize: CGSize?, to newSize: CGSize?) {
-        guard let size: CGSize = newSize else { return }
+    private func updatePreviewDimensions(to newSize: CGSize?) {
+        guard let size: CGSize = newSize, size.height > 0 else { return }
         let newRatio: CGFloat = size.width / size.height
         logger.debug("Updating preview dimensions: \(Int(size.width))x\(Int(size.height))")
         previewAspectRatio = newRatio

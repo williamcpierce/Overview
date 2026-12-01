@@ -21,6 +21,34 @@ final class StreamSizeTests: XCTestCase {
         XCTAssertNil(newSize(size, nil))
         XCTAssertNil(newSize(nil, size))
     }
+
+    private func streamSize(_ source: CGSize, _ preview: CGSize?) -> CGSize {
+        CaptureCoordinator.streamSize(source: source, preview: preview)
+    }
+
+    /// A small preview of a large window captures only what it can show.
+    func testTheStreamIsNoLargerThanThePreview() {
+        let source = CGSize(width: 1920, height: 1080)
+        XCTAssertEqual(
+            streamSize(source, CGSize(width: 576, height: 324)), CGSize(width: 576, height: 324))
+    }
+
+    /// The source's shape is kept, covering a preview of another shape, so that a
+    /// stretched preview looks as it did when the whole window was captured.
+    func testTheSourceShapeIsKeptAndCoversThePreview() {
+        let source = CGSize(width: 1000, height: 500)
+        XCTAssertEqual(
+            streamSize(source, CGSize(width: 200, height: 200)), CGSize(width: 400, height: 200))
+    }
+
+    /// Never more than the source in points, as before; the source size when the
+    /// preview's is not known yet.
+    func testNeverLargerThanTheSource() {
+        let source = CGSize(width: 640, height: 320)
+        XCTAssertEqual(streamSize(source, CGSize(width: 2000, height: 1000)), source)
+        XCTAssertEqual(streamSize(source, nil), source)
+        XCTAssertEqual(streamSize(source, .zero), source)
+    }
 }
 
 /// Issue #343.
