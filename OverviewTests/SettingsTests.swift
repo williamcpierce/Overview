@@ -124,6 +124,43 @@ final class SettingsTests: OverviewTestCase {
         try renderView(view, named: "settings", size: NSSize(width: 432, height: 640))
     }
 
+    /// Issue #238: leaving Mission Control over a full screen application switched
+    /// to the desktop where Settings was open.
+    func testSettingsMovesToTheDesktopInUseAboveThePreviews() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+
+        SettingsView.configure(window)
+
+        XCTAssertTrue(window.collectionBehavior.contains(.moveToActiveSpace))
+        XCTAssertFalse(window.collectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertGreaterThan(window.level.rawValue, NSWindow.Level.statusBar.rawValue + 1)
+    }
+
+    /// The Dock icon goes once the last settings window closes, so the settings
+    /// window must be told apart from previews and the setup window. Issue #420.
+    func testTheSettingsWindowIsRecognised() throws {
+        let rect = NSRect(x: 0, y: 0, width: 100, height: 100)
+        let settings = NSWindow(
+            contentRect: rect, styleMask: [.titled, .closable, .fullSizeContentView],
+            backing: .buffered, defer: false)
+        let named = NSWindow(
+            contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
+        named.setFrameAutosaveName("com_apple_SwiftUI_Settings_window")
+        let preview = try WindowServices.shared.windowConfiguration.createWindow(with: rect)
+        let setup = OnboardingWindow(
+            contentRect: rect, styleMask: [.fullSizeContentView], backing: .buffered,
+            defer: false)
+        for window in [settings, named, preview, setup] { window.isReleasedWhenClosed = false }
+
+        XCTAssertTrue(settings.isSettingsWindow, "by its style")
+        XCTAssertTrue(named.isSettingsWindow, "by the name SwiftUI gives it")
+        XCTAssertFalse(preview.isSettingsWindow)
+        XCTAssertFalse(setup.isSettingsWindow)
+    }
+
     func testSourceAndUpdateTabsRender() throws {
         let size = NSSize(width: 560, height: 800)
         try renderView(

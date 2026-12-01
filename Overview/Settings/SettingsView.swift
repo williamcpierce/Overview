@@ -83,10 +83,19 @@ struct SettingsView: View {
 
         .onAppear {
             if let settingsWindow = NSApp.windows.first(where: \.isSettingsWindow) {
-                settingsWindow.level = .statusBar + 2
-                settingsWindow.collectionBehavior = [.managed]
+                Self.configure(settingsWindow)
                 ColorPanelPlacement.place(NSColorPanel.shared, beside: settingsWindow)
             }
         }
+    }
+
+    /// Above the previews, which would otherwise cover it.
+    ///
+    /// Settings moves to the desktop in use when Overview becomes active, rather than
+    /// macOS switching to the desktop where it opened: leaving Mission Control over
+    /// a full screen application did that while Settings was open (issue #238).
+    static func configure(_ window: NSWindow) {
+        window.level = .statusBar + 2
+        window.collectionBehavior = [.managed, .moveToActiveSpace]
     }
 }

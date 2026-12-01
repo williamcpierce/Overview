@@ -72,22 +72,41 @@ struct OverviewApp: App {
     private var settingsButton: some View {
         Group {
             if #available(macOS 14.0, *) {
-                SettingsLink {
-                    Text("Settings...")
-                }
-                .keyboardShortcut(",")
-                .onAppear {
-                    NSApp.setActivationPolicy(.regular)
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+                SettingsButton()
             } else {
                 Button("Settings...") {
-                    NSApp.setActivationPolicy(.regular)
-                    NSApp.activate(ignoringOtherApps: true)
+                    Self.prepareForSettings()
                     NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
                 }
                 .keyboardShortcut(",")
             }
+        }
+    }
+
+    /// Shows Overview in the Dock and the app switcher while Settings is open, and
+    /// brings it forward so that the window opens in front. The app delegate hides
+    /// it again when the last settings window closes.
+    ///
+    /// Only when Settings is chosen: this used to run when the menu appeared, so
+    /// opening the menu alone put Overview in the app switcher until a settings
+    /// window next closed (issue #420).
+    static func prepareForSettings() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// `SettingsLink` takes no action of its own, so on macOS 14 and later the
+    /// settings window is opened through the environment instead.
+    @available(macOS 14.0, *)
+    private struct SettingsButton: View {
+        @Environment(\.openSettings) private var openSettings
+
+        var body: some View {
+            Button("Settings...") {
+                OverviewApp.prepareForSettings()
+                openSettings()
+            }
+            .keyboardShortcut(",")
         }
     }
 
