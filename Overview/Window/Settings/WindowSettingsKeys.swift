@@ -17,6 +17,7 @@ extension Defaults.Keys {
     static let keepPreviewsOnTop = Key<Bool>("keepPreviewsOnTop", default: true)
 
     // System Visibility Settings
+    static let showInDock = Key<Bool>("showInDock", default: false)
     static let managedByMissionControl = Key<Bool>("managedByMissionControl", default: true)
     static let assignPreviewsToAllDesktops = Key<Bool>("desktopAssignmentBehavior", default: false)
 

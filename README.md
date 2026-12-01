@@ -58,8 +58,8 @@ For help, feedback and development updates, join the Discord:
 Every settings section has an info button explaining each of its options.
 
 -   **General:** launch at login, saving and restoring previews, and reopening
-    each preview's window; checking and downloading updates automatically,
-    optionally including betas
+    each preview's window; keeping Overview in the Dock and app switcher;
+    checking and downloading updates automatically, optionally including betas
 -   **Captures:** frame rate, 1 FPS while hidden, closing a preview when its capture
     stops; hide previews of inactive applications or of the focused window
 -   **Windows:** opacity and shadows; size of new previews and keeping the source's

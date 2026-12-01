@@ -76,6 +76,7 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.keepPreviewsOnTop] = false
         Defaults[.managedByMissionControl] = false
         Defaults[.createOnLaunch] = false
+        Defaults[.showInDock] = true
         Defaults[.closeOnCaptureStop] = true
         Defaults[.assignPreviewsToAllDesktops] = true
         Defaults[.saveWindowsOnQuit] = false
