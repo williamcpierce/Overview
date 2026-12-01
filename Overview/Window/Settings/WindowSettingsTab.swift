@@ -33,9 +33,10 @@ struct WindowSettingsTab: View {
 
                 dimensionField("New preview width", value: $defaultWindowWidth, minimum: 100)
                 dimensionField("New preview height", value: $defaultWindowHeight, minimum: 50)
-                Defaults.Toggle("Keep the source's shape", key: .syncAspectRatio)
-                Defaults.Toggle("Adjust width instead of height", key: .aspectAdjustsWidth)
-                    .disabled(!syncAspectRatio)
+                Defaults.Toggle("Synchronize aspect ratio", key: .syncAspectRatio)
+                if syncAspectRatio {
+                    Defaults.Toggle("Adjust width instead of height", key: .aspectAdjustsWidth)
+                }
             }
 
             Section {

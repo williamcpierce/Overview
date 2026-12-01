@@ -62,8 +62,8 @@ Every settings section has an info button explaining each of its options.
     checking and downloading updates automatically, optionally including betas
 -   **Captures:** frame rate, 1 FPS while hidden, closing a preview when its capture
     stops; hide previews of inactive applications or of the focused window
--   **Windows:** opacity and shadows; size of new previews and keeping the source's
-    shape; on top, all desktops and Mission Control
+-   **Windows:** opacity and shadows; size of new previews and synchronizing their
+    aspect ratio with the source's; on top, all desktops and Mission Control
 -   **Overlays:** focus border; title with what to show, position and alignment;
     application icon
 -   **Layouts:** save, apply and update arrangements, including which window each
