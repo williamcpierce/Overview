@@ -13,7 +13,6 @@ struct PreviewView: View {
     // Dependencies
     @ObservedObject private var previewManager: PreviewManager
     @ObservedObject private var sourceManager: SourceManager
-    @ObservedObject private var permissionManager: PermissionManager
     @ObservedObject private var captureCoordinator: CaptureCoordinator
     private let logger = AppLogger.interface
     let onClose: () -> Void
@@ -39,14 +38,12 @@ struct PreviewView: View {
     init(
         previewManager: PreviewManager,
         sourceManager: SourceManager,
-        permissionManager: PermissionManager,
         captureCoordinator: CaptureCoordinator,
         onClose: @escaping () -> Void,
         onDuplicate: @escaping () -> Void = {}
     ) {
         self.previewManager = previewManager
         self.sourceManager = sourceManager
-        self.permissionManager = permissionManager
         self.captureCoordinator = captureCoordinator
         self.onClose = onClose
         self.onDuplicate = onDuplicate

@@ -31,11 +31,4 @@ struct Shortcut: Identifiable, Codable, Hashable {
         shortcutName = try values.decode(KeyboardShortcuts.Name.self, forKey: .shortcutName)
         isEnabled = try values.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
     }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-        hasher.combine(windowTitles)
-        hasher.combine(shortcutName)
-        hasher.combine(isEnabled)
-    }
 }

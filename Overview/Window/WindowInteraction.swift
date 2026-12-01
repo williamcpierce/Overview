@@ -46,9 +46,6 @@ struct WindowInteraction: NSViewRepresentable {
 }
 
 private final class WindowInteractionHandler: NSView, NSMenuDelegate {
-    // Dependencies
-    private let logger = AppLogger.interface
-
     // Menu Items
     private let editModeItem: NSMenuItem
     private let stopCaptureItem: NSMenuItem

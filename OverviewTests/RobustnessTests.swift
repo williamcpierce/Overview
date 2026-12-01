@@ -105,7 +105,7 @@ final class CaptureRaceTests: OverviewTestCase {
 /// Importing layouts from the JSON editor.
 @MainActor
 final class LayoutImportTests: OverviewTestCase {
-    private let window = Window(frame: NSRect(x: 1, y: 2, width: 300, height: 200))
+    private let window = SavedWindow(frame: NSRect(x: 1, y: 2, width: 300, height: 200))
 
     func testAKeptNameKeepsItsIdentityAndLaunchSetting() throws {
         let manager = LayoutManager()

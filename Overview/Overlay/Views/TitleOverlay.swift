@@ -18,7 +18,7 @@ struct TitleOverlay: View {
     @Default(.sourceTitleEnabled) private var sourceTitleEnabled
     @Default(.sourceTitleFontSize) private var sourceTitleFontSize
     @Default(.sourceTitleBackgroundOpacity) private var sourceTitleBackgroundOpacity
-    @Default(.sourceTitleLocation) private var sourceTitleLocation
+    @Default(.sourceTitleAtTop) private var sourceTitleAtTop
     @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
 
@@ -54,7 +54,7 @@ struct TitleOverlay: View {
             title: title,
             fontSize: sourceTitleFontSize,
             backgroundOpacity: sourceTitleBackgroundOpacity,
-            sourceTitleLocation: sourceTitleLocation,
+            isAtTop: sourceTitleAtTop,
             alignment: sourceTitleAlignment
         )
     }
@@ -80,12 +80,12 @@ private struct TitleContainerView: View {
     let title: String
     let fontSize: Double
     let backgroundOpacity: Double
-    let sourceTitleLocation: Bool
+    let isAtTop: Bool
     let alignment: TitleAlignment
 
     var body: some View {
         VStack {
-            if sourceTitleLocation {
+            if isAtTop {
                 titleBar
                 Spacer()
             } else {

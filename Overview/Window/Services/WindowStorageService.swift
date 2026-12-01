@@ -27,17 +27,17 @@ final class WindowStorageService {
         }
     }
 
-    func collectWindows() -> [Window] {
+    func collectWindows() -> [SavedWindow] {
         NSApplication.shared.windows.compactMap { window in
             guard window.contentView?.ancestorOrSelf(ofType: NSHostingView<PreviewView>.self) != nil
             else {
                 return nil
             }
-            return Window(frame: window.frame, source: sourceOfWindow(window))
+            return SavedWindow(frame: window.frame, source: sourceOfWindow(window))
         }
     }
 
-    func restoreWindows(using createWindow: (Window) -> Void) {
+    func restoreWindows(using createWindow: (SavedWindow) -> Void) {
         do {
             let windows = try loadWindows()
             windows.forEach { window in
@@ -49,7 +49,7 @@ final class WindowStorageService {
         }
     }
 
-    func applyWindows(_ windows: [Window], using handler: (Window) -> Void) {
+    func applyWindows(_ windows: [SavedWindow], using handler: (SavedWindow) -> Void) {
         windows.forEach { window in
             handler(window)
         }
@@ -58,7 +58,7 @@ final class WindowStorageService {
 
     // MARK: - Private Methods
 
-    private func saveWindows(_ windows: [Window]) throws {
+    private func saveWindows(_ windows: [SavedWindow]) throws {
         do {
             let encodedWindows = try JSONEncoder().encode(windows)
             Defaults[.storedWindows] = encodedWindows
@@ -69,14 +69,14 @@ final class WindowStorageService {
         }
     }
 
-    private func loadWindows() throws -> [Window] {
+    private func loadWindows() throws -> [SavedWindow] {
         guard let data = Defaults[.storedWindows] else {
             logger.debug("No stored windows found")
             throw WindowStorageError.noDataFound
         }
 
         do {
-            let windows = try JSONDecoder().decode([Window].self, from: data)
+            let windows = try JSONDecoder().decode([SavedWindow].self, from: data)
             return windows
         } catch let error as WindowStorageError {
             throw error

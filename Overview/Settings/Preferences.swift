@@ -22,7 +22,7 @@ extension Defaults.Keys {
         // Overlays
         focusBorderEnabled.name, focusBorderWidth.name, focusBorderColor.name,
         sourceIconEnabled.name, sourceTitleEnabled.name, sourceTitleFontSize.name,
-        sourceTitleBackgroundOpacity.name, sourceTitleLocation.name, sourceTitleAlignment.name,
+        sourceTitleBackgroundOpacity.name, sourceTitleAtTop.name, sourceTitleAlignment.name,
         sourceTitleType.name,
         // Layouts
         launchLayoutUUID.name, closeWindowsOnApply.name,

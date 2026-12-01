@@ -178,7 +178,7 @@ struct OverviewApp: App {
 
     private var versionText: some View {
         Group {
-            if let version: String = getAppVersion() {
+            if let version: String = appVersion {
                 Text("Version \(version)")
             }
         }
@@ -244,7 +244,7 @@ struct OverviewApp: App {
         }
     }
 
-    private func getAppVersion() -> String? {
+    private var appVersion: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
 

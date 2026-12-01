@@ -139,15 +139,10 @@ final class LayoutManager: ObservableObject {
         return nil
     }
 
-    func getLaunchLayout() -> Layout? {
-        guard let uuid = Defaults[.launchLayoutUUID] else {
-            return nil
-        }
-        return layouts.first(where: { $0.id == uuid })
-    }
-
-    func shouldApplyLayoutOnLaunch() -> Bool {
-        return getLaunchLayout() != nil
+    /// The layout chosen to apply when Overview starts, if it still exists.
+    var launchLayout: Layout? {
+        guard let uuid = Defaults[.launchLayoutUUID] else { return nil }
+        return layouts.first { $0.id == uuid }
     }
 
     func isLayoutNameUnique(_ name: String, excludingId: UUID? = nil) -> Bool {

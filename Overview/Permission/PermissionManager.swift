@@ -39,14 +39,6 @@ final class PermissionManager: ObservableObject {
         logger.debug("Initializing permission manager")
     }
 
-    // MARK: - Permission Types
-
-    enum PermissionStatus: Equatable {
-        case unknown
-        case denied
-        case granted
-    }
-
     // MARK: - Public Methods
 
     /// Returns once screen recording is allowed, showing the setup flow if needed.
@@ -99,6 +91,15 @@ final class PermissionManager: ObservableObject {
             logger.info("Screen recording permission still denied: \(error.localizedDescription)")
         }
     }
+}
+
+// MARK: - Support Types
+
+/// Whether Overview may record the screen. Shared by the setup flow.
+enum PermissionStatus: Equatable {
+    case unknown
+    case denied
+    case granted
 }
 
 // MARK: - Permission Error

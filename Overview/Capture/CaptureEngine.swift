@@ -38,8 +38,6 @@ final class CaptureEngine {
             let streamOutput = CaptureEngineStreamOutput(continuation: continuation)
             self.streamOutput = streamOutput
 
-            streamOutput.capturedFrameHandler = { continuation.yield($0) }
-
             do {
                 self.stream = SCStream(
                     filter: filter,
@@ -100,13 +98,11 @@ final class CaptureEngine {
 
 // MARK: - Stream Output
 
-private class CaptureEngineStreamOutput: NSObject, SCStreamOutput, SCStreamDelegate {
+/// Receives a stream's frames and errors on the frame queue, and passes them on.
+private final class CaptureEngineStreamOutput: NSObject, SCStreamOutput, SCStreamDelegate {
     // Dependencies
-    private var continuation: AsyncThrowingStream<CapturedFrame, Error>.Continuation?
+    private let continuation: AsyncThrowingStream<CapturedFrame, Error>.Continuation
     private let logger = AppLogger.capture
-
-    // Public Properties
-    var capturedFrameHandler: ((CapturedFrame) -> Void)?
 
     init(continuation: AsyncThrowingStream<CapturedFrame, Error>.Continuation) {
         self.continuation = continuation
@@ -127,7 +123,7 @@ private class CaptureEngineStreamOutput: NSObject, SCStreamOutput, SCStreamDeleg
         }
 
         if outputType == .screen, let frame = createFrame(for: sampleBuffer) {
-            capturedFrameHandler?(frame)
+            continuation.yield(frame)
         }
     }
 
@@ -185,7 +181,7 @@ private class CaptureEngineStreamOutput: NSObject, SCStreamOutput, SCStreamDeleg
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
         logger.logError(error, context: "Stream stopped with error")
-        continuation?.finish(throwing: error)
+        continuation.finish(throwing: error)
     }
 }
 

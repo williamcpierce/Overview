@@ -10,8 +10,8 @@ import SwiftUI
 @MainActor
 final class ShortcutManager: ObservableObject {
     // Dependencies
-    private var sourceManager: SourceManager
-    private var previewManager: PreviewManager
+    private let sourceManager: SourceManager
+    private let previewManager: PreviewManager
     private let registry: HotkeyRegistry
     private let logger = AppLogger.shortcuts
 
@@ -44,30 +44,21 @@ final class ShortcutManager: ObservableObject {
         setupPreviewCycleShortcuts()
         setupHoldToEditShortcut()
 
-        shortcutStorage.shortcuts.forEach { shortcut in
+        // Published before the list changes, so the new list is the value passed.
+        shortcutStorage.$shortcuts
+            .sink { [weak self] shortcuts in self?.registerWindowShortcuts(shortcuts) }
+            .store(in: &cancellables)
+    }
+
+    /// Enables each window shortcut with its handler, or disables it.
+    private func registerWindowShortcuts(_ shortcuts: [Shortcut]) {
+        for shortcut in shortcuts {
             if shortcut.isEnabled {
                 setupShortcutObserver(for: shortcut)
             } else {
                 registry.disable(shortcut.shortcutName)
             }
         }
-
-        shortcutStorage.$shortcuts
-            .dropFirst()
-            .sink { [weak self] shortcuts in
-                if shortcuts.isEmpty {
-                    self?.logger.debug("Shortcuts reset detected, clearing observers")
-                }
-
-                shortcuts.forEach { shortcut in
-                    if shortcut.isEnabled {
-                        self?.setupShortcutObserver(for: shortcut)
-                    } else {
-                        self?.registry.disable(shortcut.shortcutName)
-                    }
-                }
-            }
-            .store(in: &cancellables)
     }
 
     private func setupHideAllPreviewsShortcut() {

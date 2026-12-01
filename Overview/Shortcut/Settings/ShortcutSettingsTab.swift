@@ -263,7 +263,7 @@ struct ShortcutSettingsTab: View {
 
     private func updateAvailableSources() async {
         do {
-            availableSources = try await sourceManager.getFilteredSources()
+            availableSources = try await sourceManager.filteredSources()
         } catch {
             logger.logError(error, context: "Failed to retrieve source windows")
         }

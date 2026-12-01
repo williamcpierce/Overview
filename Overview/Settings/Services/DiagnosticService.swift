@@ -143,7 +143,7 @@ final class DiagnosticService {
             }
             .map { window in
                 PreviewDetails(
-                    frame: Window(frame: window.frame),
+                    frame: SavedWindow(frame: window.frame),
                     screen: window.screen.flatMap { NSScreen.screens.firstIndex(of: $0) },
                     visible: window.isVisible,
                     level: window.level.rawValue)
@@ -159,8 +159,8 @@ final class DiagnosticService {
         }
     }
 
-    private func savedWindows() -> [Window] {
-        StoredJSON.load([Window].self, from: .storedWindows) ?? []
+    private func savedWindows() -> [SavedWindow] {
+        StoredJSON.load([SavedWindow].self, from: .storedWindows) ?? []
     }
 
     private func layouts() -> [LayoutDetails] {
@@ -191,7 +191,7 @@ struct DiagnosticReport: Codable {
     let settings: [String: String]
     let previews: [PreviewDetails]
     let shortcuts: [ShortcutDetails]
-    let savedWindows: [Window]
+    let savedWindows: [SavedWindow]
     let layouts: [LayoutDetails]
     let recentLogs: [String]
 }
@@ -215,7 +215,7 @@ struct DisplayDetails: Codable {
 }
 
 struct PreviewDetails: Codable {
-    let frame: Window
+    let frame: SavedWindow
     let screen: Int?
     let visible: Bool
     let level: Int
@@ -229,7 +229,7 @@ struct ShortcutDetails: Codable {
 
 struct LayoutDetails: Codable {
     let name: String
-    let windows: [Window]
+    let windows: [SavedWindow]
     let updatedAt: String
     let appliedOnLaunch: Bool
 }

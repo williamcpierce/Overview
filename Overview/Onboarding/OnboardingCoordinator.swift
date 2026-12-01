@@ -8,13 +8,6 @@ import SwiftUI
 
 @MainActor
 final class OnboardingCoordinator: ObservableObject {
-    // Permission state tracking
-    enum PermissionStatus: Equatable {
-        case unknown
-        case denied
-        case granted
-    }
-
     // Dependencies
     private let logger = AppLogger.interface
 

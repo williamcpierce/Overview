@@ -137,7 +137,6 @@
 				CaptureCoordinator.swift,
 				CaptureEngine.swift,
 				CaptureServices.swift,
-				Services/CaptureAvailabilityService.swift,
 				Services/CaptureConfigurationService.swift,
 			);
 			target = C87695812CBA082D00FBCA6C /* Overview */;
@@ -157,7 +156,7 @@
 				Settings/WindowSettingsContent.swift,
 				Settings/WindowSettingsKeys.swift,
 				Settings/WindowSettingsTab.swift,
-				Window.swift,
+				SavedWindow.swift,
 				WindowAccessor.swift,
 				WindowInteraction.swift,
 				WindowManager.swift,

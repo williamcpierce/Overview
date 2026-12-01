@@ -1,11 +1,13 @@
 /*
- Window/Window.swift
+ Window/SavedWindow.swift
  Overview
+
+ Where a preview window was, and what it showed: saved on quit and in layouts.
 */
 
 import Foundation
 
-struct Window: Codable, Equatable {
+struct SavedWindow: Codable, Equatable {
     let x: Double
     let y: Double
     let width: Double

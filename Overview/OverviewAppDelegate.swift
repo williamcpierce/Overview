@@ -14,12 +14,12 @@ final class OverviewAppDelegate: NSObject, NSApplicationDelegate {
     let logger = AppLogger.interface
     let updateManager: UpdateManager
     let permissionManager: PermissionManager
-    let layoutManager: LayoutManager!
+    let layoutManager: LayoutManager
     let settingsManager: SettingsManager
     let sourceManager: SourceManager
     let previewManager: PreviewManager
     let shortcutManager: ShortcutManager
-    var windowManager: WindowManager!
+    let windowManager: WindowManager
 
     override init() {
         updateManager = UpdateManager()
@@ -38,19 +38,17 @@ final class OverviewAppDelegate: NSObject, NSApplicationDelegate {
             previewManager: previewManager
         )
         settingsManager = SettingsManager(
-            updateManager: updateManager,
             layoutManager: layoutManager,
             shortcutManager: shortcutManager
         )
-
-        super.init()
-
         windowManager = WindowManager(
             previewManager: previewManager,
             sourceManager: sourceManager,
             permissionManager: permissionManager,
             layoutManager: layoutManager
         )
+
+        super.init()
 
         shortcutManager.cycleTargets = { [weak self] in
             self?.windowManager.cycleTargets() ?? []

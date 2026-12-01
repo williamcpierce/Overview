@@ -8,7 +8,6 @@
 import KeyboardShortcuts
 
 extension KeyboardShortcuts.Name {
-    static let focusSelectedWindow = Self("focusSelectedWindow")
     static let toggleHideAllPreviews = Self("toggleHideAllPreviews")
     static let cyclePreviewsForward = Self("cyclePreviewsForward")
     static let cyclePreviewsBackward = Self("cyclePreviewsBackward")

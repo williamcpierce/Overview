@@ -12,7 +12,7 @@ struct SourceIconOverlay: View {
     let processID: pid_t?
 
     @Default(.sourceIconEnabled) private var sourceIconEnabled
-    @Default(.sourceTitleLocation) private var isTitleAtTop
+    @Default(.sourceTitleAtTop) private var isTitleAtTop
 
     var body: some View {
         GeometryReader { preview in
