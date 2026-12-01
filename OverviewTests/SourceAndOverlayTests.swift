@@ -214,3 +214,27 @@ final class SavedSourceTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode([SavedWindow].self, from: stored).first?.source)
     }
 }
+
+/// The window list is checked once a second, and a check can take longer than
+/// that. The next tick is then skipped rather than started alongside.
+@MainActor
+final class SourceObserverTests: OverviewTestCase {
+    func testASlowCheckIsNotDoubledUp() async throws {
+        let observer = SourceObserverService()
+        let id = UUID()
+        var started = 0
+        observer.addObserver(
+            id: id, onFocusChanged: {},
+            onTitleChanged: {
+                started += 1
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+            })
+        defer { observer.removeObserver(id: id) }
+
+        try await waitUntil("the first check starts", timeout: 3) { started == 1 }
+        // Ticks come at one and two seconds from now, while the check still runs.
+        try await Task.sleep(nanoseconds: 1_800_000_000)
+
+        XCTAssertEqual(started, 1)
+    }
+}

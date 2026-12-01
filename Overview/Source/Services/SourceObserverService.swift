@@ -15,6 +15,9 @@ final class SourceObserverService {
     private var focusObservers: [UUID: () async -> Void] = [:]
     private var titleCheckTimer: Timer?
     private var titleObservers: [UUID: () async -> Void] = [:]
+    /// Listing windows can take longer than the interval, so a check is skipped
+    /// while the last one is still running rather than piling up behind it.
+    private var isCheckingTitles: Bool = false
     private var sourceObserver: NSObjectProtocol?
     private var workspaceObserver: NSObjectProtocol?
 
@@ -68,6 +71,9 @@ final class SourceObserverService {
             NotificationCenter.default.removeObserver(observer)
         }
         titleCheckTimer?.invalidate()
+        workspaceObserver = nil
+        sourceObserver = nil
+        titleCheckTimer = nil
     }
 
     private func setupWorkspaceObserver() {
@@ -110,12 +116,20 @@ final class SourceObserverService {
 
         titleCheckTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
             [weak self] _ in
-            Task { [weak self] in
-                guard let observers = self?.titleObservers else { return }
-                for callback in observers.values {
-                    await callback()
-                }
+            Task { @MainActor [weak self] in
+                await self?.checkTitles()
             }
+        }
+    }
+
+    @MainActor
+    private func checkTitles() async {
+        guard !isCheckingTitles else { return }
+        isCheckingTitles = true
+        defer { isCheckingTitles = false }
+
+        for callback in titleObservers.values {
+            await callback()
         }
     }
 }
