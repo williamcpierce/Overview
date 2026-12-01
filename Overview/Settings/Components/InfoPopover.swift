@@ -2,8 +2,6 @@
  Settings/Components/InfoPopover.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
  Provides informational popovers for settings controls with consistent styling
  and optional warning states.
 */

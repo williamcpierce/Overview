@@ -2,8 +2,6 @@
  Settings/SettingsView.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
  Provides the main settings interface for the application, organizing configuration
  options into logical tab groups for general settings, window behavior, performance,
  shortcut, and filtering options.

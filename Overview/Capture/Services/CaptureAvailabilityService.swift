@@ -2,8 +2,6 @@
  Capture/Services/CaptureAvailabilityService.swift
  Overview
 
- Created by William Pierce on 12/15/24.
-
  Manages screen recording permissions and source window availability checks.
 */
 

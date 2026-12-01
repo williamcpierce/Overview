@@ -2,8 +2,6 @@
  Window/WindowServices.swift
  Overview
 
- Created by William Pierce on 1/14/25.
-
  Provides centralized access to window services.
 */
 

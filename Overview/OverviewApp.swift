@@ -2,8 +2,6 @@
  OverviewApp.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  The main application entry point, managing global state and window coordination
  through the app delegate and window service.
 */

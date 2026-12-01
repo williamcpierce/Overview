@@ -2,8 +2,6 @@
  Source/SourceManager.swift
  Overview
 
- Created by William Pierce on 12/10/24.
-
  Coordinates source window management operations including focus handling,
  filtering, and state observation across the application.
 */

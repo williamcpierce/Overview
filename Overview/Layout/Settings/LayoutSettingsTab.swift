@@ -2,8 +2,6 @@
  Layout/Settings/LayoutSettingsTab.swift
  Overview
 
- Created by William Pierce on 2/24/25.
-
  Provides a user interface for creating, managing, and applying window layouts.
 */
 

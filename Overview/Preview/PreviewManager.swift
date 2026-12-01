@@ -2,8 +2,6 @@
  Preview/PreviewManager.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
  Manages the initialization and coordination of preview windows,
  handling capture system setup and source window list management.
 */

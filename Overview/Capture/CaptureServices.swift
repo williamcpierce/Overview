@@ -2,8 +2,6 @@
  Capture/CaptureServices.swift
  Overview
 
- Created by William Pierce on 12/27/24.
-
  A centralized service that coordinates capture-related operations,
  including permission management and stream configuration.
 */

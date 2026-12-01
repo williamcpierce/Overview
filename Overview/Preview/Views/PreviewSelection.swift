@@ -2,8 +2,6 @@
  Preview/Views/PreviewSelection.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  Provides the source window selection interface allowing users to choose
  which source window to capture and preview.
 */

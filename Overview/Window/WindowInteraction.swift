@@ -2,8 +2,6 @@
  Window/WindowInteraction.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
  Manages user interaction with preview windows, including context menus
  and edit mode toggling functionality.
 */

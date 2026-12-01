@@ -2,8 +2,6 @@
  Window/WindowAccessor.swift
  Overview
 
- Created by William Pierce on 1/12/25.
-
  Manages window state synchronization through SwiftUI's NSViewRepresentable interface.
 */
 

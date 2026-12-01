@@ -2,8 +2,6 @@
  Capture/CaptureCoordinator.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  Manages the lifecycle of each screen capture operation, coordinating source
  window selection, frame processing, and state synchronization.
 */

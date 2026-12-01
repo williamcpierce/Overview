@@ -2,8 +2,6 @@
  Source/Services/SourceObserverService.swift
  Overview
 
- Created by William Pierce on 12/15/24.
-
  Provides source window state observation and notification management.
 */
 

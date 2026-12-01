@@ -2,8 +2,6 @@
  OverviewAppDelegate.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  The application delegate managing global state coordination and window management.
 */
 

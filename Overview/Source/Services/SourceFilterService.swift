@@ -2,8 +2,6 @@
  Source/Services/SourceFilterService.swift
  Overview
 
- Created by William Pierce on 12/15/24.
-
  Handles source window filtering operations based on basic requirements and user preferences.
 */
 

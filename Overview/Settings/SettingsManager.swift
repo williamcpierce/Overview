@@ -2,8 +2,6 @@
  Settings/SettingsManager.swift
  Overview
 
- Created by William Pierce on 1/12/25.
-
  Manages centralized settings operations and reset functionality across the application.
 */
 

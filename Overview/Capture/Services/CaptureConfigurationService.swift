@@ -2,8 +2,6 @@
  Capture/Services/CaptureConfigurationService.swift
  Overview
 
- Created by William Pierce on 12/6/24.
-
  Handles stream configuration for source window capture, including frame rate
  and filter settings.
 */

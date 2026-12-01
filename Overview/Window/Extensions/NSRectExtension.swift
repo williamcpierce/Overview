@@ -2,8 +2,6 @@
  Window/Extensions/NSRectExtension.swift
  Overview
 
- Created by William Pierce on 1/7/25.
-
  Provides screen boundary management functionality for NSRect frames,
  ensuring windows remain on a display, including the menu bar and Dock areas.
 */

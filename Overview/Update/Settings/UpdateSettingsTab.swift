@@ -1,8 +1,6 @@
 /*
  Update/Settings/UpdateSettingsTab.swift
  Overview
-
- Created by William Pierce on 2/4/25.
 */
 
 import Defaults

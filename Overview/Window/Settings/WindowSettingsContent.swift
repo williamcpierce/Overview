@@ -1,8 +1,6 @@
 /*
  Window/Settings/WindowSettingsContent.swift
  Overview
-
- Created by William Pierce on 1/13/25.
 */
 
 extension InfoPopoverContent {

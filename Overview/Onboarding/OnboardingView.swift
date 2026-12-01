@@ -1,8 +1,6 @@
 /*
  Onboarding/OnboardingView.swift
  Overview
-
- Created by William Pierce on 2/23/25.
 */
 
 import SwiftUI

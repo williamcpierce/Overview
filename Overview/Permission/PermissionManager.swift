@@ -2,8 +2,6 @@
  Permission/PermissionManager.swift
  Overview
 
- Created by William Pierce on 2/15/25.
-
  Manages screen recording permission state and coordinates setup when needed.
 */
 

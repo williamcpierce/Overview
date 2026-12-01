@@ -2,8 +2,6 @@
  Layout/LayoutManager.swift
  Overview
 
- Created by William Pierce on 2/24/25.
-
  Manages window layout storage, retrieval, and application.
 */
 

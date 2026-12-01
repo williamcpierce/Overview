@@ -2,8 +2,6 @@
  Window/WindowManager.swift
  Overview
 
- Created by William Pierce on 1/12/25.
-
  Coordinates window lifecycle management and state persistence.
 */
 

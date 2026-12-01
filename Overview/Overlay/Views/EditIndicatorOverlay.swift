@@ -2,8 +2,6 @@
  Overlay/Views/EditIndicatorOverlay.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
  Renders a visual indicator when edit mode is enabled for preview windows.
 */
 

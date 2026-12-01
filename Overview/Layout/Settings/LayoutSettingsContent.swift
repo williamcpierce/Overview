@@ -1,8 +1,6 @@
 /*
  Layout/Settings/LayoutSettingsContent.swift
  Overview
-
- Created by William Pierce on 2/24/25.
 */
 
 extension InfoPopoverContent {

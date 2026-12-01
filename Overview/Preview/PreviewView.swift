@@ -2,8 +2,6 @@
  Preview/PreviewView.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  The main preview interface, coordinating capture state, window visibility,
  and user interactions across the application's preview functionality.
 */

@@ -1,8 +1,6 @@
 /*
  Onboarding/OnboardingCoordinator.swift
  Overview
-
- Created by William Pierce on 2/10/25.
 */
 
 import ScreenCaptureKit

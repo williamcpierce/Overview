@@ -2,8 +2,6 @@
  Update/UpdateManager.swift
  Overview
 
- Created by William Pierce on 2/10/25.
-
  Coordinates update checking and status tracking through the Sparkle
  framework integration.
 */

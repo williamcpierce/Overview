@@ -2,8 +2,6 @@
  Source/Views/SourceListView.swift
  Overview
 
- Created by William Pierce on 1/6/25.
-
  Provides a filtered list of available source windows organized by application
  for the preview window selection interface.
 */

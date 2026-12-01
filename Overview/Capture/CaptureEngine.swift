@@ -2,8 +2,6 @@
  Capture/CaptureEngine.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  Manages screen capture operations using ScreenCaptureKit, handling frame
  processing, stream management, and error handling for captured content.
 

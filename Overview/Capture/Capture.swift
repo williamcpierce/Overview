@@ -2,8 +2,6 @@
  Capture/Capture.swift
  Overview
 
- Created by William Pierce on 12/6/24.
-
  Provides SwiftUI integration for rendering captured screen content,
  managing the lifecycle of frame presentation and surface updates.
 */

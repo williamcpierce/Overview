@@ -1,8 +1,6 @@
 /*
- Preview/Views/TitleOverlay.swift
+ Overlay/Views/TitleOverlay.swift
  Overview
-
- Created by William Pierce on 12/31/24.
 
  Renders a configurable title overlay for preview windows with
  customizable opacity and font size.

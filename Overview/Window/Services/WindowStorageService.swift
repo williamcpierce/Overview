@@ -2,8 +2,6 @@
  Window/Services/WindowStorageService.swift
  Overview
 
- Created by William Pierce on 1/5/25.
-
  Manages persistence and restoration of window information.
 */
 
