@@ -35,13 +35,18 @@ OverviewApp (menu bar, settings scene)
 | `Shortcut` | Global shortcuts, cycling, editing titles |
 | `Source` | Listing, filtering, matching and focusing source windows |
 | `Update` | Sparkle |
-| `Window` | Preview window creation, placement, behaviour and storage |
+| `Window` | Preview window creation, placement, behavior and storage |
 
 ## Capture
 
-`CaptureCoordinator` owns one preview's capture and publishes frames and state.
+`CaptureCoordinator` owns one preview's capture and publishes its state.
 `CaptureEngine` owns one `SCStream` and delivers it as an `AsyncThrowingStream`.
 
+- Frames are not published state. Each one goes through `frames` to
+  `CaptureView`, which puts its surface on its own layer. Published state
+  redraws the whole preview, its overlays and window settings, so only the frame
+  size is published, when it changes. The same goes for titles and focus: a value
+  is assigned only when it differs.
 - A start in progress is abandoned if the capture is stopped meanwhile.
 - On a recoverable error the stream is replaced, up to three times, without
   leaving the capturing state. The attempts wait one, two and five seconds, and
@@ -50,14 +55,21 @@ OverviewApp (menu bar, settings scene)
   same application). A stream that ran for five seconds before failing starts
   the attempts afresh; one that fails sooner counts as a failed attempt. Frames
   are no guide, since a still window sends none.
+- A stream is sized for the preview, not the source: no more pixels than the
+  preview window shows, in the source's shape, and never more than the source's
+  size in points (`CaptureCoordinator.streamSize`). The window manager reports
+  each preview's size in pixels when it is created, resized or moved to a display
+  with another scale.
 - A stream keeps the size it began with, so the coordinator reconfigures it when
-  the source window is resized.
+  the source window is resized, and when a preview's size has held for 0.3
+  seconds, so that dragging an edge does not reconfigure it continuously.
 - A hidden preview can run at one frame a second (a setting).
 
 ## Sources and focus
 
 `SourceManager` polls the window list once a second and publishes titles and
-sizes, only when they change. Focus changes come from `NSWorkspace`.
+sizes, only when they change. A poll still running when the next is due is not
+doubled up. Focus changes come from `NSWorkspace`.
 
 Focus is known per process, not per window. Switching to a source activates its
 application; raising one particular window would need Accessibility permission,
@@ -69,9 +81,17 @@ Window shortcuts match an exact window title first, then an application name.
 
 `PreviewWindow` is borderless, so it cannot become key, and it may be placed
 anywhere on the displays, including over the menu bar and Dock.
-`WindowAccessor` applies window settings (level, spaces, shadow, aspect ratio)
-whenever the preview's SwiftUI view updates. `WindowInteraction` handles clicks,
-dragging and the right-click menu in AppKit.
+`WindowAccessor` applies window settings (level, desktops, Mission Control, shadow, aspect ratio)
+whenever the preview's SwiftUI view updates, which is on a change of setting,
+focus or state, not on every frame. So every window setting it applies is
+observed by `PreviewView` and passed in; one read from storage inside it would
+wait for an unrelated change.
+
+`WindowManager` keeps the open previews. Closing one removes it from its lists
+at once and stops its capture afterwards, so saving or cycling straight after a
+close leaves it out. Layouts and saved previews are collected from that list.
+
+`WindowInteraction` handles clicks, dragging and the right-click menu in AppKit.
 
 ## Persistence
 
@@ -79,9 +99,10 @@ Everything is in user defaults, through the Defaults package.
 
 - Preferences are declared in each feature's `*SettingsKeys.swift` and listed in
   `Settings/Preferences.swift`.
-- Layouts, shortcuts and open windows are JSON. `StoredJSON` copies anything it
-  cannot read to `<key>.unreadable` before it can be overwritten.
-- A saved window may remember its source (`SavedSource`). It is matched only
+- Layouts, shortcuts and open windows (`SavedWindow`) are JSON, read through
+  `StoredJSON`, which copies anything it cannot read to `<key>.unreadable`
+  before it can be overwritten.
+- A `SavedWindow` may remember its source (`SavedSource`). It is matched only
   within the same application: the same window with the same title, then any
   window with that title, then the same window ID. IDs are reused after a
   restart, so the title comes first.
@@ -107,6 +128,6 @@ Production code uses the defaults; tests pass substitutes.
 ## Known limits
 
 - `WindowServices`, `SourceServices` and `CaptureServices` are singletons.
-- The settings window is recognised by its traits, since SwiftUI offers no handle
+- The settings window is recognized by its traits, since SwiftUI offers no handle
   to it (`NSWindow.isSettingsWindow`).
 - The source list is polled; there is no system notification for new windows.

@@ -74,7 +74,7 @@ that run every frame or every second.
 
 ## Tests
 
-- Name a test after the behaviour: `testAHiddenWindowIsStillFound`.
+- Name a test after the behavior: `testAHiddenWindowIsStillFound`.
 - Note the issue number when it is the reason for the test.
 - Wait for a condition rather than sleeping for a fixed time, where possible.
 - Prefer checking what the user would see to checking internal state.
