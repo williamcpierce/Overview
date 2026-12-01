@@ -9,7 +9,6 @@ final class NumberFieldTests: OverviewTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        _ = NSApplication.shared
         window = NSWindow(
             contentRect: NSRect(x: 100, y: 100, width: 560, height: 800), styleMask: [.titled],
             backing: .buffered, defer: false)

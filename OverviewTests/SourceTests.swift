@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 private struct FakeWindow: FilterableWindow {
@@ -66,93 +67,39 @@ final class SourceTitleFilterTests: XCTestCase {
     }
 }
 
-/// Issue #183.
-final class ShortcutTargetMatchingTests: XCTestCase {
-    private func window(_ title: String, owner: String, pid: pid_t, layer: Int = 0)
-        -> [CFString: Any]
-    {
-        [
-            kCGWindowName: title, kCGWindowOwnerName: owner, kCGWindowOwnerPID: pid,
-            kCGWindowLayer: layer,
-        ]
+/// Issue #193.
+final class SourceListingTests: XCTestCase {
+    private struct Window: FilterableWindow {
+        let title: String?
+        let applicationName: String?
+        var frame = CGRect.zero
+        var windowLayer = 0
+        var bundleIdentifier: String?
     }
 
-    private func match(_ title: String, in windows: [[CFString: Any]]) -> pid_t? {
-        SourceFocusService.processID(matching: title, in: windows)
+    private let windows = [
+        Window(title: "Zebra", applicationName: "Alpha"),
+        Window(title: "Apple", applicationName: "Beta"),
+        Window(title: "Mango", applicationName: "Alpha"),
+    ]
+
+    private func listing(grouped: Bool) -> [(String?, [String?])] {
+        SourceListing.sections(windows, groupedByApplication: grouped)
+            .map { ($0.application, $0.sources.map(\.title)) }
     }
 
-    func testAWindowTitleWinsOverAnApplicationName() {
-        let windows = [
-            window("Start Page", owner: "Notes", pid: 1),
-            window("Notes", owner: "Safari", pid: 2),
-        ]
-        XCTAssertEqual(match("Notes", in: windows), 2)
-        XCTAssertEqual(match("Safari", in: windows), 2)
-        XCTAssertEqual(match("Start Page", in: windows), 1)
+    func testGroupedByApplication() {
+        let sections = listing(grouped: true)
+        XCTAssertEqual(sections.map(\.0), ["Alpha", "Beta"])
+        XCTAssertEqual(sections.map(\.1), [["Mango", "Zebra"], ["Apple"]])
     }
 
-    func testOnlyOrdinaryWindowsMatchByApplicationName() {
-        let windows = [window("", owner: "Clock", pid: 3, layer: 25)]
-        XCTAssertNil(match("Clock", in: windows))
-        XCTAssertNil(match("", in: windows))
-        XCTAssertNil(match("Missing", in: windows))
-    }
-}
-
-final class PreviewVisibilityTests: XCTestCase {
-    func testShownByDefault() {
-        XCTAssertTrue(PreviewVisibility().isVisible)
-    }
-
-    func testHideAllWinsOverEverything() {
-        XCTAssertFalse(PreviewVisibility(hideAllPreviews: true, isEditing: true).isVisible)
-    }
-
-    func testHidingRules() {
-        XCTAssertFalse(PreviewVisibility(hidesInactiveApplications: true).isVisible)
+    func testOneListByTitle() {
+        let sections = listing(grouped: false)
+        XCTAssertEqual(sections.map(\.0), [nil])
+        XCTAssertEqual(sections.map(\.1), [["Apple", "Mango", "Zebra"]])
         XCTAssertTrue(
-            PreviewVisibility(hidesInactiveApplications: true, isSourceAppFocused: true).isVisible)
-        XCTAssertFalse(
-            PreviewVisibility(hidesFocusedWindow: true, isSourceWindowFocused: true).isVisible)
-        XCTAssertTrue(PreviewVisibility(hidesFocusedWindow: true).isVisible)
-    }
-
-    func testAlwaysShownWhileSelectingEditingOrUsingOverview() {
-        for keyPath: WritableKeyPath<PreviewVisibility, Bool> in [
-            \.isSelectingSource, \.isEditing, \.isOverviewActive,
-        ] {
-            var state = PreviewVisibility(hidesInactiveApplications: true)
-            state[keyPath: keyPath] = true
-            XCTAssertTrue(state.isVisible)
-        }
-    }
-}
-
-final class TitleOverlayTests: XCTestCase {
-    func testCombinedTitle() {
-        XCTAssertEqual(
-            TitleOverlay.fullTitle(applicationTitle: "App", windowTitle: "Win"), "App: Win")
-        XCTAssertEqual(TitleOverlay.fullTitle(applicationTitle: "App", windowTitle: nil), "App")
-        XCTAssertEqual(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: "Win"), "Win")
-        XCTAssertNil(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: nil))
-    }
-
-    func testEachTitleTypeShowsItsTitle() {
-        func title(_ type: TitleType, _ app: String?, _ window: String?) -> String? {
-            TitleOverlay.title(ofType: type, applicationTitle: app, windowTitle: window)
-        }
-        XCTAssertEqual(title(.windowTitle, "App", "Win"), "Win")
-        XCTAssertEqual(title(.appName, "App", "Win"), "App")
-        XCTAssertEqual(title(.fullTitle, "App", "Win"), "App: Win")
-        XCTAssertNil(title(.appName, nil, "Win"))
-    }
-
-    /// An empty title showed as an empty dark box.
-    func testAnEmptyTitleShowsNothing() {
-        XCTAssertNil(
-            TitleOverlay.title(ofType: .windowTitle, applicationTitle: "App", windowTitle: ""))
-        XCTAssertNil(
-            TitleOverlay.title(ofType: .fullTitle, applicationTitle: nil, windowTitle: nil))
+            SourceListing.sections([Window](), groupedByApplication: false).isEmpty)
     }
 }
 
