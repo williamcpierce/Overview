@@ -2,8 +2,6 @@
  Source/Services/SourceFocusService.swift
  Overview
 
- Created by William Pierce on 12/15/24.
-
  Manages source window focus operations and application activation.
 */
 

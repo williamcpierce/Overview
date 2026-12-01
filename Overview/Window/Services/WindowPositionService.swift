@@ -2,8 +2,6 @@
  Window/Services/WindowPositionService.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
  Manages window positioning and frame calculations, handling screen
  boundaries and cascading window placement.
 */

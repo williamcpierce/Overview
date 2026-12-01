@@ -2,8 +2,6 @@
  Preview/PreviewManager.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
  Manages the initialization and coordination of preview windows,
  handling capture system setup and source window list management.
 */
@@ -21,8 +19,8 @@ final class PreviewManager: ObservableObject {
     @Published var hideAllPreviews: Bool = false
 
     // Dependencies
-    private var sourceManager: SourceManager
-    private var permissionManager: PermissionManager
+    private let sourceManager: SourceManager
+    private let permissionManager: PermissionManager
     private let logger = AppLogger.interface
 
     // Private State
@@ -80,7 +78,7 @@ final class PreviewManager: ObservableObject {
         }
 
         do {
-            let sources = try await sourceManager.getFilteredSources()
+            let sources = try await sourceManager.filteredSources()
             if onlyIfChanged && Self.listing(sources) == Self.listing(availableSources) {
                 return
             }

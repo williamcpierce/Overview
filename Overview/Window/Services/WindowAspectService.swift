@@ -2,8 +2,6 @@
  Window/Services/WindowAspectService.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
  Manages window aspect ratio calculations and adjustments.
 */
 

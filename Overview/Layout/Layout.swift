@@ -1,8 +1,6 @@
 /*
  Layout/Layout.swift
  Overview
-
- Created by William Pierce on 2/24/25.
 */
 
 import Foundation
@@ -10,17 +8,17 @@ import Foundation
 /// A layout as shown in, and read from, the JSON editor.
 struct LayoutJSON: Codable {
     var name: String
-    var windows: [Window]
+    var windows: [SavedWindow]
 }
 
 struct Layout: Codable, Identifiable, Equatable {
     let id: UUID
     var name: String
-    var windows: [Window]
+    var windows: [SavedWindow]
     var createdAt: Date
     var updatedAt: Date
 
-    init(name: String, windows: [Window]) {
+    init(name: String, windows: [SavedWindow]) {
         self.id = UUID()
         self.name = name
         self.windows = windows
@@ -28,7 +26,7 @@ struct Layout: Codable, Identifiable, Equatable {
         self.updatedAt = Date()
     }
 
-    mutating func update(name: String? = nil, windows: [Window]? = nil) {
+    mutating func update(name: String? = nil, windows: [SavedWindow]? = nil) {
         if let name = name {
             self.name = name
         }

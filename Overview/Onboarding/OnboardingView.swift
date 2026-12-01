@@ -1,8 +1,6 @@
 /*
  Onboarding/OnboardingView.swift
  Overview
-
- Created by William Pierce on 2/23/25.
 */
 
 import SwiftUI
@@ -169,7 +167,7 @@ struct PermissionRow: View {
     let icon: String
     let title: String
     let description: String
-    let state: OnboardingCoordinator.PermissionStatus
+    let state: PermissionStatus
     let action: () -> Void
     let requestPermission: () -> Void
 

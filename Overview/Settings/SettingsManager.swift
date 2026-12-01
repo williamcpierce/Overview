@@ -2,19 +2,15 @@
  Settings/SettingsManager.swift
  Overview
 
- Created by William Pierce on 1/12/25.
-
  Manages centralized settings operations and reset functionality across the application.
 */
 
 import Defaults
-import Sparkle
 import SwiftUI
 
 @MainActor
 final class SettingsManager: ObservableObject {
     // Dependencies
-    private let updateManager: UpdateManager
     private let layoutManager: LayoutManager
     private let shortcutManager: ShortcutManager
     private let logger = AppLogger.settings
@@ -22,10 +18,7 @@ final class SettingsManager: ObservableObject {
     // Services
     let diagnosticService: DiagnosticService
 
-    init(
-        updateManager: UpdateManager, layoutManager: LayoutManager, shortcutManager: ShortcutManager
-    ) {
-        self.updateManager = updateManager
+    init(layoutManager: LayoutManager, shortcutManager: ShortcutManager) {
         self.layoutManager = layoutManager
         self.shortcutManager = shortcutManager
         self.diagnosticService = DiagnosticService(

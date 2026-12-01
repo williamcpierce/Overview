@@ -23,8 +23,7 @@ final class SettingsTests: OverviewTestCase {
             permissionManager: permission, layoutManager: layouts)
         shortcuts = ShortcutManager(sourceManager: sources, previewManager: previews)
         updates = UpdateManager(startingUpdater: false)
-        settings = SettingsManager(
-            updateManager: updates, layoutManager: layouts, shortcutManager: shortcuts)
+        settings = SettingsManager(layoutManager: layouts, shortcutManager: shortcuts)
     }
 
     /// Every preference, as stored.
@@ -88,7 +87,7 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.sourceTitleEnabled] = false
         Defaults[.sourceTitleFontSize] = 20
         Defaults[.sourceTitleBackgroundOpacity] = 1
-        Defaults[.sourceTitleLocation] = false
+        Defaults[.sourceTitleAtTop] = false
         Defaults[.sourceTitleAlignment] = .right
         Defaults[.sourceTitleType] = .appName
         Defaults[.launchLayoutUUID] = UUID()

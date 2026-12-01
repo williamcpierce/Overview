@@ -2,8 +2,6 @@
  Source/SourceServices.swift
  Overview
 
- Created by William Pierce on 12/15/24.
-
  Provides centralized access to source window-related services including filtering,
  focus management, and state observation.
 */

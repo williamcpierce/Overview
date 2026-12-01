@@ -2,8 +2,6 @@
  Preview/Views/PreviewCaptureView.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
  Renders the captured source window content with configurable overlays for
  focus borders and window titles.
 */

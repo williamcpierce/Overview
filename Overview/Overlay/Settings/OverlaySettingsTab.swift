@@ -1,8 +1,6 @@
 /*
  Overlay/Settings/OverlaySettingsTab.swift
  Overview
-
- Created by William Pierce on 1/12/25.
 */
 
 import Defaults
@@ -22,7 +20,7 @@ struct OverlaySettingsTab: View {
     @Default(.sourceTitleEnabled) private var sourceTitleEnabled
     @Default(.sourceTitleFontSize) private var sourceTitleFontSize
     @Default(.sourceTitleBackgroundOpacity) private var sourceTitleBackgroundOpacity
-    @Default(.sourceTitleLocation) private var sourceTitleLocation
+    @Default(.sourceTitleAtTop) private var sourceTitleAtTop
     @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
 
@@ -103,7 +101,7 @@ struct OverlaySettingsTab: View {
                     }
 
                     HStack {
-                        Picker("Location", selection: $sourceTitleLocation) {
+                        Picker("Location", selection: $sourceTitleAtTop) {
                             Text("Upper").tag(true)
                             Text("Lower").tag(false)
                         }

@@ -2,8 +2,6 @@
  Capture/CaptureCoordinator.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  Manages the lifecycle of each screen capture operation, coordinating source
  window selection, frame processing, and state synchronization.
 */
@@ -34,7 +32,7 @@ final class CaptureCoordinator: ObservableObject {
     }
 
     // Dependencies
-    private var sourceManager: SourceManager
+    private let sourceManager: SourceManager
     private let captureEngine = CaptureEngine()
     private let captureServices: CaptureServices = CaptureServices.shared
     private let logger = AppLogger.capture
@@ -263,7 +261,7 @@ final class CaptureCoordinator: ObservableObject {
     /// From PR #409 by @madejusz. If it is not listed, the old window is tried.
     func reacquireSource() async {
         guard let current = selectedSource,
-            let windows = try? await sourceManager.getFilteredSources(),
+            let windows = try? await sourceManager.filteredSources(),
             !Task.isCancelled
         else { return }
 

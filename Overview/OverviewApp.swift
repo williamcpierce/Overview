@@ -2,8 +2,6 @@
  OverviewApp.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
  The main application entry point, managing global state and window coordination
  through the app delegate and window service.
 */
@@ -180,7 +178,7 @@ struct OverviewApp: App {
 
     private var versionText: some View {
         Group {
-            if let version: String = getAppVersion() {
+            if let version: String = appVersion {
                 Text("Version \(version)")
             }
         }
@@ -246,7 +244,7 @@ struct OverviewApp: App {
         }
     }
 
-    private func getAppVersion() -> String? {
+    private var appVersion: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
 

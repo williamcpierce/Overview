@@ -154,7 +154,7 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
             }
         }
 
-        Defaults[.sourceTitleLocation] = false
+        Defaults[.sourceTitleAtTop] = false
         try await waitForPicture(of: preview, "title at the bottom") {
             titleIsIn(2, lower, $0)
         }

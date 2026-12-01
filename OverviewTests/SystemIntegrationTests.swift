@@ -84,8 +84,7 @@ final class ColorPanelTests: OverviewTestCase {
         let updates = UpdateManager(startingUpdater: false)
         let view = SettingsView(
             sourceManager: sources,
-            settingsManager: SettingsManager(
-                updateManager: updates, layoutManager: layouts, shortcutManager: shortcuts),
+            settingsManager: SettingsManager(layoutManager: layouts, shortcutManager: shortcuts),
             updateManager: updates, windowManager: windows, layoutManager: layouts,
             shortcutManager: shortcuts)
 

@@ -2,8 +2,6 @@
  Window/Services/WindowConfigurationService.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
  Manages window configuration and style application, separating window
  creation logic from management concerns.
 */

@@ -2,8 +2,6 @@
  Overlay/Views/FocusBorderOverlay.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
  Renders a configurable focus border around preview windows when the
  source window is active.
 */

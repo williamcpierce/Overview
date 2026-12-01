@@ -39,7 +39,7 @@ final class LayoutJSONTests: OverviewTestCase {
             LayoutJSON(
                 name: "One",
                 windows: [
-                    Window(
+                    SavedWindow(
                         frame: NSRect(x: 1, y: 2, width: 300, height: 200),
                         source: SavedSource(title: "T", bundleID: "b", windowID: 3))
                 ])

@@ -21,11 +21,11 @@ final class LayoutTests: OverviewTestCase {
         let manager = LayoutManager()
         let layout = try XCTUnwrap(manager.createLayout(name: "Launch"))
         Defaults[.launchLayoutUUID] = layout.id
-        XCTAssertTrue(manager.shouldApplyLayoutOnLaunch())
+        XCTAssertNotNil(manager.launchLayout)
 
         manager.deleteLayout(id: layout.id)
         XCTAssertNil(Defaults[.launchLayoutUUID])
-        XCTAssertFalse(manager.shouldApplyLayoutOnLaunch())
+        XCTAssertNil(manager.launchLayout)
     }
 
     func testResetRemovesLayouts() throws {
@@ -38,7 +38,7 @@ final class LayoutTests: OverviewTestCase {
     /// Layouts saved by earlier releases must keep loading.
     func testStoredWindowFormatIsUnchanged() throws {
         let stored = Data(#"[{"x":10,"y":20,"width":288,"height":162}]"#.utf8)
-        let windows = try JSONDecoder().decode([Window].self, from: stored)
+        let windows = try JSONDecoder().decode([SavedWindow].self, from: stored)
         XCTAssertEqual(windows.map(\.frame), [NSRect(x: 10, y: 20, width: 288, height: 162)])
     }
 }

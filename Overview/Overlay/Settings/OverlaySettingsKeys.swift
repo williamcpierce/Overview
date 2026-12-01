@@ -1,8 +1,6 @@
 /*
  Overlay/Settings/OverlaySettingsKeys.swift
  Overview
-
- Created by William Pierce on 1/12/25.
 */
 
 import Defaults
@@ -21,7 +19,8 @@ extension Defaults.Keys {
     static let sourceTitleEnabled = Key<Bool>("showWindowTitle", default: true)
     static let sourceTitleFontSize = Key<Double>("titleFontSize", default: 12.0)
     static let sourceTitleBackgroundOpacity = Key<Double>("titleBackgroundOpacity", default: 0.4)
-    static let sourceTitleLocation = Key<Bool>("windowTitleLocation", default: true)
+    /// True for the top of the preview.
+    static let sourceTitleAtTop = Key<Bool>("windowTitleLocation", default: true)
     static let sourceTitleType = Key<TitleType>("sourceTitleType", default: .windowTitle)
     static let sourceTitleAlignment = Key<TitleAlignment>("sourceTitleAlignment", default: .left)
 }

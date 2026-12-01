@@ -1,8 +1,6 @@
 /*
  Onboarding/OnboardingCoordinator.swift
  Overview
-
- Created by William Pierce on 2/10/25.
 */
 
 import ScreenCaptureKit
@@ -10,13 +8,6 @@ import SwiftUI
 
 @MainActor
 final class OnboardingCoordinator: ObservableObject {
-    // Permission state tracking
-    enum PermissionStatus: Equatable {
-        case unknown
-        case denied
-        case granted
-    }
-
     // Dependencies
     private let logger = AppLogger.interface
 

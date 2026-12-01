@@ -1,8 +1,6 @@
 /*
  Shortcut/ShortcutStorage.swift
  Overview
-
- Created by William Pierce on 2/16/25.
 */
 
 import Defaults

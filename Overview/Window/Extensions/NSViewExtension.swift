@@ -2,8 +2,6 @@
  Window/Extensions/NSViewExtension.swift
  Overview
 
- Created by William Pierce on 1/7/25.
-
  Provides type-safe view hierarchy traversal functionality.
 */
 

@@ -67,7 +67,7 @@ final class WindowManagerTests: OverviewTestCase {
     func testApplyingALayoutReplacesOpenPreviews() async throws {
         Defaults[.closeWindowsOnApply] = true
         try open(frames)
-        let layout = Layout(name: "one", windows: [Window(frame: frames[1])])
+        let layout = Layout(name: "one", windows: [SavedWindow(frame: frames[1])])
 
         manager.applyLayout(layout)
 
@@ -78,7 +78,7 @@ final class WindowManagerTests: OverviewTestCase {
     func testApplyingALayoutCanKeepOpenPreviews() throws {
         Defaults[.closeWindowsOnApply] = false
         try open([frames[0]])
-        manager.applyLayout(Layout(name: "one", windows: [Window(frame: frames[1])]))
+        manager.applyLayout(Layout(name: "one", windows: [SavedWindow(frame: frames[1])]))
         XCTAssertEqual(openFrames, frames)
     }
 
@@ -100,19 +100,19 @@ final class WindowManagerTests: OverviewTestCase {
     /// Launching without permission never restores the saved previews. Quitting
     /// then must not replace them with whatever happens to be open.
     func testQuittingBeforePreviewsAreRestoredKeepsTheSavedOnes() throws {
-        let saved = [Window(frame: frames[0], source: nil)]
+        let saved = [SavedWindow(frame: frames[0], source: nil)]
         Defaults[.storedWindows] = try JSONEncoder().encode(saved)
         try open([frames[1]])
 
         manager.handleWindowsOnQuit()
 
-        XCTAssertEqual(StoredJSON.load([Window].self, from: .storedWindows), saved)
+        XCTAssertEqual(StoredJSON.load([SavedWindow].self, from: .storedWindows), saved)
     }
 
     /// Launch without permission, then permission is granted later, for instance
     /// from a preview's source list: the saved previews open then.
     func testSavedPreviewsOpenOncePermissionIsGranted() async throws {
-        let saved = [Window(frame: frames[0]), Window(frame: frames[1])]
+        let saved = [SavedWindow(frame: frames[0]), SavedWindow(frame: frames[1])]
         Defaults[.storedWindows] = try JSONEncoder().encode(saved)
         let permission = PermissionManager(accessCheck: {})
         let sources = SourceManager(permissionManager: permission)

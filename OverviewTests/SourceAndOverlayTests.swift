@@ -173,7 +173,8 @@ final class SavedSourceTests: XCTestCase {
     /// One unreadable source would otherwise hide every saved layout.
     func testASourceWithMissingFieldsStillLoads() throws {
         let stored = Data(#"[{"x":1,"y":2,"width":3,"height":4,"source":{"windowID":7}}]"#.utf8)
-        let source = try XCTUnwrap(JSONDecoder().decode([Window].self, from: stored).first?.source)
+        let source = try XCTUnwrap(
+            JSONDecoder().decode([SavedWindow].self, from: stored).first?.source)
 
         XCTAssertEqual(source, SavedSource(title: "", bundleID: nil, windowID: 7))
         XCTAssertEqual(
@@ -210,6 +211,6 @@ final class SavedSourceTests: XCTestCase {
 
     func testOlderStoredWindowsHaveNoSource() throws {
         let stored = Data(#"[{"x":1,"y":2,"width":3,"height":4}]"#.utf8)
-        XCTAssertNil(try JSONDecoder().decode([Window].self, from: stored).first?.source)
+        XCTAssertNil(try JSONDecoder().decode([SavedWindow].self, from: stored).first?.source)
     }
 }

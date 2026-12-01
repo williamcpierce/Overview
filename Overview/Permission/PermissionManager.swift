@@ -2,8 +2,6 @@
  Permission/PermissionManager.swift
  Overview
 
- Created by William Pierce on 2/15/25.
-
  Manages screen recording permission state and coordinates setup when needed.
 */
 
@@ -39,14 +37,6 @@ final class PermissionManager: ObservableObject {
             self?.permissionStatus = hasPermission ? .granted : .denied
         }
         logger.debug("Initializing permission manager")
-    }
-
-    // MARK: - Permission Types
-
-    enum PermissionStatus: Equatable {
-        case unknown
-        case denied
-        case granted
     }
 
     // MARK: - Public Methods
@@ -101,6 +91,15 @@ final class PermissionManager: ObservableObject {
             logger.info("Screen recording permission still denied: \(error.localizedDescription)")
         }
     }
+}
+
+// MARK: - Support Types
+
+/// Whether Overview may record the screen. Shared by the setup flow.
+enum PermissionStatus: Equatable {
+    case unknown
+    case denied
+    case granted
 }
 
 // MARK: - Permission Error

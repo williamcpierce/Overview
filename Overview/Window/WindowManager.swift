@@ -2,8 +2,6 @@
  Window/WindowManager.swift
  Overview
 
- Created by William Pierce on 1/12/25.
-
  Coordinates window lifecycle management and state persistence.
 */
 
@@ -14,10 +12,10 @@ import SwiftUI
 @MainActor
 final class WindowManager: ObservableObject {
     // Dependencies
-    private var previewManager: PreviewManager
-    private var sourceManager: SourceManager
-    private var layoutManager: LayoutManager
-    private var permissionManager: PermissionManager
+    private let previewManager: PreviewManager
+    private let sourceManager: SourceManager
+    private let layoutManager: LayoutManager
+    private let permissionManager: PermissionManager
     private let windowServices: WindowServices = WindowServices.shared
     private let logger = AppLogger.interface
 
@@ -155,9 +153,7 @@ final class WindowManager: ObservableObject {
     func handleWindowsOnLaunch() {
         hasHandledLaunch = true
 
-        if layoutManager.shouldApplyLayoutOnLaunch(),
-            let launchLayout = layoutManager.getLaunchLayout()
-        {
+        if let launchLayout = layoutManager.launchLayout {
             applyLayout(launchLayout)
             return
         }
@@ -229,7 +225,7 @@ final class WindowManager: ObservableObject {
 
     // MARK: - Private Methods
 
-    private func openSavedWindow(_ saved: Window) throws {
+    private func openSavedWindow(_ saved: SavedWindow) throws {
         let window = try createWindow(at: saved.frame)
 
         if Defaults[.rememberPreviewSources], let source = saved.source {
@@ -249,7 +245,7 @@ final class WindowManager: ObservableObject {
 
                 // A window just closed can stay listed, hidden, for a moment. So hidden
                 // and minimized windows are only considered on the last attempt.
-                let sources = (try? await sourceManager.getFilteredSources()) ?? []
+                let sources = (try? await sourceManager.filteredSources()) ?? []
                 let candidates =
                     attempt < sourceSearchAttempts ? sources.filter(\.isOnScreen) : sources
                 if let match = source.match(in: candidates) {
@@ -296,7 +292,6 @@ final class WindowManager: ObservableObject {
         let contentView = PreviewView(
             previewManager: previewManager,
             sourceManager: sourceManager,
-            permissionManager: permissionManager,
             captureCoordinator: captureCoordinator,
             onClose: { [weak self, weak window] in
                 guard let window = window else { return }
