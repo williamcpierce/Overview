@@ -17,7 +17,8 @@ struct LayoutJSON: Codable {
         self.opensWithWindows = opensWithWindows
     }
 
-    /// Text written before v1.3.2 has no `opensWithWindows`.
+    /// Text written before layouts could open with their windows has no
+    /// `opensWithWindows`.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
@@ -46,8 +47,8 @@ struct Layout: Codable, Identifiable, Equatable {
         self.updatedAt = Date()
     }
 
-    /// Layouts saved before v1.3.2 have no `opensWithWindows`, and would otherwise all
-    /// fail to load.
+    /// Layouts saved before they could open with their windows have no
+    /// `opensWithWindows`, and would otherwise all fail to load.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)

@@ -73,9 +73,7 @@ final class LayoutManager: ObservableObject {
             return
         }
         layouts[index].update(opensWithWindows: opensWithWindows)
-        logger.info(
-            "Layout '\(layouts[index].name)' \(opensWithWindows ? "opens" : "no longer opens") with its windows"
-        )
+        logger.info("Layout '\(layouts[index].name)' opens with its windows: \(opensWithWindows)")
     }
 
     func deleteLayout(id: UUID) {

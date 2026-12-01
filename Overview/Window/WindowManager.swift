@@ -3,7 +3,7 @@
  Overview
 
  The open preview windows: creating, closing and duplicating them, applying
- layouts, opening the previews of layouts that follow their windows, and
+ layouts, opening the previews of layouts that open with their windows, and
  restoring them on launch.
 */
 
@@ -340,13 +340,9 @@ final class WindowManager: ObservableObject {
         let layouts = layoutManager.layouts.filter(\.opensWithWindows)
         guard hasHandledLaunch, reattachesInProgress == 0, !layouts.isEmpty else { return }
 
-        let windows: [SCWindow]
-        do {
-            windows = try await sourceManager.filteredSources()
-        } catch {
-            logger.logError(error, context: "Could not list windows to follow layouts")
-            return
-        }
+        // A failure is logged where the windows are listed, and this runs again on
+        // the next change, so it is not logged here as well.
+        guard let windows = try? await sourceManager.filteredSources() else { return }
 
         // A window that has gone may come back, and then gets its preview again.
         let listed = Set(windows.map(\.windowID))
