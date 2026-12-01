@@ -136,7 +136,7 @@ See [FUNDING.md](https://github.com/williamcpierce/Overview/blob/main/FUNDING.md
 
 ### Technical Requirements
 
--   Xcode 15.0
+-   Xcode 26.0 or later
 -   Swift 5.0
 -   macOS 13.0+ deployment target
 
