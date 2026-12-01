@@ -40,6 +40,7 @@ final class CaptureCoordinator: ObservableObject {
     // Private State
     private var hasPermission: Bool = false
     private var activeFrameProcessingTask: Task<Void, Never>?
+    private var systemStopRecoveryTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
     init(
@@ -86,6 +87,11 @@ final class CaptureCoordinator: ObservableObject {
     }
 
     func stopCapture() async {
+        cancelSystemStopRecovery()
+        await haltCapture()
+    }
+
+    private func haltCapture() async {
         guard isCapturing else { return }
 
         activeFrameProcessingTask?.cancel()
@@ -154,6 +160,11 @@ final class CaptureCoordinator: ObservableObject {
     private func handleStreamError(_ error: SCStreamError) async {
         let errorDescription = error.localizedDescription
 
+        if error.code == .systemStoppedStream {
+            startSystemStopRecovery()
+            return
+        }
+
         if error.code.isFatal {
             logger.logError(error, context: "Fatal stream error: \(errorDescription)")
             await stopCapture()
@@ -177,6 +188,60 @@ final class CaptureCoordinator: ObservableObject {
             logger.logError(error, context: "Failed to recover from capture error")
             isCapturing = false
         }
+    }
+
+    private func startSystemStopRecovery() {
+        guard systemStopRecoveryTask == nil else { return }
+
+        logger.warning("Stream stopped by system, scheduling recovery")
+
+        systemStopRecoveryTask = Task { @MainActor in
+            await haltCapture()
+            await retryAfterSystemStop()
+            systemStopRecoveryTask = nil
+        }
+    }
+
+    private func cancelSystemStopRecovery() {
+        systemStopRecoveryTask?.cancel()
+        systemStopRecoveryTask = nil
+    }
+
+    private func retryAfterSystemStop() async {
+        guard let windowID: CGWindowID = selectedSource?.windowID else { return }
+
+        let retryDelays: [UInt64] = [1_000_000_000, 2_000_000_000, 5_000_000_000]
+
+        for (index, delay) in retryDelays.enumerated() {
+            do {
+                try await Task.sleep(nanoseconds: delay)
+            } catch {
+                return
+            }
+
+            do {
+                let sources = try await sourceManager.getAvailableSources()
+                guard !Task.isCancelled else { return }
+
+                if let match = sources.first(where: { $0.windowID == windowID }) {
+                    selectedSource = match
+                    try await startCapture()
+
+                    if Task.isCancelled {
+                        await haltCapture()
+                        return
+                    }
+
+                    logger.info("Recovered after system stop (attempt \(index + 1))")
+                    return
+                }
+                logger.warning("System stop recovery attempt \(index + 1): source not found")
+            } catch {
+                logger.warning("System stop recovery attempt \(index + 1) failed")
+            }
+        }
+
+        logger.warning("System stop recovery gave up")
     }
 
     // MARK: - State Synchronization
