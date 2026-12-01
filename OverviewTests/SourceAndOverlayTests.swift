@@ -136,6 +136,24 @@ final class TitleOverlayTests: XCTestCase {
         XCTAssertEqual(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: "Win"), "Win")
         XCTAssertNil(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: nil))
     }
+
+    func testEachTitleTypeShowsItsTitle() {
+        func title(_ type: TitleType, _ app: String?, _ window: String?) -> String? {
+            TitleOverlay.title(ofType: type, applicationTitle: app, windowTitle: window)
+        }
+        XCTAssertEqual(title(.windowTitle, "App", "Win"), "Win")
+        XCTAssertEqual(title(.appName, "App", "Win"), "App")
+        XCTAssertEqual(title(.fullTitle, "App", "Win"), "App: Win")
+        XCTAssertNil(title(.appName, nil, "Win"))
+    }
+
+    /// An empty title showed as an empty dark box.
+    func testAnEmptyTitleShowsNothing() {
+        XCTAssertNil(
+            TitleOverlay.title(ofType: .windowTitle, applicationTitle: "App", windowTitle: ""))
+        XCTAssertNil(
+            TitleOverlay.title(ofType: .fullTitle, applicationTitle: nil, windowTitle: nil))
+    }
 }
 
 /// PR #424: finding a saved window again. Issues #405, #149 and #12.
@@ -212,5 +230,29 @@ final class SavedSourceTests: XCTestCase {
     func testOlderStoredWindowsHaveNoSource() throws {
         let stored = Data(#"[{"x":1,"y":2,"width":3,"height":4}]"#.utf8)
         XCTAssertNil(try JSONDecoder().decode([SavedWindow].self, from: stored).first?.source)
+    }
+}
+
+/// The window list is checked once a second, and a check can take longer than
+/// that. The next tick is then skipped rather than started alongside.
+@MainActor
+final class SourceObserverTests: OverviewTestCase {
+    func testASlowCheckIsNotDoubledUp() async throws {
+        let observer = SourceObserverService()
+        let id = UUID()
+        var started = 0
+        observer.addObserver(
+            id: id, onFocusChanged: {},
+            onTitleChanged: {
+                started += 1
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+            })
+        defer { observer.removeObserver(id: id) }
+
+        try await waitUntil("the first check starts", timeout: 3) { started == 1 }
+        // Ticks come at one and two seconds from now, while the check still runs.
+        try await Task.sleep(nanoseconds: 1_800_000_000)
+
+        XCTAssertEqual(started, 1)
     }
 }

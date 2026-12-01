@@ -63,6 +63,51 @@ final class WindowManagerTests: OverviewTestCase {
         XCTAssertEqual(storage.collectWindows().count, 1)
     }
 
+    /// Closing takes effect at once, so saving or cycling straight afterwards, before
+    /// the capture has stopped, leaves the closed preview out.
+    func testAClosedPreviewIsLeftOutStraightAway() throws {
+        try open(frames)
+        let window = try XCTUnwrap(previewWindows().first)
+
+        manager.closeWindow(window)
+
+        XCTAssertFalse(window.isVisible)
+        XCTAssertEqual(storage.collectWindows().count, 1)
+        XCTAssertEqual(manager.captureCoordinators.count, 1)
+    }
+
+    /// Saved previews that cannot be read are kept aside, not overwritten on quit.
+    func testUnreadableSavedPreviewsAreKeptAside() throws {
+        let unreadable = Data("not windows".utf8)
+        Defaults[.storedWindows] = unreadable
+        Defaults[.createOnLaunch] = false
+
+        manager.handleWindowsOnLaunch()
+        manager.handleWindowsOnQuit()
+
+        XCTAssertEqual(
+            UserDefaults.standard.data(forKey: "\(Defaults.Keys.storedWindows.name).unreadable"),
+            unreadable)
+    }
+
+    /// A first launch, or one with saving turned off: nothing to restore, and
+    /// nothing reported as unreadable.
+    func testWithNothingSavedNothingIsRestored() {
+        XCTAssertEqual(storage.savedWindows(), [])
+        XCTAssertNil(
+            UserDefaults.standard.data(forKey: "\(Defaults.Keys.storedWindows.name).unreadable"))
+    }
+
+    /// A preview's stream is sized in pixels, which depend on the display's scale.
+    func testAPreviewsPixelSizeFollowsItsDisplay() throws {
+        let window = try manager.createWindow(at: frames[0])
+        let scale = window.backingScaleFactor
+
+        XCTAssertEqual(
+            WindowManager.pixelSize(of: window),
+            CGSize(width: frames[0].width * scale, height: frames[0].height * scale))
+    }
+
     /// Issues #249 and #261.
     func testApplyingALayoutReplacesOpenPreviews() async throws {
         Defaults[.closeWindowsOnApply] = true
