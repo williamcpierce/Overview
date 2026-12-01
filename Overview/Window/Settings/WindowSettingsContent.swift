@@ -27,14 +27,14 @@ extension InfoPopoverContent {
                     "The width and height of a new preview, in points. To resize a preview, drag its edges in edit mode."
             ),
             Section(
-                title: "Keep the Source's Shape",
+                title: "Synchronize Aspect Ratio",
                 text:
-                    "Keeps each preview the same shape as its source window, so the picture is never stretched. The preview's height changes to suit its width. Applies to open previews straight away."
+                    "Keeps each preview at the same aspect ratio as its source window, so the picture is never stretched. The preview's height changes to suit its width. Applies to open previews straight away."
             ),
             Section(
-                title: "Adjust Width Instead",
+                title: "Adjust Width Instead of Height",
                 text:
-                    "Keeps the preview's height and changes its width instead. Used only while the source's shape is kept."
+                    "Keeps the preview's height and changes its width instead. Only shown while Synchronize Aspect Ratio is on."
             ),
         ]
     )
