@@ -13,7 +13,10 @@
 
 import ScreenCaptureKit
 
-class CaptureEngine: NSObject, @unchecked Sendable {
+/// Owns one `SCStream`. Used from the main actor; frames arrive on a private queue
+/// and reach the caller through the returned stream.
+@MainActor
+final class CaptureEngine {
     // Dependencies
     private let logger = AppLogger.capture
 
@@ -52,8 +55,16 @@ class CaptureEngine: NSObject, @unchecked Sendable {
                     sampleHandlerQueue: self.frameProcessingQueue
                 )
 
-                self.stream?.startCapture()
-                logger.info("Capture stream started successfully")
+                // Without a handler, a failure to start is silently dropped and the
+                // preview stays blank.
+                self.stream?.startCapture { [logger] error in
+                    if let error {
+                        logger.logError(error, context: "Failed to start capture stream")
+                        continuation.finish(throwing: error)
+                    } else {
+                        logger.info("Capture stream started successfully")
+                    }
+                }
             } catch {
                 logger.logError(error, context: "Failed to initialize capture stream")
                 continuation.finish(throwing: error)
@@ -64,32 +75,28 @@ class CaptureEngine: NSObject, @unchecked Sendable {
     func stopCapture() async {
         logger.debug("Initiating capture stream shutdown")
 
-        do {
-            if let stream = stream {
-                try await stream.stopCapture()
-                logger.info("Capture stream stopped successfully")
-            }
-            continuation?.finish()
-        } catch {
-            logger.logError(error, context: "Failed to stop capture stream")
-            continuation?.finish(throwing: error)
-        }
-
+        // Let go of the stream before waiting on it, so that a stream started in
+        // the meantime is not cleared afterwards.
+        let stoppingStream = stream
+        let stoppingContinuation = continuation
+        let stoppingOutput = streamOutput
         stream = nil
         streamOutput = nil
         continuation = nil
-    }
-
-    func update(configuration: SCStreamConfiguration, filter: SCContentFilter) async {
-        logger.debug("Updating capture configuration")
 
         do {
-            try await stream?.updateConfiguration(configuration)
-            try await stream?.updateContentFilter(filter)
-            logger.info("Stream configuration updated successfully")
+            if let stoppingStream {
+                try await stoppingStream.stopCapture()
+                logger.info("Capture stream stopped successfully")
+            }
+            stoppingContinuation?.finish()
         } catch {
-            logger.logError(error, context: "Failed to update stream configuration")
+            logger.logError(error, context: "Failed to stop capture stream")
+            stoppingContinuation?.finish(throwing: error)
         }
+
+        // The stream holds its output weakly, so it must outlive the stop.
+        withExtendedLifetime(stoppingOutput) {}
     }
 }
 
@@ -191,13 +198,6 @@ struct CapturedFrame {
     let contentScale: CGFloat
     let scaleFactor: CGFloat
     let surface: IOSurface?
-
-    static let invalid = CapturedFrame(
-        contentRect: .zero,
-        contentScale: 0,
-        scaleFactor: 0,
-        surface: nil
-    )
 
     var size: CGSize { contentRect.size }
 }

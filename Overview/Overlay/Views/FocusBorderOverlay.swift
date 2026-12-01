@@ -12,8 +12,6 @@ import Defaults
 import SwiftUI
 
 struct FocusBorderOverlay: View {
-    // Dependencies
-    private let logger = AppLogger.interface
 
     // Public Properties
     let isWindowFocused: Bool

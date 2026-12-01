@@ -16,37 +16,11 @@ struct WiggleModifier: ViewModifier {
         content
             .rotationEffect(.degrees(angle))
             .onAppear {
-                withAnimation(.easeInOut(duration: 0.1)) {
-                    angle = 10
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    withAnimation(.easeInOut(duration: 0.1)) {
-                        angle = -10
-                    }
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    withAnimation(.easeInOut(duration: 0.1)) {
-                        angle = 10
-                    }
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    withAnimation(.easeInOut(duration: 0.1)) {
-                        angle = -10
-                    }
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    withAnimation(.easeInOut(duration: 0.1)) {
-                        angle = 10
-                    }
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    withAnimation(.easeInOut(duration: 0.1)) {
-                        angle = 0
+                for (step, target) in [10.0, -10, 10, -10, 10, 0].enumerated() {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1 * Double(step)) {
+                        withAnimation(.easeInOut(duration: 0.1)) {
+                            angle = target
+                        }
                     }
                 }
             }

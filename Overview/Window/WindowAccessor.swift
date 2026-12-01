@@ -20,7 +20,9 @@ struct WindowAccessor: NSViewRepresentable {
     @Binding var aspectRatio: CGFloat
     @ObservedObject var captureCoordinator: CaptureCoordinator
     @ObservedObject var previewManager: PreviewManager
-    @ObservedObject var sourceManager: SourceManager
+    let syncAspectRatio: Bool
+    let aspectAdjustsWidth: Bool
+    let keepPreviewsOnTop: Bool
     private let configService = WindowServices.shared.windowConfiguration
     private let aspectService = WindowServices.shared.windowAspect
     private let logger = AppLogger.interface
@@ -65,19 +67,16 @@ struct WindowAccessor: NSViewRepresentable {
     }
 
     private func synchronizeLayoutAndBehavior(_ window: NSWindow) {
-        let shouldFloat = previewManager.editModeEnabled && sourceManager.isOverviewActive
-        let newLevel: NSWindow.Level = shouldFloat ? .floating : .statusBar + 1
-
-        window.level = newLevel
+        window.level = configService.previewLevel(keepOnTop: keepPreviewsOnTop)
         window.hasShadow = Defaults[.windowShadowEnabled]
 
-        if Defaults[.syncAspectRatio] {
-            aspectService.synchronizeAspectRatio(
-                for: window,
-                aspectRatio: aspectRatio,
-                isCapturing: captureCoordinator.isCapturing
-            )
-        }
+        aspectService.synchronizeAspectRatio(
+            for: window,
+            aspectRatio: aspectRatio,
+            isCapturing: captureCoordinator.isCapturing,
+            isEnabled: syncAspectRatio,
+            adjustsWidth: aspectAdjustsWidth
+        )
 
         configService.updateMissionControl(window, isManaged: Defaults[.managedByMissionControl])
 

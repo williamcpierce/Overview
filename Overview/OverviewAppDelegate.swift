@@ -54,6 +54,10 @@ final class OverviewAppDelegate: NSObject, NSApplicationDelegate {
             layoutManager: layoutManager
         )
 
+        shortcutManager.cycleTargets = { [weak self] in
+            self?.windowManager.cycleTargets() ?? []
+        }
+
         setupObservers()
     }
 
@@ -77,6 +81,7 @@ final class OverviewAppDelegate: NSObject, NSApplicationDelegate {
                 logger.info("Application initialization completed")
             } catch {
                 logger.logError(error, context: "Failed to ensure permissions during launch")
+                windowManager.handleWindowsWhenPermitted()
             }
         }
     }
@@ -88,6 +93,8 @@ final class OverviewAppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Private Methods
 
+    /// In addition to the delegate method, so that window positions are saved even
+    /// if that is not delivered. Saving twice is harmless.
     private func setupObservers() {
         NotificationCenter.default.addObserver(
             self,
@@ -98,20 +105,15 @@ final class OverviewAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func settingsWindowWillClose(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow,
-            isSettingsWindow(window)
+        guard let window = notification.object as? NSWindow, window.isSettingsWindow
         else { return }
 
         let hasOpenSettingsWindows: Bool = NSApp.windows.contains {
-            isSettingsWindow($0) && $0 != window
+            $0.isSettingsWindow && $0 != window
         }
         if !hasOpenSettingsWindows {
             NSApp.setActivationPolicy(.accessory)
             logger.debug("Last settings window closing, hiding Dock icon")
         }
-    }
-
-    private func isSettingsWindow(_ window: NSWindow) -> Bool {
-        window.styleMask.rawValue == 32771
     }
 }

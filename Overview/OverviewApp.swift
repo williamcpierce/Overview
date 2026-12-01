@@ -95,7 +95,7 @@ struct OverviewApp: App {
 
     private var supportButton: some View {
         Button("Support Overview") {
-            openProjectSupport()
+            open(Link.support)
         }
     }
 
@@ -140,21 +140,21 @@ struct OverviewApp: App {
     private var helpMenu: some View {
         Menu("Help") {
             Button {
-                openDiscord()
+                open(Link.discord)
             } label: {
-                Image(systemName: "bubble.fill")
+                Image(systemName: CompatibleSymbol.chat.name)
                 Text("Join Discord")
             }
 
             Button {
-                openBugReport()
+                open(Link.bugReport)
             } label: {
                 Image(systemName: "exclamationmark.triangle.fill")
                 Text("Report Bug")
             }
 
             Button {
-                openFeatureRequest()
+                open(Link.featureRequest)
             } label: {
                 Image(systemName: "lightbulb.fill")
                 Text("Request Feature")
@@ -214,29 +214,16 @@ struct OverviewApp: App {
 
     // MARK: - External Resource Actions
 
-    private func openDiscord() {
-        if let url = URL(string: "https://discord.gg/ekKMnejQbA") {
-            NSWorkspace.shared.open(url)
-        }
+    private enum Link {
+        static let discord = "https://discord.gg/ekKMnejQbA"
+        static let bugReport = "https://github.com/williamcpierce/Overview/issues/new?labels=bug"
+        static let featureRequest =
+            "https://github.com/williamcpierce/Overview/discussions/categories/ideas"
+        static let support = "https://williampierce.io/overview/#support"
     }
 
-    private func openBugReport() {
-        if let url = URL(string: "https://github.com/williamcpierce/Overview/issues/new?labels=bug")
-        {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    private func openFeatureRequest() {
-        if let url = URL(
-            string: "https://github.com/williamcpierce/Overview/discussions/categories/ideas")
-        {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    private func openProjectSupport() {
-        if let url = URL(string: "https://williampierce.io/overview/#support") {
+    private func open(_ link: String) {
+        if let url = URL(string: link) {
             NSWorkspace.shared.open(url)
         }
     }
@@ -301,7 +288,8 @@ struct OverviewApp: App {
     // MARK: - Diagnostic and Maintenance Methods
 
     private func generateDiagnosticReport() {
-        Task {
+        Task { @MainActor in
+            guard confirmDiagnosticReport() else { return }
             do {
                 let report = try await appDelegate.settingsManager.generateDiagnosticReport()
                 let fileURL = try await appDelegate.settingsManager.saveDiagnosticReport(report)
@@ -319,6 +307,21 @@ struct OverviewApp: App {
                 alert.runModal()
             }
         }
+    }
+
+    /// The report holds window titles, which can be personal, so say so before
+    /// it is written and shown in Finder.
+    @MainActor
+    private func confirmDiagnosticReport() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Create a Diagnostic Report?"
+        alert.informativeText = DiagnosticService.privacyNotice
+        alert.addButton(withTitle: "Create Report")
+        alert.addButton(withTitle: "Cancel")
+        // Above the previews, which can cover ordinary alerts.
+        alert.window.level = .statusBar + 2
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     @MainActor

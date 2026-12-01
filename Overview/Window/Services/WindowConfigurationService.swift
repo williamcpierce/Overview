@@ -26,13 +26,11 @@ final class WindowConfigurationService {
     private let logger = AppLogger.interface
 
     func createWindow(with frame: NSRect) throws -> NSWindow {
-        let config = WindowConfiguration.default
-
-        let window = NSWindow(
+        let window = PreviewWindow(
             contentRect: frame,
-            styleMask: config.styleMask,
-            backing: config.backing,
-            defer: config.deferCreation
+            styleMask: Constants.Window.defaultStyleMask,
+            backing: .buffered,
+            defer: false
         )
 
         guard validateWindow(window) else {
@@ -52,6 +50,12 @@ final class WindowConfigurationService {
         window.backgroundColor = Constants.Window.defaultBackgroundColor
         window.isMovableByWindowBackground = Constants.Window.defaultIsMovable
         window.level = level
+    }
+
+    /// On top means above the menu bar, also while editing, so that a preview
+    /// dragged over the menu bar stays visible.
+    func previewLevel(keepOnTop: Bool) -> NSWindow.Level {
+        keepOnTop ? .statusBar + Constants.statusBarOffset : .normal
     }
 
     func updateResizability(_ window: NSWindow, isEditable: Bool) {
@@ -93,20 +97,4 @@ final class WindowConfigurationService {
     private func validateWindow(_ window: NSWindow) -> Bool {
         window.contentView != nil && window.frame.size.width > 0 && window.frame.size.height > 0
     }
-}
-
-// MARK: - Supporting Types
-
-struct WindowConfiguration {
-    let frame: NSRect
-    let styleMask: NSWindow.StyleMask
-    let backing: NSWindow.BackingStoreType
-    let deferCreation: Bool
-
-    static let `default` = WindowConfiguration(
-        frame: .zero,
-        styleMask: [.fullSizeContentView],
-        backing: .buffered,
-        deferCreation: false
-    )
 }

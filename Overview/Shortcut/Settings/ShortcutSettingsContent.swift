@@ -37,6 +37,11 @@ extension InfoPopoverContent {
                     "You can specify multiple window titles for a single shortcut by separating them with commas."
             ),
             Section(
+                title: "Exact Titles",
+                text:
+                    "A title must match the window's title exactly, including capitals and punctuation. Use \"Add open window\" to avoid typing it. If a title contains a comma, fix it with the pencil button. An application's name also works, and is used when no window has that title."
+            ),
+            Section(
                 title: "Title Matching",
                 text:
                     "When activated, the shortcut cycles through windows in the order they are listed. If one of the windows is currently active, cycling starts from the next window in the list."

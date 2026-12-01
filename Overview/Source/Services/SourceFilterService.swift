@@ -9,6 +9,20 @@
 
 import ScreenCaptureKit
 
+/// The properties of a window that source filtering looks at.
+protocol FilterableWindow {
+    var title: String? { get }
+    var frame: CGRect { get }
+    var windowLayer: Int { get }
+    var bundleIdentifier: String? { get }
+    var applicationName: String? { get }
+}
+
+extension SCWindow: FilterableWindow {
+    var bundleIdentifier: String? { owningApplication?.bundleIdentifier }
+    var applicationName: String? { owningApplication?.applicationName }
+}
+
 final class SourceFilterService {
     // Dependencies
     private let logger = AppLogger.sources
@@ -20,20 +34,28 @@ final class SourceFilterService {
         "com.apple.WindowManager",
     ])
 
+    private let ownBundleIdentifier: String?
+
+    init(ownBundleIdentifier: String? = Bundle.main.bundleIdentifier) {
+        self.ownBundleIdentifier = ownBundleIdentifier
+    }
+
     // MARK: - Public Methods
 
-    func filterSources(
-        _ sources: [SCWindow],
+    func filterSources<Source: FilterableWindow>(
+        _ sources: [Source],
         appFilterNames: [String],
-        isFilterBlocklist: Bool
-    ) -> [SCWindow] {
+        isFilterBlocklist: Bool,
+        titleTerms: [String] = []
+    ) -> [Source] {
         logger.debug("Starting source filtering: total=\(sources.count)")
 
-        let filtered: [SCWindow] = sources.filter { source in
+        let filtered: [Source] = sources.filter { source in
             meetsBasicRequirements(source)
                 && isNotSystemComponent(source)
                 && passesFilter(
-                    source, appFilterNames: appFilterNames, isFilterBlocklist: isFilterBlocklist)
+                    source, appFilterNames: appFilterNames, titleTerms: titleTerms,
+                    isFilterBlocklist: isFilterBlocklist)
         }
 
         logger.debug(
@@ -44,10 +66,10 @@ final class SourceFilterService {
 
     // MARK: - Private Methods
 
-    private func meetsBasicRequirements(_ source: SCWindow) -> Bool {
+    private func meetsBasicRequirements(_ source: some FilterableWindow) -> Bool {
         let isValid: Bool =
             source.frame.height > 100
-            && source.owningApplication?.bundleIdentifier != Bundle.main.bundleIdentifier
+            && source.bundleIdentifier != ownBundleIdentifier
             && source.windowLayer == 0
             && source.title != nil
             && !source.title!.isEmpty
@@ -55,16 +77,16 @@ final class SourceFilterService {
         return isValid
     }
 
-    private func isNotSystemComponent(_ source: SCWindow) -> Bool {
+    private func isNotSystemComponent(_ source: some FilterableWindow) -> Bool {
         let isNotDesktopView: Bool =
-            source.owningApplication?.bundleIdentifier != "com.apple.finder"
+            source.bundleIdentifier != "com.apple.finder"
             || source.title != "Desktop"
 
         let isNotSystemUI: Bool =
-            source.owningApplication?.bundleIdentifier != "com.apple.systemuiserver"
+            source.bundleIdentifier != "com.apple.systemuiserver"
 
         let isNotSystemApp: Bool = !systemAppBundleIDs.contains(
-            source.owningApplication?.bundleIdentifier ?? "")
+            source.bundleIdentifier ?? "")
 
         let isNotSystem: Bool = isNotDesktopView && isNotSystemUI && isNotSystemApp
 
@@ -72,12 +94,15 @@ final class SourceFilterService {
     }
 
     private func passesFilter(
-        _ source: SCWindow,
+        _ source: some FilterableWindow,
         appFilterNames: [String],
+        titleTerms: [String],
         isFilterBlocklist: Bool
     ) -> Bool {
-        let isMatchedByFilter: Bool = appFilterNames.contains(
-            source.owningApplication?.applicationName ?? "")
+        // A source is listed if its application or part of its title matches.
+        let isMatchedByFilter: Bool =
+            appFilterNames.contains(source.applicationName ?? "")
+            || titleTerms.contains { source.title?.localizedCaseInsensitiveContains($0) ?? false }
 
         let passesFilter: Bool = isFilterBlocklist ? !isMatchedByFilter : isMatchedByFilter
 

@@ -26,28 +26,29 @@ final class PreviewManager: ObservableObject {
     private let logger = AppLogger.interface
 
     // Private State
-    @State private var captureSystemInitialized: Bool = false
+    private var windowListSubscription: AnyCancellable?
 
     init(sourceManager: SourceManager, permissionManager: PermissionManager) {
         self.sourceManager = sourceManager
         self.permissionManager = permissionManager
         logger.debug("Initializing preview manager")
+
+        windowListSubscription = sourceManager.$sourceTitles
+            .map { Set($0.keys) }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] _ in
+                Task { await self?.updateAvailableSources(onlyIfChanged: true) }
+            }
     }
 
-    func initializeCaptureSystem(_ captureCoordinator: CaptureCoordinator) async {
-        guard !captureSystemInitialized else {
-            logger.debug("Capture system already initialized")
-            return
-        }
-
+    /// Asks for permission if needed, then lists the available sources.
+    func prepareSources() async {
         do {
-            logger.debug("Starting capture system initialization")
             try await permissionManager.ensurePermission()
             await updateAvailableSources()
-            logger.debug("Capture system initialization completed")
-            captureSystemInitialized = true
         } catch {
-            logger.logError(error, context: "Capture system initialization failed")
+            logger.logError(error, context: "Could not prepare the source list")
         }
     }
 
@@ -70,7 +71,9 @@ final class PreviewManager: ObservableObject {
         }
     }
 
-    func updateAvailableSources() async {
+    /// - Parameter onlyIfChanged: Leaves the list alone when it offers the same
+    ///   windows, so that an automatic refresh does not rebuild an open picker.
+    func updateAvailableSources(onlyIfChanged: Bool = false) async {
         if permissionManager.permissionStatus != .granted {
             logger.debug("Skipping source update: permission not granted")
             return
@@ -78,11 +81,19 @@ final class PreviewManager: ObservableObject {
 
         do {
             let sources = try await sourceManager.getFilteredSources()
+            if onlyIfChanged && Self.listing(sources) == Self.listing(availableSources) {
+                return
+            }
             availableSources = sources
             sourceListVersion = UUID()
             logger.debug("Source window list updated: \(sources.count) available sources")
         } catch {
             logger.logError(error, context: "Failed to retrieve available source windows")
         }
+    }
+
+    private static func listing(_ sources: [SCWindow]) -> [CGWindowID: String] {
+        Dictionary(
+            sources.map { ($0.windowID, $0.title ?? "") }, uniquingKeysWith: { first, _ in first })
     }
 }

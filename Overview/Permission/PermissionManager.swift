@@ -18,7 +18,8 @@ final class PermissionManager: ObservableObject {
     private let onboardingCoordinator: OnboardingCoordinator
 
     // Private State
-    private var isRequestingPermission: Bool = false
+    private var pendingRequest: Task<Void, Error>?
+    private let accessCheck: (() async throws -> Void)?
 
     // Published State
     @Published private(set) var permissionStatus: PermissionStatus = .unknown {
@@ -29,7 +30,10 @@ final class PermissionManager: ObservableObject {
         }
     }
 
-    init() {
+    /// - Parameter accessCheck: Replaces the system permission check and setup
+    ///   flow. Tests use it so that no prompts or setup windows appear.
+    init(accessCheck: (() async throws -> Void)? = nil) {
+        self.accessCheck = accessCheck
         self.onboardingCoordinator = OnboardingCoordinator()
         self.onboardingCoordinator.onPermissionStatusChanged = { [weak self] hasPermission in
             self?.permissionStatus = hasPermission ? .granted : .denied
@@ -47,55 +51,55 @@ final class PermissionManager: ObservableObject {
 
     // MARK: - Public Methods
 
+    /// Returns once screen recording is allowed, showing the setup flow if needed.
+    /// Callers that arrive while a request is open wait for the same answer.
     func ensurePermission() async throws {
         if permissionStatus == .granted {
             return
         }
 
-        guard !isRequestingPermission else {
-            logger.debug("Permission check already in progress")
-            return
+        if let pendingRequest {
+            return try await pendingRequest.value
         }
 
-        isRequestingPermission = true
-        defer { isRequestingPermission = false }
-
-        let hasAccess: Bool = CGPreflightScreenCaptureAccess()
-
-        if hasAccess {
-            permissionStatus = .granted
-        } else {
-            try await launchOnboardingFlow()
-            updatePermissionStatus()
-
-            if permissionStatus != .granted {
-                throw PermissionError.permissionDenied
-            }
-        }
-    }
-
-    func updatePermissionStatus() {
-        Task {
-            do {
-                _ = try await SCShareableContent.current
-                permissionStatus = .granted
-                logger.info("Screen recording permission granted")
-            } catch {
-                permissionStatus = .denied
-                logger.info(
-                    "Screen recording permission still denied: \(error.localizedDescription)")
-            }
-        }
+        let request = Task { try await requestPermission() }
+        pendingRequest = request
+        defer { pendingRequest = nil }
+        try await request.value
     }
 
     // MARK: - Private Methods
 
-    private func launchOnboardingFlow() async throws {
+    private func requestPermission() async throws {
+        if let accessCheck {
+            try await accessCheck()
+            permissionStatus = .granted
+            return
+        }
+
+        if CGPreflightScreenCaptureAccess() {
+            permissionStatus = .granted
+            return
+        }
+
         logger.info("Launching setup flow")
         await onboardingCoordinator.startOnboarding()
-
         try? await Task.sleep(nanoseconds: 500_000_000)
-        updatePermissionStatus()
+        await refreshPermissionStatus()
+
+        if permissionStatus != .granted {
+            throw PermissionError.permissionDenied
+        }
+    }
+
+    private func refreshPermissionStatus() async {
+        do {
+            _ = try await SCShareableContent.current
+            permissionStatus = .granted
+        } catch {
+            permissionStatus = .denied
+            logger.info("Screen recording permission still denied: \(error.localizedDescription)")
+        }
     }
 }
 
@@ -103,14 +107,11 @@ final class PermissionManager: ObservableObject {
 
 enum PermissionError: LocalizedError {
     case permissionDenied
-    case setupIncomplete
 
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
             return "Screen recording permission was denied"
-        case .setupIncomplete:
-            return "Setup process was not completed"
         }
     }
 }
