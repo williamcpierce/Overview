@@ -1,5 +1,5 @@
 /*
- Preview/Views/PreviewCaptureView.swift
+ Preview/Views/PreviewCapture.swift
  Overview
 
  Renders the captured source window content with configurable overlays for
@@ -22,8 +22,8 @@ struct PreviewCapture: View {
 
     var body: some View {
         Group {
-            if let frame: CapturedFrame = captureCoordinator.capturedFrame {
-                previewContent(for: frame)
+            if captureCoordinator.frameSize != nil {
+                previewContent
             } else {
                 loadingPlaceholder
             }
@@ -37,8 +37,8 @@ struct PreviewCapture: View {
             .fill(.regularMaterial)
     }
 
-    private func previewContent(for frame: CapturedFrame) -> some View {
-        Capture(frame: frame)
+    private var previewContent: some View {
+        Capture(captureCoordinator: captureCoordinator)
             .overlay(
                 SourceIconOverlay(
                     processID: captureCoordinator.selectedSource?.owningApplication?.processID)

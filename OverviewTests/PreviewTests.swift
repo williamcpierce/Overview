@@ -207,7 +207,7 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         func framesInTwoSeconds() async throws -> Int {
             try await Task.sleep(nanoseconds: 1_500_000_000)
             var count = 0
-            let watching = coordinator.$capturedFrame.dropFirst().sink { _ in count += 1 }
+            let watching = coordinator.frames.sink { _ in count += 1 }
             try await Task.sleep(nanoseconds: 2_000_000_000)
             watching.cancel()
             return count

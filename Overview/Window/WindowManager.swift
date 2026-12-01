@@ -108,6 +108,7 @@ final class WindowManager: ObservableObject {
                 providedFrame: frame)
 
             configureWindow(window)
+            previewSizeChanged(window)
 
             activeWindows.insert(window)
             sessionWindowCounter += 1
@@ -133,6 +134,18 @@ final class WindowManager: ObservableObject {
         } catch {
             logger.logError(error, context: "Failed to duplicate preview window")
         }
+    }
+
+    /// Tells the preview's capture how many pixels it shows, so that its stream
+    /// is no larger than that.
+    func previewSizeChanged(_ window: NSWindow) {
+        windowCoordinators[window]?.setPreviewPixelSize(Self.pixelSize(of: window))
+    }
+
+    static func pixelSize(of window: NSWindow) -> CGSize {
+        let size = window.contentLayoutRect.size
+        let scale = window.backingScaleFactor
+        return CGSize(width: size.width * scale, height: size.height * scale)
     }
 
     func closeWindow(_ window: NSWindow) {
@@ -336,6 +349,17 @@ private final class WindowDelegate: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
         windowManager?.closeWindow(window)
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        windowManager?.previewSizeChanged(window)
+    }
+
+    /// Moving to a display with another scale changes the pixels a preview shows.
+    func windowDidChangeBackingProperties(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        windowManager?.previewSizeChanged(window)
     }
 }
 
