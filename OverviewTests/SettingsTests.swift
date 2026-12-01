@@ -127,7 +127,7 @@ final class SettingsTests: OverviewTestCase {
     func testSourceAndUpdateTabsRender() throws {
         let size = NSSize(width: 560, height: 800)
         try renderView(
-            SourceSettingsTab(settingsManager: settings), named: "sources", size: size)
+            SourceSettingsTab(), named: "sources", size: size)
         try renderView(UpdateSettingsTab(updateManager: updates), named: "updates", size: size)
     }
 }

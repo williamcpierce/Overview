@@ -11,7 +11,8 @@ struct ShortcutSettingsTab: View {
     // Dependencies
     /// Observed itself: changes inside it do not reach the manager's observers.
     @ObservedObject private var storage: ShortcutStorage
-    @ObservedObject private var sourceManager: SourceManager
+    /// Only asked for the open windows, so not observed.
+    private let sourceManager: SourceManager
     private let logger = AppLogger.settings
 
     // Private State
