@@ -16,13 +16,15 @@ struct ResetSettingsButton: View {
         Button("Reset All Settings") {
             showingResetAlert = true
         }
-        .alert("Reset Settings", isPresented: $showingResetAlert) {
+        .alert("Reset All Settings?", isPresented: $showingResetAlert) {
             Button("Cancel", role: .cancel) {}
             Button("Reset", role: .destructive) {
                 settingsManager.resetAllSettings()
             }
         } message: {
-            Text("This will reset all settings to their default values.")
+            Text(
+                "Every setting returns to its default, and all layouts and keyboard shortcuts are deleted. This cannot be undone."
+            )
         }
     }
 }

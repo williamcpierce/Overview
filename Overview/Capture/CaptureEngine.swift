@@ -2,8 +2,7 @@
  Capture/CaptureEngine.swift
  Overview
 
- Manages screen capture operations using ScreenCaptureKit, handling frame
- processing, stream management, and error handling for captured content.
+ Owns one ScreenCaptureKit stream and turns its sample buffers into frames.
 
  This file includes code derived from Apple Inc.'s ScreenRecorder code sample,
  which is licensed under the MIT License. See LICENSE.md for details.

@@ -2,7 +2,8 @@
  OverviewAppDelegate.swift
  Overview
 
- The application delegate managing global state coordination and window management.
+ Creates the managers and connects them, and handles launch, quit and the
+ settings window closing.
 */
 
 import Sparkle

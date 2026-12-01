@@ -2,8 +2,7 @@
  Overlay/Views/TitleOverlay.swift
  Overview
 
- Renders a configurable title overlay for preview windows with
- customizable opacity and font size.
+ The title shown on a preview: the window's, its application's, or both.
 */
 
 import Defaults
@@ -32,6 +31,8 @@ struct TitleOverlay: View {
         }
     }
 
+    // MARK: - Title Text
+
     /// The text to show for the chosen title type, or nil if there is none.
     static func title(ofType type: TitleType, applicationTitle: String?, windowTitle: String?)
         -> String?
@@ -46,20 +47,7 @@ struct TitleOverlay: View {
         return title?.isEmpty == false ? title : nil
     }
 
-    // MARK: - Private Views
-
-    private func titleContainer(for title: String) -> some View {
-        TitleContainerView(
-            title: title,
-            fontSize: sourceTitleFontSize,
-            backgroundOpacity: sourceTitleBackgroundOpacity,
-            isAtTop: sourceTitleAtTop,
-            alignment: sourceTitleAlignment
-        )
-    }
-
-    // MARK: - Helper for Combined Title
-
+    /// The application's name and the window's title, or whichever there is.
     static func fullTitle(applicationTitle: String?, windowTitle: String?) -> String? {
         switch (applicationTitle, windowTitle) {
         case (.some(let app), .some(let window)):
@@ -72,6 +60,19 @@ struct TitleOverlay: View {
             return nil
         }
     }
+
+    // MARK: - Private Views
+
+    private func titleContainer(for title: String) -> some View {
+        TitleContainerView(
+            title: title,
+            fontSize: sourceTitleFontSize,
+            backgroundOpacity: sourceTitleBackgroundOpacity,
+            isAtTop: sourceTitleAtTop,
+            alignment: sourceTitleAlignment
+        )
+    }
+
 }
 
 private struct TitleContainerView: View {

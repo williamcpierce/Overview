@@ -2,8 +2,8 @@
  OverviewApp.swift
  Overview
 
- The main application entry point, managing global state and window coordination
- through the app delegate and window service.
+ The app: its menu bar menu, settings window and menu commands. The managers
+ that do the work are created by the app delegate.
 */
 
 import KeyboardShortcuts
@@ -75,7 +75,7 @@ struct OverviewApp: App {
             if #available(macOS 14.0, *) {
                 SettingsButton()
             } else {
-                Button("Settings...") {
+                Button("Settings…") {
                     Self.prepareForSettings()
                     NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
                 }
@@ -103,7 +103,7 @@ struct OverviewApp: App {
         @Environment(\.openSettings) private var openSettings
 
         var body: some View {
-            Button("Settings...") {
+            Button("Settings…") {
                 OverviewApp.prepareForSettings()
                 openSettings()
             }
@@ -185,7 +185,7 @@ struct OverviewApp: App {
 
             Divider()
 
-            Button("Diagnostic Report...") {
+            Button("Diagnostic Report…") {
                 generateDiagnosticReport()
             }
             Button("Restart") {
@@ -205,7 +205,7 @@ struct OverviewApp: App {
     }
 
     private var updateButton: some View {
-        Button("Check for Updates...") {
+        Button("Check for Updates…") {
             appDelegate.updateManager.checkForUpdates()
         }
     }

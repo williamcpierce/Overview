@@ -2,7 +2,8 @@
  Layout/LayoutManager.swift
  Overview
 
- Manages window layout storage, retrieval, and application.
+ The saved layouts: creating, updating, deleting and importing them, and which
+ one applies on launch. Applying one is the window manager's job.
 */
 
 import Defaults

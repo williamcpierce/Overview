@@ -76,7 +76,7 @@ struct OnboardingView: View {
                 icon: "rectangle.dashed",
                 title: "Screen Recording",
                 description:
-                    "This permission is needed to show live previews and titles of open windows",
+                    "This permission is needed to show live previews and titles of open windows.",
                 state: coordinator.screenRecordingPermission,
                 action: coordinator.openScreenRecordingPreferences,
                 requestPermission: coordinator.requestScreenRecordingPermission
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                 .padding(.bottom, 8)
 
             Text(
-                "When you click the button below, Overview will move to the menu bar to run in the background"
+                "When you click the button below, Overview moves to the menu bar and runs in the background."
             )
             .font(.body)
             .foregroundColor(.secondary)
@@ -206,7 +206,7 @@ struct PermissionRow: View {
                     Button("Check Permission") {
                         requestPermission()
                     }
-                    Button("Open Preferences...") {
+                    Button("Open System Settings…") {
                         action()
                     }
                 }

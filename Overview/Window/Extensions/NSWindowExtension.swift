@@ -3,7 +3,7 @@
  Overview
 
  SwiftUI creates the settings window and offers no handle to it, so it has to
- be recognised by its traits.
+ be recognized by its traits.
 */
 
 import AppKit

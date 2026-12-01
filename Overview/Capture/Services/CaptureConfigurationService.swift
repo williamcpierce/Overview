@@ -2,8 +2,8 @@
  Capture/Services/CaptureConfigurationService.swift
  Overview
 
- Handles stream configuration for source window capture, including frame rate
- and filter settings.
+ Builds and updates a stream's configuration: its size, frame rate and the
+ window it captures.
 */
 
 import ScreenCaptureKit

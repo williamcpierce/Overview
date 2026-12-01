@@ -2,7 +2,8 @@
  Permission/PermissionManager.swift
  Overview
 
- Manages screen recording permission state and coordinates setup when needed.
+ Whether Overview may record the screen, and asking for it through the setup
+ flow when it may not.
 */
 
 import CoreGraphics

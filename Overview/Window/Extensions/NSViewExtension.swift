@@ -2,7 +2,7 @@
  Window/Extensions/NSViewExtension.swift
  Overview
 
- Provides type-safe view hierarchy traversal functionality.
+ Finding a view's ancestor of a given type.
 */
 
 import AppKit

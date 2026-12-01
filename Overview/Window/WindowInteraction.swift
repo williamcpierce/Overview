@@ -2,8 +2,8 @@
  Window/WindowInteraction.swift
  Overview
 
- Manages user interaction with preview windows, including context menus
- and edit mode toggling functionality.
+ Clicks on a preview: switching to its source, dragging in edit mode, and the
+ right-click menu.
 */
 
 import SwiftUI
