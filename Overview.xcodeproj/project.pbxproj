@@ -192,6 +192,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Layout.swift,
+				LayoutFollowing.swift,
 				LayoutManager.swift,
 				Settings/LayoutSettingsContent.swift,
 				Settings/LayoutSettingsKeys.swift,

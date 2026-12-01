@@ -67,7 +67,7 @@ OverviewApp (menu bar, settings scene)
 
 ## Sources and focus
 
-`SourceManager` polls the window list once a second and publishes titles and
+`SourceManager` polls the window list ten times a second and publishes titles and
 sizes, only when they change. A poll still running when the next is due is not
 doubled up. Focus changes come from `NSWorkspace`.
 
@@ -92,6 +92,29 @@ at once and stops its capture afterwards, so saving or cycling straight after a
 close leaves it out. Layouts and saved previews are collected from that list.
 
 `WindowInteraction` handles clicks, dragging and the right-click menu in AppKit.
+
+## Layouts that open with their windows
+
+A layout can open each of its previews by itself whenever the preview's window
+appears (`Layout.opensWithWindows`), for clients of a game that come and go.
+`WindowManager` does this; `LayoutFollowing` decides which entries need a preview,
+from lists alone, so it is tested without windows.
+
+- A window is matched to an entry as a saved source is: same application, then
+  title, preferring the same window ID. Windows already shown are left out before
+  matching, so two entries with one title, such as two game clients that have not
+  logged in, each get their own window.
+- An entry is not opened again for the window it last opened for. A preview the user
+  closes therefore stays closed until its window has gone and come back.
+- Closing follows "Close a preview when its capture stops". With it on, the preview
+  closes with its window. With it off, the preview waits on the source list, and is
+  used again when the window comes back, so it is not doubled.
+- A pass runs when the window list changes, a layout changes, a capture stops, and
+  once the saved previews have been opened. It waits while saved previews are still
+  looking for their windows, which could otherwise get a second preview.
+- The previews are ordinary ones: saved on quit, in layouts, and closed by applying
+  one. Where they open is edited like any layout: arrange them and update it, or
+  edit its JSON.
 
 ## Persistence
 

@@ -180,8 +180,8 @@ final class SavedSourceTests: XCTestCase {
     }
 }
 
-/// The window list is checked once a second, and a check can take longer than
-/// that. The next tick is then skipped rather than started alongside.
+/// The window list is checked ten times a second, and a check can take longer
+/// than that. The next tick is then skipped rather than started alongside.
 @MainActor
 final class SourceObserverTests: OverviewTestCase {
     func testASlowCheckIsNotDoubledUp() async throws {
@@ -197,7 +197,7 @@ final class SourceObserverTests: OverviewTestCase {
         defer { observer.removeObserver(id: id) }
 
         try await waitUntil("the first check starts", timeout: 3) { started == 1 }
-        // Ticks come at one and two seconds from now, while the check still runs.
+        // Ticks come every tenth of a second, while the check still runs.
         try await Task.sleep(nanoseconds: 1_800_000_000)
 
         XCTAssertEqual(started, 1)

@@ -3,11 +3,13 @@
  Overview
 
  The open preview windows: creating, closing and duplicating them, applying
- layouts, and restoring them on launch.
+ layouts, opening the previews of layouts that follow their windows, and
+ restoring them on launch.
 */
 
 import Combine
 import Defaults
+import ScreenCaptureKit
 import SwiftUI
 
 @MainActor
@@ -30,6 +32,18 @@ final class WindowManager: ObservableObject {
     /// ones are still the only copy, so quitting must not replace them.
     private var hasHandledLaunch: Bool = false
     private var permissionSubscription: AnyCancellable?
+    private var followSubscriptions = Set<AnyCancellable>()
+    /// A capture that stops may leave a layout's preview waiting for its window.
+    private var captureSubscriptions: [NSWindow: AnyCancellable] = [:]
+    /// The previews opened for layouts that open with their windows.
+    private var followedPreviews: [LayoutFollowing.Entry: NSWindow] = [:]
+    /// The window each of those last opened a preview for.
+    private var followedWindowIDs: [LayoutFollowing.Entry: CGWindowID] = [:]
+    private var isFollowing: Bool = false
+    private var needsFollowing: Bool = false
+    /// Saved previews still looking for their window. Layouts are not followed
+    /// meanwhile, or a window could get a second preview.
+    private var reattachesInProgress: Int = 0
     private let sourceSearchAttempts: Int = 5
     private let sourceSearchInterval: UInt64 = 600_000_000
 
@@ -64,6 +78,7 @@ final class WindowManager: ObservableObject {
             // In the application's order, which is stable, rather than the set's.
             return NSApp.windows.filter { self.activeWindows.contains($0) }
         }
+        setupFollowing()
         logger.debug("Window manager initialized")
     }
 
@@ -159,6 +174,7 @@ final class WindowManager: ObservableObject {
         guard activeWindows.remove(window) != nil else { return }
         window.orderOut(self)
         windowDelegates.removeValue(forKey: window)
+        captureSubscriptions.removeValue(forKey: window)
         let coordinator = windowCoordinators.removeValue(forKey: window)
 
         // Ordering a window out does not make its view disappear, so stop the
@@ -172,6 +188,7 @@ final class WindowManager: ObservableObject {
 
     func handleWindowsOnLaunch() {
         hasHandledLaunch = true
+        defer { followLayouts() }
 
         if let launchLayout = layoutManager.launchLayout {
             applyLayout(launchLayout)
@@ -253,7 +270,12 @@ final class WindowManager: ObservableObject {
     /// Looks for the saved window a few times, since its application may still be
     /// opening. If it does not appear, the preview offers the source list as usual.
     private func reattach(_ source: SavedSource, to window: NSWindow) {
+        reattachesInProgress += 1
         Task {
+            defer {
+                reattachesInProgress -= 1
+                followLayouts()
+            }
             for attempt in 1...sourceSearchAttempts {
                 // Stop if the preview was closed or the user chose something else.
                 guard let coordinator = windowCoordinators[window],
@@ -276,6 +298,94 @@ final class WindowManager: ObservableObject {
             }
             logger.info("Could not find '\(source.title)' again")
         }
+    }
+
+    // MARK: - Following Layouts
+
+    private func setupFollowing() {
+        // Windows appearing, going or being retitled.
+        sourceManager.$sourceTitles
+            .dropFirst()
+            .sink { [weak self] _ in self?.followLayouts() }
+            .store(in: &followSubscriptions)
+
+        layoutManager.$layouts
+            .dropFirst()
+            .sink { [weak self] _ in
+                // Published before the change, so look once it has been made.
+                Task { @MainActor in self?.followLayouts() }
+            }
+            .store(in: &followSubscriptions)
+    }
+
+    /// Opens the previews of layouts that open with their windows, for the windows
+    /// that are open now. One pass at a time; one asked for meanwhile follows it.
+    func followLayouts() {
+        guard !isFollowing else {
+            needsFollowing = true
+            return
+        }
+
+        isFollowing = true
+        Task {
+            repeat {
+                needsFollowing = false
+                await openFollowedPreviews()
+            } while needsFollowing
+            isFollowing = false
+        }
+    }
+
+    private func openFollowedPreviews() async {
+        let layouts = layoutManager.layouts.filter(\.opensWithWindows)
+        guard hasHandledLaunch, reattachesInProgress == 0, !layouts.isEmpty else { return }
+
+        let windows: [SCWindow]
+        do {
+            windows = try await sourceManager.filteredSources()
+        } catch {
+            logger.logError(error, context: "Could not list windows to follow layouts")
+            return
+        }
+
+        // A window that has gone may come back, and then gets its preview again.
+        let listed = Set(windows.map(\.windowID))
+        followedWindowIDs = followedWindowIDs.filter { listed.contains($0.value) }
+        followedPreviews = followedPreviews.filter { activeWindows.contains($0.value) }
+
+        let capturing = windowCoordinators.filter { $0.value.isCapturing }
+        let openings = LayoutFollowing.openings(
+            layouts: layouts, windows: windows,
+            showing: Set(followedPreviews.filter { capturing[$0.value] != nil }.keys),
+            previewed: Set(capturing.values.compactMap { $0.selectedSource?.windowID }),
+            lastOpened: followedWindowIDs)
+
+        for opening in openings {
+            followedWindowIDs[opening.entry] = opening.window.windowID
+            open(opening)
+        }
+    }
+
+    /// Shows the window in the entry's preview. When "Close a preview when its
+    /// capture stops" is off, that preview is still open, waiting, so it is used
+    /// again rather than opening another.
+    private func open(_ opening: LayoutFollowing.Opening<SCWindow>) {
+        let window: NSWindow
+        if let waiting = followedPreviews[opening.entry] {
+            window = waiting
+        } else {
+            do {
+                window = try createWindow(at: opening.saved.frame)
+            } catch {
+                logger.logError(error, context: "Failed to open a preview for a layout")
+                return
+            }
+            followedPreviews[opening.entry] = window
+        }
+
+        guard let coordinator = windowCoordinators[window] else { return }
+        previewManager.startSourcePreview(captureCoordinator: coordinator, source: opening.window)
+        logger.info("Opened a layout's preview for '\(opening.window.title ?? "untitled")'")
     }
 
     private func createDefaultWindow() {
@@ -305,6 +415,14 @@ final class WindowManager: ObservableObject {
             sourceManager: sourceManager
         )
         windowCoordinators[window] = captureCoordinator
+        captureSubscriptions[window] = captureCoordinator.$isCapturing
+            .dropFirst()
+            .removeDuplicates()
+            .filter { !$0 }
+            .sink { [weak self] _ in
+                // Published before the change, so look once it has been made.
+                Task { @MainActor in self?.followLayouts() }
+            }
 
         let contentView = PreviewView(
             previewManager: previewManager,
