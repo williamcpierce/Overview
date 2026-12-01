@@ -5,81 +5,84 @@
 
 extension InfoPopoverContent {
     static let windowAppearance = InfoPopoverContent(
-        title: "Window Appearance",
+        title: "Appearance",
         sections: [
             Section(
                 title: "Opacity",
-                text: "Controls preview window transparency"
-            ),
-            Section(
-                title: "Default Dimensions",
-                text:
-                    "Sets initial dimensions for new preview windows. Windows can be resized while in Edit Mode."
+                text: "How solid previews are, from mostly see-through to fully opaque."
             ),
             Section(
                 title: "Shadows",
-                text: "Adds shadows to preview windows"
+                text: "Draws a shadow around each preview, to set it apart from what is behind it."
+            ),
+        ]
+    )
+
+    static let windowSize = InfoPopoverContent(
+        title: "Size",
+        sections: [
+            Section(
+                title: "New Preview Size",
+                text:
+                    "The width and height of a new preview, in points. To resize a preview, drag its edges in edit mode."
             ),
             Section(
-                title: "Synchronize Aspect Ratio",
+                title: "Keep the Source's Shape",
                 text:
-                    "Synchronize the preview window aspect ratio to the source window aspect ratio. Note that this does not apply retroactively to currently active previews. "
+                    "Keeps each preview the same shape as its source window, so the picture is never stretched. The preview's height changes to suit its width. Applies to open previews straight away."
             ),
-        ],
-        isWarning: false
+            Section(
+                title: "Adjust Width Instead",
+                text:
+                    "Keeps the preview's height and changes its width instead. Used only while the source's shape is kept."
+            ),
+        ]
     )
 
     static let windowVisibility = InfoPopoverContent(
-        title: "Window Visibility",
+        title: "Placement",
         sections: [
             Section(
-                title: "Show Windows in Mission Control",
-                text: "Show preview windows in Mission Control"
+                title: "Keep Previews on Top",
+                text:
+                    "Keeps previews above other windows, including full screen applications and the menu bar. When off, previews are ordinary windows that others can cover."
             ),
             Section(
-                title: "Show Windows on All Desktops",
-                text: "Show preview windows on all desktops, including over fullscreen windows"
+                title: "Show on All Desktops",
+                text:
+                    "Shows previews on every desktop, including those of full screen applications. When off, each preview stays on the desktop where it was opened."
             ),
             Section(
-                title: "Keep Previews Above Other Windows",
-                text: "When off, previews are ordinary windows that others can cover"
+                title: "Show in Mission Control",
+                text:
+                    "Includes previews among the windows Mission Control spreads out. When off, previews are hidden while Mission Control is open."
             ),
-        ],
-        isWarning: false
+        ]
     )
 
-    static let windowManagement = InfoPopoverContent(
-        title: "Window Management",
+    static let launchAndQuit = InfoPopoverContent(
+        title: "Launch and Quit",
         sections: [
             Section(
-                title: "Launch Overview at Login",
-                text: "Starts Overview when you log in. macOS manages this under Login Items."
-            ),
-            Section(
-                title: "Always Create Window on Launch",
+                title: "Launch at Login",
                 text:
-                    "Creates a preview window on launch if none were restored from a previous session"
+                    "Starts Overview when you log in. macOS lists it in System Settings > General > Login Items, and may ask you to allow it there."
             ),
             Section(
-                title: "Close Window with Preview Source",
-                text: "Closes preview window when source window closes"
-            ),
-            Section(
-                title: "Remember Each Preview's Window",
+                title: "Save and Restore Previews",
                 text:
-                    "Layouts and restored windows reopen the window each preview showed, if it can be found. Window titles are saved on this Mac for this."
+                    "Remembers where each preview is, and how big, when Overview quits, and reopens them when it starts. A layout set to apply on launch, in Settings > Layouts, is used instead."
             ),
             Section(
-                title: "Save Window Positions on Quit",
+                title: "Reopen Each Preview's Window",
                 text:
-                    "Saves the position and size of each preview window when Overview is quit"
+                    "Restored previews and layouts also show the window each preview showed before, if it can be found: in the same application, with the same title. Window titles are saved on this Mac for this."
             ),
             Section(
-                title: "Restore Window Positions on Launch",
+                title: "Open a Preview if None Are Restored",
                 text:
-                    "Restores the last saved preview window positions and sizes when Overview is launched"
+                    "Opens one new preview at launch when there were none to restore, so there is somewhere to choose a source."
             ),
-        ],
-        isWarning: false
+        ]
     )
 }

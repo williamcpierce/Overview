@@ -91,7 +91,7 @@
 			membershipExceptions = (
 				Settings/UpdateSettingsContent.swift,
 				Settings/UpdateSettingsKeys.swift,
-				Settings/UpdateSettingsTab.swift,
+				Settings/UpdateSettingsSection.swift,
 				UpdateChannels.swift,
 				UpdateManager.swift,
 			);
@@ -108,6 +108,7 @@
 				Components/OpacitySlider.swift,
 				Components/ResetSettingsButton.swift,
 				Components/WiggleModifier.swift,
+				GeneralSettingsTab.swift,
 				Preferences.swift,
 				Services/DiagnosticService.swift,
 				SettingsManager.swift,
@@ -153,6 +154,7 @@
 				Services/WindowPositionService.swift,
 				Services/WindowStorageService.swift,
 				Settings/LaunchAtLoginToggle.swift,
+				Settings/LaunchSettingsSection.swift,
 				Settings/WindowSettingsContent.swift,
 				Settings/WindowSettingsKeys.swift,
 				Settings/WindowSettingsTab.swift,

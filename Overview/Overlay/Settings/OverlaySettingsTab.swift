@@ -7,10 +7,6 @@ import Defaults
 import SwiftUI
 
 struct OverlaySettingsTab: View {
-    // Private State
-    @State private var showingWindowFocusInfo: Bool = false
-    @State private var showingSourceTitleInfo: Bool = false
-
     // Focus Border Settings
     @Default(.focusBorderEnabled) private var focusBorderEnabled
     @Default(.focusBorderWidth) private var focusBorderWidth
@@ -24,115 +20,81 @@ struct OverlaySettingsTab: View {
     @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
 
+    // Application Icon Settings
+    @Default(.sourceIconEnabled) private var sourceIconEnabled
+
     var body: some View {
         Form {
-
-            // MARK: - Focus Border Section
-
             Section {
-                HStack {
-                    Text("Source Focus")
-                        .font(.headline)
-                    InfoPopover(
-                        content: .windowFocus,
-                        isPresented: $showingWindowFocusInfo
-                    )
-                    Spacer()
-                    Toggle("", isOn: $focusBorderEnabled)
-                }
-                .padding(.bottom, 4)
+                SettingsSectionHeader(
+                    title: "Focus Border", info: .windowFocus, isOn: $focusBorderEnabled)
 
                 if focusBorderEnabled {
+                    numberField("Width", value: $focusBorderWidth, minimum: 1)
                     HStack {
-                        Text("Border width")
+                        Text("Color")
                         Spacer()
-                        TextField(
-                            "", value: $focusBorderWidth, formatter: NumberFormatter()
-                        )
-                        .frame(width: 60)
-                        .textFieldStyle(.roundedBorder)
-                        Text("px")
-                            .foregroundColor(.secondary)
-                    }
-
-                    HStack {
-                        Text("Border color")
-                        Spacer()
-                        ColorPicker("", selection: $focusBorderColor)
+                        ColorPicker("Color", selection: $focusBorderColor)
+                            .labelsHidden()
                     }
                 }
             }
 
-            // MARK: - Source Title Section
-
             Section {
-                HStack {
-                    Text("Source Title")
-                        .font(.headline)
-                    InfoPopover(
-                        content: .sourceTitle,
-                        isPresented: $showingSourceTitleInfo
-                    )
-                    Spacer()
-                    Toggle("", isOn: $sourceTitleEnabled)
-                }
-                .padding(.bottom, 4)
+                SettingsSectionHeader(title: "Title", info: .sourceTitle, isOn: $sourceTitleEnabled)
 
                 if sourceTitleEnabled {
-                    HStack {
-                        Text("Font size")
-                        Spacer()
-                        TextField(
-                            "", value: $sourceTitleFontSize,
-                            formatter: NumberFormatter()
-                        )
-                        .frame(width: 60)
-                        .textFieldStyle(.roundedBorder)
-                        Text("pt")
-                            .foregroundColor(.secondary)
+                    Picker("Show", selection: $sourceTitleType) {
+                        Text("Window Title").tag(TitleType.windowTitle)
+                        Text("Application Name").tag(TitleType.appName)
+                        Text("Both").tag(TitleType.fullTitle)
                     }
+                    .pickerStyle(.menu)
+
+                    Picker("Position", selection: $sourceTitleAtTop) {
+                        Text("Top").tag(true)
+                        Text("Bottom").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Picker("Alignment", selection: $sourceTitleAlignment) {
+                        Text("Left").tag(TitleAlignment.left)
+                        Text("Center").tag(TitleAlignment.center)
+                        Text("Right").tag(TitleAlignment.right)
+                    }
+                    .pickerStyle(.segmented)
+
+                    numberField("Font size", value: $sourceTitleFontSize, minimum: 6)
 
                     HStack {
-                        Text("Opacity")
+                        Text("Background")
                         OpacitySlider(value: $sourceTitleBackgroundOpacity)
                         Text("\(Int(sourceTitleBackgroundOpacity * 100))%")
                             .foregroundColor(.secondary)
                             .frame(width: 40)
                     }
-
-                    HStack {
-                        Picker("Location", selection: $sourceTitleAtTop) {
-                            Text("Upper").tag(true)
-                            Text("Lower").tag(false)
-                        }
-                        .pickerStyle(.segmented)
-                    }
-
-                    HStack {
-                        Picker("Alignment", selection: $sourceTitleAlignment) {
-                            Text("Left").tag(TitleAlignment.left)
-                            Text("Center").tag(TitleAlignment.center)
-                            Text("Right").tag(TitleAlignment.right)
-                        }
-                        .pickerStyle(.segmented)
-                    }
-
-                    HStack {
-                        Picker("Type", selection: $sourceTitleType) {
-                            Text("Window Title").tag(TitleType.windowTitle)
-                            Text("Application Name").tag(TitleType.appName)
-                            Text("Both").tag(TitleType.fullTitle)
-                        }
-                        .pickerStyle(.menu)
-                    }
                 }
             }
-            // MARK: - Application Icon Section
 
             Section {
-                Defaults.Toggle("Show application icon", key: .sourceIconEnabled)
+                SettingsSectionHeader(
+                    title: "Application Icon", info: .sourceIcon, isOn: $sourceIconEnabled)
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func numberField(_ label: String, value: Binding<Double>, minimum: Double)
+        -> some View
+    {
+        HStack {
+            Text(label)
+            Spacer()
+            NumberField(value: value, minimum: minimum)
+                .frame(width: 60)
+                .textFieldStyle(.roundedBorder)
+            Text("pt")
+                .foregroundColor(.secondary)
+        }
     }
 }

@@ -161,10 +161,114 @@ final class SettingsTests: OverviewTestCase {
         XCTAssertFalse(setup.isSettingsWindow)
     }
 
+    /// The tab bar keeps its own background instead of showing the content's.
+    func testTheSettingsTabBarIsOpaque() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
+            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.titlebarAppearsTransparent = true
+
+        SettingsView.configure(window)
+
+        XCTAssertFalse(window.titlebarAppearsTransparent)
+    }
+
+    /// The content is set apart from the tab bar: a light gray in light mode, as
+    /// macOS 26 and later make the bar white, and dark in dark mode.
+    func testThePaneColorSuitsEachAppearance() throws {
+        func brightness(in name: NSAppearance.Name) throws -> CGFloat {
+            var color = NSColor.clear
+            try XCTUnwrap(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
+                color = SettingsView.paneColor.usingColorSpace(.sRGB) ?? .clear
+            }
+            return color.brightnessComponent
+        }
+
+        XCTAssertEqual(try brightness(in: .aqua), 0.925, accuracy: 0.01)
+        XCTAssertLessThan(try brightness(in: .darkAqua), 0.3)
+    }
+
+    /// The height a scrolling tab's content needs, at the settings window's width.
+    private func contentHeight(_ view: some View) throws -> CGFloat {
+        let size = NSSize(width: 432, height: 1200)
+        let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFrontRegardless()
+        defer { window.close() }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        host.layoutSubtreeIfNeeded()
+
+        func scrollViews(in view: NSView) -> [NSScrollView] {
+            ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollViews)
+        }
+        let scrollView = try XCTUnwrap(scrollViews(in: host).first)
+        return try XCTUnwrap(scrollView.documentView).frame.height
+    }
+
+    /// Tabs with lists open tall enough for what they show with nothing added, and
+    /// no taller.
+    func testListTabsFitTheirEmptyContent() throws {
+        let tabs: [(String, CGFloat, any View)] = [
+            (
+                "Layouts", SettingsView.layoutsHeight,
+                LayoutSettingsTab(windowManager: windows, layoutManager: layouts)
+            ),
+            (
+                "Shortcuts", SettingsView.shortcutsHeight,
+                ShortcutSettingsTab(shortcutManager: shortcuts, sourceManager: sources)
+            ),
+            ("Sources", SettingsView.sourcesHeight, SourceSettingsTab()),
+        ]
+        for (name, height, tab) in tabs {
+            let needed = try contentHeight(AnyView(tab))
+            XCTAssertGreaterThanOrEqual(height, needed, "\(name) is cut off")
+            XCTAssertLessThan(height - needed, 8, "\(name) has room to spare")
+        }
+    }
+
     func testSourceAndUpdateTabsRender() throws {
         let size = NSSize(width: 560, height: 800)
         try renderView(
             SourceSettingsTab(), named: "sources", size: size)
-        try renderView(UpdateSettingsTab(updateManager: updates), named: "updates", size: size)
+        try renderView(GeneralSettingsTab(updateManager: updates), named: "general", size: size)
+    }
+}
+
+/// Every settings section has an info button; each must explain something.
+final class SettingsHelpTests: XCTestCase {
+    private let everyPopover: [InfoPopoverContent] = [
+        .capture, .previewHiding, .windowAppearance, .windowSize, .windowVisibility,
+        .launchAndQuit, .windowFocus, .sourceTitle, .sourceIcon, .windowLayouts,
+        .layoutOptions, .previewShortcuts, .shortcutActivation, .shortcutWindowTitles,
+        .sourceFilter, .sourceApplications, .sourceTitles, .sourceList, .updates,
+    ]
+
+    func testEveryPopoverHasContent() {
+        for popover in everyPopover {
+            XCTAssertFalse(popover.sections.isEmpty, popover.title)
+            for section in popover.sections {
+                XCTAssertFalse(section.title.isEmpty, popover.title)
+                XCTAssertGreaterThan(section.text.count, 20, "\(popover.title): \(section.title)")
+            }
+        }
+    }
+
+    /// Sections are identified by title, so a repeated one would not be shown.
+    func testSectionTitlesAreUniqueWithinAPopover() {
+        for popover in everyPopover {
+            let titles = popover.sections.map(\.title)
+            XCTAssertEqual(Set(titles).count, titles.count, popover.title)
+        }
+    }
+
+    func testTheFilterModeIsExplained() {
+        XCTAssertTrue(
+            SourceSettingsTab.filterModeSummary(isBlocklist: true).contains("not offered"))
+        XCTAssertTrue(SourceSettingsTab.filterModeSummary(isBlocklist: false).hasPrefix("Only"))
     }
 }

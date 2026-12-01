@@ -16,8 +16,6 @@ struct ShortcutSettingsTab: View {
     private let logger = AppLogger.settings
 
     // Private State
-    @State private var showingShortcutInfo: Bool = false
-    @State private var showingWindowTitlesInfo: Bool = false
     @State private var showingDeleteAlert: Bool = false
     @State private var newWindowTitles: String = ""
     @State private var shortcutToDelete: Shortcut?
@@ -41,45 +39,21 @@ struct ShortcutSettingsTab: View {
     var body: some View {
         Form {
             Section {
-                Text("Preview Shortcuts")
-                    .font(.headline)
-                    .padding(.bottom, 4)
+                SettingsSectionHeader(title: "Preview Shortcuts", info: .previewShortcuts)
 
-                HStack {
-                    Text("Next previewed application")
-                    Spacer()
-                    KeyboardShortcuts.Recorder("", name: .cyclePreviewsForward)
-                }
-
-                HStack {
-                    Text("Previous previewed application")
-                    Spacer()
-                    KeyboardShortcuts.Recorder("", name: .cyclePreviewsBackward)
-                }
-
-                HStack {
-                    Text("Hold to edit previews")
-                    Spacer()
-                    KeyboardShortcuts.Recorder("", name: .holdToEditPreviews)
-                }
+                recorder("Hide all previews", name: .toggleHideAllPreviews)
+                recorder("Next previewed application", name: .cyclePreviewsForward)
+                recorder("Previous previewed application", name: .cyclePreviewsBackward)
+                recorder("Hold to edit previews", name: .holdToEditPreviews)
             }
 
             Section {
-                HStack {
-                    Text("Window Activation")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .shortcutActivation,
-                        isPresented: $showingShortcutInfo
-                    )
-                }
-                .padding(.bottom, 4)
+                SettingsSectionHeader(title: "Window Shortcuts", info: .shortcutActivation)
 
                 VStack {
                     if storage.shortcuts.isEmpty {
                         List {
-                            Text("No shortcuts configured")
+                            Text("No window shortcuts")
                                 .foregroundColor(.secondary)
                         }
                     } else {
@@ -160,9 +134,13 @@ struct ShortcutSettingsTab: View {
                     }
                 }
 
+            }
+
+            Section {
+                SettingsSectionHeader(title: "New Window Shortcut", info: .shortcutWindowTitles)
+
                 VStack {
                     HStack {
-                        Text("Window Title(s)")
                         Spacer()
                         SourceListView(
                             selectedSource: $selectedQuickAddSource,
@@ -174,10 +152,6 @@ struct ShortcutSettingsTab: View {
                                 }
                             },
                             previewText: "Add open window"
-                        )
-                        InfoPopover(
-                            content: .shortcutWindowTitles,
-                            isPresented: $showingWindowTitlesInfo
                         )
                         Button("Add") {
                             addShortcut()
@@ -194,6 +168,11 @@ struct ShortcutSettingsTab: View {
                             RoundedRectangle(cornerRadius: 6)
                                 .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
                         )
+
+                    Text("Separate several titles with commas.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -223,6 +202,14 @@ struct ShortcutSettingsTab: View {
                     jsonError = nil
                 },
                 onSave: { applyTitlesJSON(titlesJSON) })
+        }
+    }
+
+    private func recorder(_ label: String, name: KeyboardShortcuts.Name) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            KeyboardShortcuts.Recorder("", name: name)
         }
     }
 

@@ -5,33 +5,48 @@
 
 extension InfoPopoverContent {
     static let windowLayouts = InfoPopoverContent(
-        title: "Window Layouts",
+        title: "Layouts",
         sections: [
             Section(
                 title: "Summary",
-                text: "Layouts allow you to save and restore different window arrangements"
+                text:
+                    "A layout is a saved arrangement of previews: where each one is and how big. With Settings > General > Reopen each preview's window on, it also remembers which window each preview showed."
             ),
             Section(
-                title: "Create Layout",
-                text: "Save your current window layout as a named layout"
+                title: "Create",
+                text: "Type a name and click Create to save the previews that are open now."
             ),
             Section(
-                title: "Apply Layout",
-                text: "Load a saved layout, replacing the current window arrangement"
+                title: "Apply",
+                text:
+                    "The checkmark opens the layout's previews. Layouts can also be applied from the menu bar, under Apply Layout."
             ),
             Section(
-                title: "Update Layout",
-                text: "Update a layout with your current window layout"
+                title: "Update and Delete",
+                text:
+                    "The arrows replace a layout with the previews that are open now. The cross deletes it."
             ),
             Section(
-                title: "Auto-apply on Launch",
-                text: "Automatically apply the selected layout when Overview starts"
+                title: "Edit as JSON",
+                text:
+                    "The braces show every layout as text, to copy, back up or change by hand. Saving replaces all layouts with what is in the text."
+            ),
+        ]
+    )
+
+    static let layoutOptions = InfoPopoverContent(
+        title: "Applying Layouts",
+        sections: [
+            Section(
+                title: "Apply on Launch",
+                text:
+                    "Applies the chosen layout every time Overview starts, instead of restoring the previews from when it last quit."
             ),
             Section(
-                title: "Close All Windows When Applying Layouts",
-                text: "Close all open preview windows when applying a layout"
+                title: "Close Open Previews First",
+                text:
+                    "Closes the previews that are open before applying a layout. When off, the layout's previews are added to them."
             ),
-        ],
-        isWarning: false
+        ]
     )
 }

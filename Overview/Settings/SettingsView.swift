@@ -2,9 +2,8 @@
  Settings/SettingsView.swift
  Overview
 
- Provides the main settings interface for the application, organizing configuration
- options into logical tab groups for general settings, window behavior, performance,
- shortcut, and filtering options.
+ The settings window: its tabs, the Reset All Settings button, and the window's
+ level, desktop behavior and colors.
 */
 
 import Sparkle
@@ -37,65 +36,112 @@ struct SettingsView: View {
         self.shortcutManager = shortcutManager
     }
 
+    // Private State
+    @State private var selectedTab: Int = 0
+
     var body: some View {
-        TabView {
-            PreviewSettingsTab()
-                .tabItem { Label("Previews", systemImage: "record.circle") }
+        TabView(selection: $selectedTab) {
+            GeneralSettingsTab(updateManager: updateManager)
                 .scrollDisabled(true)
+                .settingsPane()
+                .tabItem { Label("General", systemImage: "gearshape") }
+                .tag(0)
+
+            PreviewSettingsTab()
+                .scrollDisabled(true)
+                .settingsPane()
+                .tabItem { Label("Captures", systemImage: "record.circle") }
+                .tag(1)
 
             WindowSettingsTab()
-                .tabItem { Label("Windows", systemImage: "macwindow") }
                 .scrollDisabled(true)
+                .settingsPane()
+                .tabItem { Label("Windows", systemImage: "macwindow") }
+                .tag(2)
 
             OverlaySettingsTab()
-                .tabItem { Label("Overlays", systemImage: "square.2.layers.3d.bottom.filled") }
                 .scrollDisabled(true)
+                .settingsPane()
+                .tabItem { Label("Overlays", systemImage: "square.2.layers.3d.bottom.filled") }
+                .tag(3)
 
             LayoutSettingsTab(windowManager: windowManager, layoutManager: layoutManager)
+                .frame(minHeight: Self.layoutsHeight, maxHeight: Self.maximumListHeight)
+                .settingsPane()
                 .tabItem { Label("Layouts", systemImage: "rectangle.3.offgrid.fill") }
-                .frame(minHeight: 288, maxHeight: 504)
+                .tag(4)
 
             ShortcutSettingsTab(shortcutManager: shortcutManager, sourceManager: sourceManager)
+                .frame(minHeight: Self.shortcutsHeight, maxHeight: Self.maximumListHeight)
+                .settingsPane()
                 .tabItem { Label("Shortcuts", systemImage: "command.square.fill") }
-                .frame(minHeight: 288, maxHeight: 504)
+                .tag(5)
 
             SourceSettingsTab()
+                .frame(minHeight: Self.sourcesHeight, maxHeight: Self.maximumListHeight)
+                .settingsPane()
                 .tabItem { Label("Sources", systemImage: CompatibleSymbol.sources.name) }
-                .frame(minHeight: 288, maxHeight: 504)
-
-            UpdateSettingsTab(updateManager: updateManager)
-                .tabItem { Label("Updates", systemImage: "arrow.clockwise.circle.fill") }
-                .scrollDisabled(true)
+                .tag(6)
         }
-        .background(.ultraThickMaterial)
         .safeAreaInset(edge: .bottom) {
             VStack {
                 Divider()
                 ResetSettingsButton(settingsManager: settingsManager)
             }
             .padding(.bottom, 8)
-            .background(.regularMaterial)
+            .background(Color(nsColor: Self.paneColor), ignoresSafeAreaEdges: [])
         }
         .frame(width: 432)
         .fixedSize()
+        .onAppear { configureSettingsWindow(placingColorPanel: true) }
+        // SwiftUI may set the window up again when it changes tab.
+        .onChange(of: selectedTab) { _ in configureSettingsWindow(placingColorPanel: false) }
+    }
 
-        // MARK: - Settings Window Level
-
-        .onAppear {
-            if let settingsWindow = NSApp.windows.first(where: \.isSettingsWindow) {
-                Self.configure(settingsWindow)
-                ColorPanelPlacement.place(NSColorPanel.shared, beside: settingsWindow)
-            }
+    private func configureSettingsWindow(placingColorPanel: Bool) {
+        guard let settingsWindow = NSApp.windows.first(where: \.isSettingsWindow) else { return }
+        Self.configure(settingsWindow)
+        if placingColorPanel {
+            ColorPanelPlacement.place(NSColorPanel.shared, beside: settingsWindow)
         }
     }
+
+    /// The background behind the sections, different from the tab bar's. In light
+    /// mode a light gray, as settings windows were before macOS 26 made them white
+    /// like the bar; in dark mode the window color, darker than the bar.
+    static let paneColor = NSColor(name: "SettingsPane") { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? .windowBackgroundColor : NSColor(white: 0.925, alpha: 1)
+    }
+
+    // Tabs with lists scroll, so they have no height of their own. Each opens tall
+    // enough for its content with nothing added; a test checks these.
+    static let layoutsHeight: CGFloat = 296
+    static let shortcutsHeight: CGFloat = 544
+    static let sourcesHeight: CGFloat = 510
+    static let maximumListHeight: CGFloat = 640
 
     /// Above the previews, which would otherwise cover it.
     ///
     /// Settings moves to the desktop in use when Overview becomes active, rather than
     /// macOS switching to the desktop where it opened: leaving Mission Control over
     /// a full screen application did that while Settings was open (issue #238).
+    ///
+    /// The tab bar draws its own background. SwiftUI leaves it see-through, so it
+    /// showed whatever was behind it and looked the same as the content.
     static func configure(_ window: NSWindow) {
         window.level = .statusBar + 2
+        window.titlebarAppearsTransparent = false
+        window.titlebarSeparatorStyle = .line
         window.collectionBehavior = [.managed, .moveToActiveSpace]
+    }
+}
+
+extension View {
+    /// The content of a settings tab, on the pane background. The background stops
+    /// at the tab bar, so that the bar keeps its own.
+    func settingsPane() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Color(nsColor: SettingsView.paneColor), ignoresSafeAreaEdges: [])
     }
 }
