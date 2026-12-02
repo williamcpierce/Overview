@@ -146,14 +146,12 @@ final class AudioMeterView: NSView {
         wantsLayer = true
 
         updatePlateColor()
-        plate.cornerRadius = 4
         plate.opacity = 0
         layer?.addSublayer(plate)
 
         // Peaks first, so the live bars are drawn over them.
         for bar in peakBars + bars {
             bar.anchorPoint = .zero
-            bar.cornerRadius = 1
             bar.backgroundColor = color.cgColor
             // At rest a bar has no height.
             bar.transform = CATransform3DMakeScale(1, 0, 1)
@@ -172,12 +170,10 @@ final class AudioMeterView: NSView {
         super.layout()
         withoutAnimation {
             plate.frame = bounds
-            plate.cornerRadius = 4 * scale
             for (index, pair) in zip(bars, peakBars).enumerated() {
                 for bar in [pair.0, pair.1] {
                     bar.bounds = CGRect(
                         x: 0, y: 0, width: Self.barWidth * scale, height: Self.barHeight * scale)
-                    bar.cornerRadius = scale
                     bar.position = CGPoint(
                         x: (Self.inset + 1 + CGFloat(index) * (Self.barWidth + Self.barSpacing))
                             * scale,

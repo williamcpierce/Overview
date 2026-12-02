@@ -312,6 +312,21 @@ final class AudioMeterPeaksTests: OverviewTestCase {
         XCTAssertEqual(meter.plateColor?.alpha ?? 1, 0, accuracy: 0.001, "only the bars")
     }
 
+    @MainActor
+    func testTheMeterHasSquareCorners() throws {
+        let meter = AudioMeterView(
+            frame: CGRect(origin: .zero, size: AudioMeterView.size(scale: 2)))
+        meter.scale = 2
+        meter.layout()
+
+        func layers(in layer: CALayer) -> [CALayer] {
+            [layer] + (layer.sublayers ?? []).flatMap(layers)
+        }
+        let all = layers(in: try XCTUnwrap(meter.layer))
+        XCTAssertGreaterThan(all.count, 8, "the plate and every bar")
+        XCTAssertEqual(all.map(\.cornerRadius).max(), 0)
+    }
+
     func testSizesScaleTheWholeMeter() {
         let small = AudioMeterView.size(scale: AudioMeterSize.small.scale)
         let large = AudioMeterView.size(scale: AudioMeterSize.large.scale)
