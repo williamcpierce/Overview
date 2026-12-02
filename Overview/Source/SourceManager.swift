@@ -223,7 +223,7 @@ final class SourceManager: ObservableObject {
         let titles = census.titles
         let sizes = census.sizes
 
-        // Publishing unchanged values would redraw every preview ten times a second.
+        // Publishing unchanged values would redraw every preview on every check.
         if titles != sourceTitles {
             sourceTitles = titles
         }

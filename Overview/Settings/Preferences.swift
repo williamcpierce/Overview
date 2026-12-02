@@ -27,7 +27,7 @@ extension Defaults.Keys {
         // Capture
         captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
         groupSourcesByApplication.name, filterMode.name, appFilterNames.name,
-        titleFilterTerms.name,
+        titleFilterTerms.name, titlePollingRate.name,
         // Layouts
         launchLayoutUUID.name, closeWindowsOnApply.name,
     ]

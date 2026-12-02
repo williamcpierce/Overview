@@ -3,7 +3,7 @@
  Overview
 
  What the window server says about every window: its title and its frame. Cheap
- enough to read ten times a second, unlike ScreenCaptureKit's list of windows.
+ enough to read several times a second, unlike ScreenCaptureKit's list of windows.
 */
 
 import CoreGraphics

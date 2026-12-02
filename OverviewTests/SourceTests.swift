@@ -1,3 +1,4 @@
+import Defaults
 import SwiftUI
 import XCTest
 
@@ -188,7 +189,7 @@ final class SavedSourceTests: XCTestCase {
     }
 }
 
-/// The window list is checked five times a second, and a check can take longer
+/// The window list is checked at the title polling rate, and a check can take longer
 /// than that. The next tick is then skipped rather than started alongside.
 @MainActor
 final class SourceObserverTests: OverviewTestCase {
@@ -206,7 +207,7 @@ final class SourceObserverTests: OverviewTestCase {
         defer { observer.removeObserver(id: id) }
 
         try await waitUntil("the first check starts", timeout: 3) { started == 1 }
-        // Ticks come every fifth of a second, while the check still runs.
+        // Ticks come every half second, while the check still runs.
         try await Task.sleep(nanoseconds: 1_600_000_000)
 
         XCTAssertEqual(started, 1)
@@ -227,6 +228,25 @@ final class SourceObserverTests: OverviewTestCase {
         XCTAssertEqual(checks, after, "a removed observer is not called again")
     }
 
+    /// A new rate applies at once: at 1 Hz, five more checks in a second and a half
+    /// could not happen.
+    func testChangingTheRateChangesHowOftenTitlesAreChecked() async throws {
+        Defaults[.titlePollingRate] = 1
+        defer { Defaults[.titlePollingRate] = TitlePolling.defaultRate }
+        let observer = SourceObserverService()
+        let id = UUID()
+        var checks = 0
+        observer.addObserver(id: id, onFocusChanged: {}, onTitleChanged: { checks += 1 })
+        defer { observer.removeObserver(id: id) }
+
+        try await waitUntil("the first check", timeout: 3) { checks >= 1 }
+        let before = checks
+        Defaults[.titlePollingRate] = 10
+        try await waitUntil("five more checks, sooner than at 1 Hz", timeout: 1.5) {
+            checks >= before + 5
+        }
+    }
+
     /// Issue #306: any application becoming active, including another window of the
     /// application already in front, tells observers that focus may have changed.
     func testFocusObserversAreToldWhenAnApplicationBecomesActive() async throws {
@@ -244,6 +264,26 @@ final class SourceObserverTests: OverviewTestCase {
 
         NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: nil)
         try await waitUntil("a window becoming key", timeout: 3) { told >= 3 }
+    }
+}
+
+final class TitlePollingTests: XCTestCase {
+    func testTheIntervalFollowsTheRate() {
+        XCTAssertEqual(TitlePolling.interval(forRate: 2), 0.5)
+        XCTAssertEqual(TitlePolling.interval(forRate: 1), 1)
+        XCTAssertEqual(TitlePolling.interval(forRate: 10), 0.1)
+    }
+
+    /// A stored value outside the slider, from an edited file, is kept in range.
+    func testARateOutsideTheRangeIsKeptInIt() {
+        XCTAssertEqual(TitlePolling.interval(forRate: 0), 1)
+        XCTAssertEqual(TitlePolling.interval(forRate: -3), 1)
+        XCTAssertEqual(TitlePolling.interval(forRate: 500), 0.1)
+    }
+
+    func testTheRateIsShownInHertz() {
+        XCTAssertEqual(CaptureSettingsSection.rateText(2), "2 Hz")
+        XCTAssertEqual(CaptureSettingsSection.rateText(10), "10 Hz")
     }
 }
 
