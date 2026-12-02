@@ -24,25 +24,18 @@ struct PointsField: View {
 
 /// A labeled size in points. A plain row rather than `LabeledContent`, which in
 /// a grouped form sets a text field lower than its label.
-struct PointsRow<Fields: View>: View {
+struct PointsRow: View {
     let label: String
-    @ViewBuilder let fields: Fields
+    @Binding var value: Double
+    let minimum: Double
 
     var body: some View {
         HStack(spacing: 4) {
             Text(label)
             Spacer()
-            fields
+            PointsField(name: label, value: $value, minimum: minimum)
             Text("pt")
                 .foregroundColor(.secondary)
-        }
-    }
-}
-
-extension PointsRow where Fields == PointsField {
-    init(label: String, value: Binding<Double>, minimum: Double) {
-        self.init(label: label) {
-            PointsField(name: label, value: value, minimum: minimum)
         }
     }
 }

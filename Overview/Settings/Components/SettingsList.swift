@@ -21,18 +21,36 @@ enum SettingsList {
         }
     }
 
+    /// A small icon that acts on its row. It responds across a square the
+    /// size of a control, not only on the icon's own pixels.
+    struct IconButton: View {
+        let systemName: String
+        let help: String
+        let action: () -> Void
+
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            Button(action: action) {
+                Image(systemName: systemName)
+                    .foregroundColor(.secondary)
+                    .opacity(isEnabled ? 1 : 0.4)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(help)
+            .accessibilityLabel(help)
+        }
+    }
+
     /// Removes an entry straight away, for lists of plain text that are quick
     /// to add again.
     struct RemoveButton: View {
         let action: () -> Void
 
         var body: some View {
-            Button(action: action) {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(.secondary)
-            }
-            .buttonStyle(.plain)
-            .help("Remove")
+            IconButton(systemName: "xmark.circle.fill", help: "Remove", action: action)
         }
     }
 

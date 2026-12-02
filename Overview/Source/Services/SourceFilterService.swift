@@ -3,7 +3,7 @@
  Overview
 
  Decides which windows may be offered as sources: not Overview's own, small or
- system windows, and those the filter in Settings > Sources allows.
+ system windows, and those the filter in Settings > Capture allows.
 */
 
 import ScreenCaptureKit

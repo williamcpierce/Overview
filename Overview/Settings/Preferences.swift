@@ -13,9 +13,7 @@ extension Defaults.Keys {
         // General
         showInDock.name, saveWindowsOnQuit.name, restoreWindowsOnLaunch.name,
         rememberPreviewSources.name, createOnLaunch.name, enableBetaUpdates.name,
-        // Captures
-        captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
-        // Windows
+        // Previews
         windowOpacity.name, windowShadowEnabled.name, defaultWindowWidth.name,
         defaultWindowHeight.name, syncAspectRatio.name, aspectAdjustsWidth.name,
         keepPreviewsOnTop.name, assignPreviewsToAllDesktops.name, managedByMissionControl.name,
@@ -25,10 +23,11 @@ extension Defaults.Keys {
         sourceIconEnabled.name, sourceTitleEnabled.name, sourceTitleFontSize.name,
         sourceTitleBackgroundOpacity.name, sourceTitleAtTop.name, sourceTitleAlignment.name,
         sourceTitleType.name,
+        // Capture
+        captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
+        groupSourcesByApplication.name, filterMode.name, appFilterNames.name,
+        titleFilterTerms.name,
         // Layouts
         launchLayoutUUID.name, closeWindowsOnApply.name,
-        // Sources
-        filterMode.name, appFilterNames.name, titleFilterTerms.name,
-        groupSourcesByApplication.name,
     ]
 }

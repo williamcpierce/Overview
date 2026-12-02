@@ -15,26 +15,15 @@ extension InfoPopoverContent {
                 title: "Shadows",
                 text: "Draws a shadow around each preview, to set it apart from what is behind it."
             ),
-        ]
-    )
-
-    static let windowSize = InfoPopoverContent(
-        title: "Size",
-        sections: [
             Section(
-                title: "New Preview Size",
+                title: "Size",
                 text:
                     "The width and height of a new preview, in points. To resize a preview, drag its edges in edit mode."
             ),
             Section(
-                title: "Synchronize Aspect Ratio",
+                title: "Aspect Ratio",
                 text:
-                    "Keeps each preview at the same aspect ratio as its source window, so the picture is never stretched. The preview's height changes to suit its width. Applies to open previews straight away."
-            ),
-            Section(
-                title: "Adjust Width Instead of Height",
-                text:
-                    "Keeps the preview's height and changes its width instead. Only shown while Synchronize Aspect Ratio is on."
+                    "Synchronize Aspect Ratio keeps each preview at the same aspect ratio as its source window, so the picture is never stretched. The preview's height changes to suit its width, or its width with Adjust Width Instead of Height, which is shown only while synchronizing. Applies to open previews straight away."
             ),
         ]
     )

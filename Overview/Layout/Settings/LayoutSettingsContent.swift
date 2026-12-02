@@ -30,7 +30,7 @@ extension InfoPopoverContent {
             Section(
                 title: "Open Previews When Their Windows Appear",
                 text:
-                    "In the ⋯ menu. Opens each of the layout's previews by itself, where the layout has it, whenever its window appears, for instance when a game client starts. A window is recognized by its title and application, so a game client is found again after a restart. A preview you close stays closed until its window has gone and come back. To change where previews open, arrange them and replace the layout. With Settings > Captures > Close a preview when its capture stops on, each preview also closes when its window does."
+                    "In the ⋯ menu. Opens each of the layout's previews by itself, where the layout has it, whenever its window appears, for instance when a game client starts. A window is recognized by its title and application, so a game client is found again after a restart. A preview you close stays closed until its window has gone and come back. To change where previews open, arrange them and replace the layout. With Settings > Capture > Close a preview when its capture stops on, each preview also closes when its window does."
             ),
             Section(
                 title: "Edit as JSON",

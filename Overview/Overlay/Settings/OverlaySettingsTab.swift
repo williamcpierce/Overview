@@ -52,21 +52,22 @@ struct OverlaySettingsTab: View {
                     }
                     .pickerStyle(.menu)
 
-                    Picker("Position", selection: $sourceTitleAtTop) {
-                        Text("Top").tag(true)
-                        Text("Bottom").tag(false)
+                    SettingsSubsection(title: "Position") {
+                        segmentedRow("Edge", selection: $sourceTitleAtTop) {
+                            Text("Top").tag(true)
+                            Text("Bottom").tag(false)
+                        }
+                        segmentedRow("Alignment", selection: $sourceTitleAlignment) {
+                            Text("Left").tag(TitleAlignment.left)
+                            Text("Center").tag(TitleAlignment.center)
+                            Text("Right").tag(TitleAlignment.right)
+                        }
                     }
-                    .pickerStyle(.segmented)
 
-                    Picker("Alignment", selection: $sourceTitleAlignment) {
-                        Text("Left").tag(TitleAlignment.left)
-                        Text("Center").tag(TitleAlignment.center)
-                        Text("Right").tag(TitleAlignment.right)
+                    SettingsSubsection(title: "Style") {
+                        PointsRow(label: "Font size", value: $sourceTitleFontSize, minimum: 6)
+                        OpacityRow(label: "Background", value: $sourceTitleBackgroundOpacity)
                     }
-                    .pickerStyle(.segmented)
-
-                    PointsRow(label: "Font size", value: $sourceTitleFontSize, minimum: 6)
-                    OpacityRow(label: "Background", value: $sourceTitleBackgroundOpacity)
                 }
             }
 
@@ -76,5 +77,20 @@ struct OverlaySettingsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// A label and segments at their own width, as a plain row that lays out the
+    /// same inside a subsection.
+    private func segmentedRow<Value: Hashable, Options: View>(
+        _ label: String, selection: Binding<Value>, @ViewBuilder options: () -> Options
+    ) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Picker(label, selection: selection, content: options)
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+        }
     }
 }

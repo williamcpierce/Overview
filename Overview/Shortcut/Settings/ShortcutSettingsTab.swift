@@ -20,13 +20,11 @@ struct ShortcutSettingsTab: View {
     private enum EditorSheet: Identifiable {
         case titles(Shortcut)
         case json(Shortcut)
-        case allJSON
 
         var id: String {
             switch self {
             case .titles(let shortcut): return "titles-\(shortcut.id)"
             case .json(let shortcut): return "json-\(shortcut.id)"
-            case .allJSON: return "all-json"
             }
         }
     }
@@ -49,25 +47,21 @@ struct ShortcutSettingsTab: View {
     var body: some View {
         Form {
             Section {
-                SettingsSectionHeader(title: "Preview Shortcuts", info: .previewShortcuts)
+                SettingsSectionHeader(title: "All Previews", info: .allPreviewsShortcuts)
 
-                recorder("Hide all previews", name: .toggleHideAllPreviews)
-                recorder("Next previewed application", name: .cyclePreviewsForward)
-                recorder("Previous previewed application", name: .cyclePreviewsBackward)
+                recorder("Hide or show all previews", name: .toggleHideAllPreviews)
                 recorder("Hold to edit previews", name: .holdToEditPreviews)
             }
 
             Section {
-                SettingsSectionHeader(title: "Window Shortcuts", info: .windowShortcuts) {
-                    Button(action: prepareAllShortcutsEditor) {
-                        Image(systemName: "ellipsis.curlybraces")
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Edit as JSON")
-                    .help("Edit window shortcuts as JSON")
+                SettingsSectionHeader(title: "Window Shortcuts", info: .windowShortcuts)
+
+                SettingsSubsection(title: "Previewed Applications") {
+                    recorder("Switch to the next", name: .cyclePreviewsForward)
+                    recorder("Switch to the previous", name: .cyclePreviewsBackward)
                 }
 
+                SettingsSubsection(title: "Windows by Title")
                 if storage.shortcuts.isEmpty {
                     SettingsList.EmptyRow(text: "No window shortcuts")
                 }
@@ -131,17 +125,6 @@ struct ShortcutSettingsTab: View {
                         jsonError = nil
                     },
                     onSave: { applyTitlesJSON(titlesJSON, to: shortcut) })
-            case .allJSON:
-                JSONEditorSheet(
-                    title: "Window Shortcuts as JSON",
-                    message:
-                        "Saving replaces every window shortcut with those in this text. A shortcut keeps its keys while its id is kept; one without an id is new, and its keys are set in the list.",
-                    text: $titlesJSON, error: jsonError, minimumHeight: 300,
-                    onCancel: {
-                        editorSheet = nil
-                        jsonError = nil
-                    },
-                    onSave: { applyAllShortcutsJSON(titlesJSON) })
             }
         }
     }
@@ -227,19 +210,6 @@ struct ShortcutSettingsTab: View {
             editorSheet = nil
         } catch {
             jsonError = error.localizedDescription
-        }
-    }
-
-    private func prepareAllShortcutsEditor() {
-        titlesJSON = storage.exportJSON()
-        jsonError = nil
-        editorSheet = .allJSON
-    }
-
-    private func applyAllShortcutsJSON(_ text: String) {
-        jsonError = storage.importJSON(text)
-        if jsonError == nil {
-            editorSheet = nil
         }
     }
 

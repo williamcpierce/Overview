@@ -13,6 +13,7 @@ struct JSONEditorSheet: View {
     let message: String
     @Binding var text: String
     let error: String?
+    var width: CGFloat = 500
     var minimumHeight: CGFloat = 200
     let onCancel: () -> Void
     let onSave: () -> Void
@@ -62,8 +63,7 @@ struct JSONEditorSheet: View {
             .background(.ultraThinMaterial)
         }
         .background(.ultraThickMaterial)
-        // A sheet wider than the settings window is cut off at both sides.
-        .frame(width: 420)
+        .frame(width: width)
     }
 }
 

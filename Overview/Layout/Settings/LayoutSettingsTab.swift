@@ -146,7 +146,7 @@ struct LayoutSettingsTab: View {
             JSONEditorSheet(
                 title: Self.jsonTitle(for: target),
                 message: Self.jsonMessage(for: target),
-                text: $layoutsJSON, error: jsonError, minimumHeight: 300,
+                text: $layoutsJSON, error: jsonError, width: 600, minimumHeight: 300,
                 onCancel: {
                     jsonTarget = nil
                     jsonError = nil

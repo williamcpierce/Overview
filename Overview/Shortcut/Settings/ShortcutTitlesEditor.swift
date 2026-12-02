@@ -91,24 +91,19 @@ struct ShortcutTitlesEditor: View {
     private func row(_ entry: Binding<TitleList.Entry>) -> some View {
         let id = entry.wrappedValue.id
 
-        return HStack(spacing: 8) {
+        return HStack(spacing: 4) {
             TextField("Window title", text: entry.title, prompt: Text("Window title"))
                 .textFieldStyle(.roundedBorder)
                 .disableAutocorrection(true)
                 .labelsHidden()
-            Group {
-                Button(action: { list.move(id, by: -1) }) {
-                    Image(systemName: "chevron.up")
-                }
-                .help("Move earlier")
-                .disabled(list.entries.first?.id == id)
-                Button(action: { list.move(id, by: 1) }) {
-                    Image(systemName: "chevron.down")
-                }
-                .help("Move later")
-                .disabled(list.entries.last?.id == id)
+            SettingsList.IconButton(systemName: "chevron.up", help: "Move earlier") {
+                list.move(id, by: -1)
             }
-            .buttonStyle(.borderless)
+            .disabled(list.entries.first?.id == id)
+            SettingsList.IconButton(systemName: "chevron.down", help: "Move later") {
+                list.move(id, by: 1)
+            }
+            .disabled(list.entries.last?.id == id)
             SettingsList.RemoveButton { list.remove(id) }
         }
     }

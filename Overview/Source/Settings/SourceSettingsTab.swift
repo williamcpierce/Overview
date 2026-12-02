@@ -1,6 +1,9 @@
 /*
  Source/Settings/SourceSettingsTab.swift
  Overview
+
+ The Capture tab: how previews are captured, and which windows the source
+ list offers.
 */
 
 import Defaults
@@ -21,20 +24,33 @@ struct SourceSettingsTab: View {
 
     var body: some View {
         Form {
+            CaptureSettingsSection()
+
             Section {
                 SettingsSectionHeader(
-                    title: "Filter", info: .sourceFilter,
+                    title: "Source List", info: .sourceList,
                     showWarning: filterMode == FilterMode.allowlist)
 
-                Picker("Filter mode", selection: $filterMode) {
-                    Text("Blocklist").tag(FilterMode.blocklist)
-                    Text("Allowlist").tag(FilterMode.allowlist)
-                }
-                .pickerStyle(.segmented)
+                Defaults.Toggle("Group by application", key: .groupSourcesByApplication)
 
-                Text(Self.filterModeSummary(isBlocklist: isBlocklist))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                SettingsSubsection(title: "Filter") {
+                    HStack {
+                        Text("Filter mode")
+                        Spacer()
+                        Picker("Filter mode", selection: $filterMode) {
+                            Text("Blocklist").tag(FilterMode.blocklist)
+                            Text("Allowlist").tag(FilterMode.allowlist)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+
+                    Text(Self.filterModeSummary(isBlocklist: isBlocklist))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Section {
@@ -62,12 +78,6 @@ struct SourceSettingsTab: View {
                 SettingsList.AddRow(
                     placeholder: "Part of a window title", text: $newTitleTerm,
                     canAdd: Self.canAdd(newTitleTerm, to: titleFilterTerms), add: addTitleTerm)
-            }
-
-            Section {
-                SettingsSectionHeader(title: "Source List", info: .sourceList)
-
-                Defaults.Toggle("Group by application", key: .groupSourcesByApplication)
             }
         }
         .formStyle(.grouped)

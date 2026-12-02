@@ -53,34 +53,6 @@ final class ShortcutTests: OverviewTestCase {
         XCTAssertEqual(registry.handlers[second.shortcutName]?.count, 1)
     }
 
-    func testShortcutsKeepTheirKeysThroughJSON() throws {
-        let kept = try XCTUnwrap(storage.createShortcut(windowTitles: ["One"]))
-        let removed = try XCTUnwrap(storage.createShortcut(windowTitles: ["Two"]))
-        let edited = storage.exportJSON()
-            .replacingOccurrences(of: "\"One\"", with: "\"One\", \"Three\"")
-        XCTAssertNil(storage.importJSON(edited))
-
-        var entries = try ShortcutJSON.entries(fromText: storage.exportJSON())
-        entries.removeAll { $0.id == removed.id }
-        entries.append(ShortcutJSON(windowTitles: ["New"], isEnabled: false))
-        storage.replaceShortcuts(with: entries)
-
-        XCTAssertEqual(storage.shortcuts.map(\.windowTitles), [["One", "Three"], ["New"]])
-        XCTAssertEqual(storage.shortcuts.first?.shortcutName, kept.shortcutName)
-        XCTAssertEqual(storage.shortcuts.last?.isEnabled, false)
-        XCTAssertNotEqual(storage.shortcuts.last?.shortcutName, removed.shortcutName)
-    }
-
-    func testBadShortcutJSONChangesNothing() throws {
-        _ = try XCTUnwrap(storage.createShortcut(windowTitles: ["Keep"]))
-
-        XCTAssertNotNil(storage.importJSON("{"))
-        XCTAssertNotNil(storage.importJSON(#"[{"windowTitles":[]}]"#))
-        XCTAssertNotNil(storage.importJSON(#"[{"windowTitles":[""]}]"#))
-
-        XCTAssertEqual(storage.shortcuts.map(\.windowTitles), [["Keep"]])
-    }
-
     func testReenablingAShortcutMakesItWorkAgain() throws {
         let shortcut = try XCTUnwrap(storage.createShortcut(windowTitles: ["One"]))
 
@@ -247,19 +219,6 @@ final class ShortcutTitlesTests: XCTestCase {
         let titles = ["a, with a comma", "b"]
         XCTAssertEqual(try ShortcutTitles.list(fromJSON: ShortcutTitles.json(for: titles)), titles)
         XCTAssertEqual(try ShortcutTitles.list(fromJSON: "[\u{201C}a\u{201D}]"), ["a"])
-    }
-
-    func testShortcutJSONNeedsOnlyTitles() throws {
-        let entries = try ShortcutJSON.entries(fromText: #"[{"windowTitles":["a"]}]"#)
-        XCTAssertEqual(entries, [ShortcutJSON(windowTitles: ["a"])])
-
-        let id = UUID().uuidString
-        XCTAssertThrowsError(
-            try ShortcutJSON.entries(
-                fromText:
-                    #"[{"id":"\#(id)","windowTitles":["a"]},{"id":"\#(id)","windowTitles":["b"]}]"#
-            )
-        ) { XCTAssertEqual($0 as? ShortcutJSON.Problem, .repeatedID) }
     }
 
     func testRejectedJSON() {

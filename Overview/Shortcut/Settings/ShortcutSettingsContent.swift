@@ -4,8 +4,8 @@
 */
 
 extension InfoPopoverContent {
-    static let previewShortcuts = InfoPopoverContent(
-        title: "Preview Shortcuts",
+    static let allPreviewsShortcuts = InfoPopoverContent(
+        title: "All Previews",
         sections: [
             Section(
                 title: "Setting a Shortcut",
@@ -13,13 +13,9 @@ extension InfoPopoverContent {
                     "Click a field and press the keys. Shortcuts work from any application; click the cross in a field to remove its shortcut."
             ),
             Section(
-                title: "Hide All Previews",
-                text: "Hides every preview, and shows them again on the next press."
-            ),
-            Section(
-                title: "Next and Previous Previewed Application",
+                title: "Hide or Show All Previews",
                 text:
-                    "Switches to the application of the next or previous preview, from top to bottom and then left to right on screen. Several previews of one application count as one stop."
+                    "Hides every preview, and shows them again on the next press. The same as Hide All Previews in the menu bar."
             ),
             Section(
                 title: "Hold to Edit Previews",
@@ -33,9 +29,14 @@ extension InfoPopoverContent {
         title: "Window Shortcuts",
         sections: [
             Section(
-                title: "Summary",
+                title: "Previewed Applications",
                 text:
-                    "A window shortcut switches to a window by its title, from any application. Click a shortcut's field and press the keys to set it."
+                    "Switch to the Next and Switch to the Previous go to the application of the next or previous preview, from top to bottom and then left to right on screen. Several previews of one application count as one stop."
+            ),
+            Section(
+                title: "Windows by Title",
+                text:
+                    "Each of these shortcuts switches to a window by its title, from any application. Click a shortcut's field and press the keys to set it."
             ),
             Section(
                 title: "Adding",
@@ -56,11 +57,6 @@ extension InfoPopoverContent {
                 title: "Editing",
                 text:
                     "The switch turns a shortcut off without deleting it. The ⋯ menu edits its titles and their order, edits them as JSON, or deletes the shortcut. A title that contains a comma can be added there."
-            ),
-            Section(
-                title: "Edit All as JSON",
-                text:
-                    "The braces beside the info button show every window shortcut as text, with its id, titles and whether it is on. Saving replaces all window shortcuts with what is in the text. A shortcut keeps its keys while its id is kept; one added without an id is new, and its keys are set in the list."
             ),
         ]
     )
