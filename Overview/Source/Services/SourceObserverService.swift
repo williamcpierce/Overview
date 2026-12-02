@@ -3,7 +3,7 @@
  Overview
 
  Tells observers when focus may have changed (another application, or one of
- Overview's windows, became active), and ten times a second, to check window
+ Overview's windows, became active), and twice a second, to check window
  titles and sizes.
 */
 
@@ -13,9 +13,11 @@ final class SourceObserverService {
     // Dependencies
     private let logger = AppLogger.sources
 
-    /// Short enough that a preview follows its window closing or being renamed
-    /// without a visible delay.
-    static let titleCheckInterval: TimeInterval = 0.1
+    /// Short enough that a preview follows its window being renamed or closed within
+    /// a moment. Every check asks the window server, whose connection is shared with
+    /// drawing, so under many busy previews each one risks a stall of the main
+    /// thread: ten checks a second stalled it for up to half a second at a time.
+    static let titleCheckInterval: TimeInterval = 0.5
 
     // Private State
     private var focusObservers: [UUID: () async -> Void] = [:]

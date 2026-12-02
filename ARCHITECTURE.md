@@ -88,8 +88,10 @@ OverviewApp (menu bar, settings scene)
 ## Sources and focus
 
 `SourceManager` reads the window server's list of windows (`WindowCensus`, from
-`CGWindowListCopyWindowInfo`) ten times a second and publishes titles and sizes,
-only when they change. A poll still running when the next is due is not doubled
+`CGWindowListCopyWindowInfo`) twice a second, off the main thread, and publishes
+titles and sizes, only when they change. The window server's connection is shared
+with drawing, so a faster poll stalled the main thread for up to half a second
+under many busy previews. A poll still running when the next is due is not doubled
 up. Focus changes come from `NSWorkspace`.
 
 ScreenCaptureKit's own list of windows (`SCWindow`s, which a preview needs) is far

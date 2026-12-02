@@ -188,7 +188,7 @@ final class SavedSourceTests: XCTestCase {
     }
 }
 
-/// The window list is checked ten times a second, and a check can take longer
+/// The window list is checked twice a second, and a check can take longer
 /// than that. The next tick is then skipped rather than started alongside.
 @MainActor
 final class SourceObserverTests: OverviewTestCase {
@@ -201,13 +201,13 @@ final class SourceObserverTests: OverviewTestCase {
             id: id, onFocusChanged: {},
             onTitleChanged: {
                 started += 1
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
             })
         defer { observer.removeObserver(id: id) }
 
         try await waitUntil("the first check starts", timeout: 3) { started == 1 }
-        // Ticks come every tenth of a second, while the check still runs.
-        try await Task.sleep(nanoseconds: 600_000_000)
+        // Ticks come every half second, while the check still runs.
+        try await Task.sleep(nanoseconds: 1_600_000_000)
 
         XCTAssertEqual(started, 1)
     }
@@ -218,12 +218,12 @@ final class SourceObserverTests: OverviewTestCase {
         let id = UUID()
         var checks = 0
         observer.addObserver(id: id, onFocusChanged: {}, onTitleChanged: { checks += 1 })
-        try await waitUntil("several checks", timeout: 3) { checks >= 3 }
+        try await waitUntil("several checks", timeout: 5) { checks >= 3 }
 
         observer.removeObserver(id: id)
-        try await Task.sleep(nanoseconds: 200_000_000)
+        try await Task.sleep(nanoseconds: 600_000_000)
         let after = checks
-        try await Task.sleep(nanoseconds: 300_000_000)
+        try await Task.sleep(nanoseconds: 1_100_000_000)
         XCTAssertEqual(checks, after, "a removed observer is not called again")
     }
 

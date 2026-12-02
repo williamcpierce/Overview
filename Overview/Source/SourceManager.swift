@@ -28,7 +28,7 @@ final class SourceManager: ObservableObject {
     // Private State
     private let observerId = UUID()
     private let listWindows: (() async throws -> [SCWindow])?
-    private let readCensus: () -> WindowCensus
+    private let readCensus: CensusReader
     /// ScreenCaptureKit's list of windows, with the census it was read under. Listing
     /// is slow and its cost grows with every window on the system, so the same list
     /// answers every request until a window changes.
@@ -39,6 +39,7 @@ final class SourceManager: ObservableObject {
 
     // Type Definitions
     typealias SourceID = WindowCensus.WindowID
+    typealias CensusReader = @MainActor () async -> WindowCensus
 
     private struct Snapshot {
         let census: WindowCensus
@@ -56,7 +57,7 @@ final class SourceManager: ObservableObject {
         listWindows: (() async throws -> [SCWindow])? = nil,
         sourceFilter: SourceFilterService? = nil,
         focus: ((SCWindow) -> Void)? = nil,
-        census: @escaping () -> WindowCensus = WindowCensus.current
+        census: @escaping CensusReader = SourceManager.readCensusInBackground
     ) {
         self.permissionManager = permissionManager
         self.listWindows = listWindows
@@ -74,6 +75,12 @@ final class SourceManager: ObservableObject {
         Task { @MainActor in
             services.removeObserver(id: id)
         }
+    }
+
+    /// Asking the window server for every window takes a round trip, which is slow
+    /// while it is busy drawing previews, so it is not made on the main thread.
+    nonisolated static func readCensusInBackground() async -> WindowCensus {
+        await Task.detached(priority: .utility) { WindowCensus.current() }.value
     }
 
     // MARK: - Public Methods
@@ -125,7 +132,7 @@ final class SourceManager: ObservableObject {
     /// changed or the last answer is old, and requests made meanwhile share one
     /// answer: a window opening or closing prompts several parts of the app at once.
     private func allWindows() async throws -> [SCWindow] {
-        let census = readCensus()
+        let census = await readCensus()
         if let snapshot, snapshot.census == census,
             Date().timeIntervalSince(snapshot.readAt) < Self.snapshotLifetime
         {
@@ -212,7 +219,7 @@ final class SourceManager: ObservableObject {
             return
         }
 
-        let census = readCensus()
+        let census = await readCensus()
         let titles = census.titles
         let sizes = census.sizes
 
