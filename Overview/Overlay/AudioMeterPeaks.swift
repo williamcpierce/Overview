@@ -16,10 +16,14 @@ struct AudioMeterPeaks: Equatable {
 
     var isEmpty: Bool { lastHeard == nil }
 
-    /// Keeps the louder of each band. The sound of the source in use is not kept:
-    /// you are already looking at it.
-    mutating func hear(_ newLevels: [Float], at time: Date, isSourceFocused: Bool) {
-        guard !isSourceFocused, newLevels.contains(where: { $0 > 0 }) else { return }
+    /// Keeps the louder of each band. While switching to the source clears the
+    /// meter, the sound of the source in use is not kept: you are already looking
+    /// at it. A timed hold keeps every sound.
+    mutating func hear(
+        _ newLevels: [Float], at time: Date, isSourceFocused: Bool, keeping hold: AudioMeterHold
+    ) {
+        guard !(isSourceFocused && hold.clearsOnSwitch), newLevels.contains(where: { $0 > 0 })
+        else { return }
         levels = zip(levels, newLevels).map { max($0, min(1, max(0, $1))) }
         lastHeard = time
     }

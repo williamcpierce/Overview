@@ -23,7 +23,7 @@ extension Defaults.Keys {
         sourceIconEnabled.name, sourceTitleEnabled.name, sourceTitleFontSize.name,
         sourceTitleBackgroundOpacity.name, sourceTitleAtTop.name, sourceTitleAlignment.name,
         sourceTitleType.name, audioMeterEnabled.name, audioMeterColor.name,
-        audioMeterHold.name,
+        audioMeterHold.name, audioMeterSize.name, audioMeterBackgroundOpacity.name,
         // Capture
         captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
         groupSourcesByApplication.name, filterMode.name, appFilterNames.name,

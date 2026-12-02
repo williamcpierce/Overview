@@ -104,6 +104,8 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.audioMeterEnabled] = true
         Defaults[.audioMeterColor] = .blue
         Defaults[.audioMeterHold] = .oneMinute
+        Defaults[.audioMeterSize] = .large
+        Defaults[.audioMeterBackgroundOpacity] = 0.9
         Defaults[.slowHiddenPreviews] = true
         Defaults[.enableBetaUpdates] = true
         Defaults[.rememberPreviewSources] = false

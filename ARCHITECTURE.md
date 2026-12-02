@@ -74,8 +74,9 @@ OverviewApp (menu bar, settings scene)
   let it fall by themselves, since a silent application sends nothing. Fainter
   bars keep each band's peak after the sound ends (`AudioMeterPeaks`), so that
   the preview still says which client made it, until its application is
-  switched to or a chosen time has passed since the latest sound. The audio
-  output is added to every stream, so turning the meter on or off only
+  switched to or, with a timed hold, until that time has passed since the latest
+  sound, whatever is in use. Cleared peaks fade with the plate behind them. The
+  audio output is added to every stream, so turning the meter on or off only
   reconfigures it.
 - At 0 FPS (`isPaused`) the stream is closed and no frame is shown, so nothing is
   captured. With the audio meter on, the stream stays open instead for its sound
