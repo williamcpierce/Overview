@@ -156,6 +156,12 @@ final class CaptureTests: LivePreviewTestCase {
         XCTAssertTrue(coordinator.isCapturing)
         XCTAssertFalse(coordinator.isPaused)
         XCTAssertNotNil(coordinator.capturedFrame)
+        // The stream reopens at the preview's size, not the few pixels it asks for
+        // while listening, which would show as a blurry preview.
+        let surface = try XCTUnwrap(coordinator.capturedFrame?.surface)
+        XCTAssertGreaterThan(
+            CGFloat(surface.width), CaptureCoordinator.listeningSize.width,
+            "the resumed stream is not at the listening size")
     }
 
     /// Issue #25: at 0 FPS a stream stays open for the audio meter's sound, and

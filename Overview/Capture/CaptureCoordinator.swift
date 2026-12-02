@@ -145,7 +145,12 @@ final class CaptureCoordinator: ObservableObject {
     }
 
     /// - Note: `streamSource` stands in for screen capture in tests.
-    private func openStream() async throws -> AsyncThrowingStream<CapturedFrame, Error> {
+    /// `listening` opens the stream with the least picture it can ask for. It is
+    /// passed, not read from `isPaused`, because a preview resuming from 0 FPS is
+    /// still paused while its stream opens, and needs its own size and rate.
+    private func openStream(listening: Bool = false) async throws
+        -> AsyncThrowingStream<CapturedFrame, Error>
+    {
         if let streamSource {
             return try await streamSource()
         }
@@ -165,8 +170,8 @@ final class CaptureCoordinator: ObservableObject {
             source: source,
             capturesAudio: capturesAudio,
             engine: captureEngine,
-            frameRate: isPaused ? Self.listeningFrameRate : Self.streamFrameRate(for: frameRate),
-            size: isPaused ? Self.listeningSize : size
+            frameRate: listening ? Self.listeningFrameRate : Self.streamFrameRate(for: frameRate),
+            size: listening ? Self.listeningSize : size
         )
     }
 
@@ -280,7 +285,7 @@ final class CaptureCoordinator: ObservableObject {
         let stopCountAtStart = stopCount
         do {
             // Opened with the listening settings, since the preview is paused.
-            let stream = try await openStream()
+            let stream = try await openStream(listening: true)
             guard stopCount == stopCountAtStart, isCapturing, isPaused else {
                 await captureEngine.stopCapture()
                 return
@@ -441,7 +446,8 @@ final class CaptureCoordinator: ObservableObject {
         await reacquireSource()
 
         do {
-            let stream = try await openStream()
+            // A paused preview is recovered only while listening.
+            let stream = try await openStream(listening: isPaused)
             guard !Task.isCancelled, isCapturing else {
                 await captureEngine.stopCapture()
                 return
