@@ -157,6 +157,37 @@ final class CaptureTests: LivePreviewTestCase {
         XCTAssertNotNil(coordinator.capturedFrame)
     }
 
+    /// At 0 FPS the preview shows no video, but still draws its title.
+    func testAPausedPreviewShowsNoVideoButKeepsItsTitle() async throws {
+        _ = openTarget("Titled")
+        let (preview, coordinator) = try await startShowing("Titled")
+        Defaults[.sourceTitleEnabled] = true
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("capture pauses") { coordinator.isPaused }
+
+        /// The brightest pixel in the top left corner, where the title's text is.
+        func titleBrightness(_ image: NSBitmapImageRep) -> Double {
+            var brightest = 0.0
+            for column in stride(from: 0.0, through: 0.15, by: 0.005) {
+                for row in stride(from: 0.0, through: 0.12, by: 0.005) {
+                    brightest = max(
+                        brightest, color(in: image, atX: column, y: row).brightnessComponent)
+                }
+            }
+            return brightest
+        }
+
+        try await waitForPicture(of: preview, "the video is gone") {
+            share(ofPixelsNot: .red, in: $0, x: 0.3...0.7, y: 0.4...0.8) > 0.99
+        }
+        let withTitle = titleBrightness(try await picture(of: preview))
+
+        Defaults[.sourceTitleEnabled] = false
+        try await Task.sleep(nanoseconds: 700_000_000)
+        let withoutTitle = titleBrightness(try await picture(of: preview))
+        XCTAssertGreaterThan(withTitle, withoutTitle + 0.2, "the title's text is drawn")
+    }
+
     /// Issues #249 and #261, with a live stream.
     func testReplacingPreviewsStopsTheirCapture() async throws {
         _ = openTarget("Replaced")
