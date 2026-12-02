@@ -26,7 +26,7 @@ Each file covers one area, named after it.
 | `AudioMeterTests` | Frequency bands from sample buffers, and when a stream captures audio |
 | `WindowManagerTests`, `WindowTests` | Opening, closing, saving and placing previews |
 | `PreviewLogicTests` | When a preview shows, its title, size and the menu bar icon |
-| `SourceTests` | Filtering, listing and finding windows again |
+| `SourceTests` | Filtering, listing and finding windows again; the window census and the shared window list |
 | `ShortcutTests`, `LayoutTests` | Shortcuts and their titles; layouts and JSON |
 | `LayoutFollowingTests` | Layouts that open with their windows: the decisions, storage, and against test windows |
 | `SettingsTests`, `InterfaceTests`, `NumberFieldTests` | Settings, help and screens |

@@ -246,3 +246,128 @@ final class SourceObserverTests: OverviewTestCase {
         try await waitUntil("a window becoming key", timeout: 3) { told >= 3 }
     }
 }
+
+final class WindowCensusTests: XCTestCase {
+    private func info(
+        pid: Int, number: Int, name: String?, x: Int = 0, width: Int = 800
+    ) -> [CFString: Any] {
+        var window: [CFString: Any] = [
+            kCGWindowOwnerPID: pid,
+            kCGWindowNumber: number,
+            kCGWindowBounds: ["X": x, "Y": 10, "Width": width, "Height": 600],
+        ]
+        window[kCGWindowName] = name
+        return window
+    }
+
+    func testReadsTitlesAndSizesFromTheWindowServer() {
+        let census = WindowCensus(windowInfo: [info(pid: 7, number: 3, name: "Notes", width: 500)])
+        let id = WindowCensus.WindowID(processID: 7, windowID: 3)
+
+        XCTAssertEqual(census.titles, [id: "Notes"])
+        XCTAssertEqual(census.sizes, [id: CGSize(width: 500, height: 600)])
+    }
+
+    func testAWindowWithoutATitleHasNoTitleButHasASize() {
+        let census = WindowCensus(
+            windowInfo: [info(pid: 1, number: 1, name: nil), info(pid: 1, number: 2, name: "")])
+
+        XCTAssertTrue(census.titles.isEmpty)
+        XCTAssertEqual(census.sizes.count, 2)
+    }
+
+    func testIncompleteDescriptionsAreSkipped() {
+        let census = WindowCensus(windowInfo: [[kCGWindowName: "No number"]])
+        XCTAssertTrue(census.entries.isEmpty)
+    }
+
+    func testMovingAWindowChangesTheCensusButNotItsSize() {
+        let before = WindowCensus(windowInfo: [info(pid: 1, number: 1, name: "A", x: 0)])
+        let after = WindowCensus(windowInfo: [info(pid: 1, number: 1, name: "A", x: 40)])
+
+        XCTAssertNotEqual(before, after)
+        XCTAssertEqual(before.sizes, after.sizes)
+    }
+
+    func testTheCurrentCensusListsWindows() {
+        _ = NSApplication.shared
+        XCTAssertFalse(WindowCensus.current().entries.isEmpty)
+    }
+}
+
+/// ScreenCaptureKit's window list is slow and grows with every window on the system,
+/// so it is read when a window has changed, and shared by whoever asks meanwhile.
+@MainActor
+final class SourceSnapshotTests: OverviewTestCase {
+    private var census = WindowCensus()
+    private var listings = 0
+
+    private func entry(_ title: String) -> WindowCensus.Entry {
+        WindowCensus.Entry(title: title, frame: CGRect(x: 0, y: 0, width: 800, height: 600))
+    }
+
+    private func makeSources(listing: @escaping () async -> Void = {}) async throws
+        -> SourceManager
+    {
+        let permission = PermissionManager(accessCheck: {})
+        try await permission.ensurePermission()
+        return SourceManager(
+            permissionManager: permission,
+            listWindows: { [unowned self] in
+                listings += 1
+                await listing()
+                return []
+            },
+            census: { [unowned self] in census })
+    }
+
+    func testAnUnchangedCensusListsWindowsOnce() async throws {
+        let sources = try await makeSources()
+        census = WindowCensus(entries: [.init(processID: 1, windowID: 1): entry("A")])
+
+        _ = try await sources.filteredSources()
+        _ = try await sources.filteredSources()
+
+        XCTAssertEqual(listings, 1)
+    }
+
+    func testAChangedWindowListsWindowsAgain() async throws {
+        let sources = try await makeSources()
+        census = WindowCensus(entries: [.init(processID: 1, windowID: 1): entry("A")])
+        _ = try await sources.filteredSources()
+
+        census = WindowCensus(entries: [.init(processID: 1, windowID: 1): entry("Renamed")])
+        _ = try await sources.filteredSources()
+
+        XCTAssertEqual(listings, 2)
+    }
+
+    func testRequestsMadeTogetherShareOneListing() async throws {
+        let sources = try await makeSources(listing: {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        })
+        census = WindowCensus(entries: [.init(processID: 1, windowID: 1): entry("A")])
+
+        async let first = sources.filteredSources()
+        async let second = sources.filteredSources()
+        async let third = sources.filteredSources()
+        _ = try await (first, second, third)
+
+        XCTAssertEqual(listings, 1)
+    }
+
+    func testChecksOfTitlesDoNotListWindows() async throws {
+        let sources = try await makeSources()
+        let id = WindowCensus.WindowID(processID: 1, windowID: 1)
+        census = WindowCensus(entries: [id: entry("A")])
+
+        await sources.updateSourceTitles()
+        XCTAssertEqual(sources.sourceTitles, [id: "A"])
+        XCTAssertEqual(sources.sourceSizes, [id: CGSize(width: 800, height: 600)])
+
+        census = WindowCensus(entries: [id: entry("B")])
+        await sources.updateSourceTitles()
+        XCTAssertEqual(sources.sourceTitles, [id: "B"])
+        XCTAssertEqual(listings, 0)
+    }
+}

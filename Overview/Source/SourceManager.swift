@@ -28,24 +28,39 @@ final class SourceManager: ObservableObject {
     // Private State
     private let observerId = UUID()
     private let listWindows: (() async throws -> [SCWindow])?
+    private let readCensus: () -> WindowCensus
+    /// ScreenCaptureKit's list of windows, with the census it was read under. Listing
+    /// is slow and its cost grows with every window on the system, so the same list
+    /// answers every request until a window changes.
+    private var snapshot: Snapshot?
+    private var listing: (census: WindowCensus, task: Task<[SCWindow], Error>)?
     private let sourceFilter: SourceFilterService?
     private let focusOverride: ((SCWindow) -> Void)?
 
     // Type Definitions
-    struct SourceID: Hashable {
-        let processID: pid_t
-        let windowID: CGWindowID
+    typealias SourceID = WindowCensus.WindowID
+
+    private struct Snapshot {
+        let census: WindowCensus
+        let windows: [SCWindow]
+        let readAt: Date
     }
+
+    /// How long a list of windows is trusted while the census shows no change, in case
+    /// ScreenCaptureKit was behind the window server when it was read.
+    static let snapshotLifetime: TimeInterval = 2
 
     /// The optional parameters let tests work with their own windows.
     init(
         permissionManager: PermissionManager,
         listWindows: (() async throws -> [SCWindow])? = nil,
         sourceFilter: SourceFilterService? = nil,
-        focus: ((SCWindow) -> Void)? = nil
+        focus: ((SCWindow) -> Void)? = nil,
+        census: @escaping () -> WindowCensus = WindowCensus.current
     ) {
         self.permissionManager = permissionManager
         self.listWindows = listWindows
+        self.readCensus = census
         self.sourceFilter = sourceFilter
         self.focusOverride = focus
         setupObservers()
@@ -106,11 +121,35 @@ final class SourceManager: ObservableObject {
 
     // MARK: - Private Methods
 
+    /// The windows ScreenCaptureKit offers. It is asked again only when the census has
+    /// changed or the last answer is old, and requests made meanwhile share one
+    /// answer: a window opening or closing prompts several parts of the app at once.
     private func allWindows() async throws -> [SCWindow] {
-        if let listWindows {
-            return try await listWindows()
+        let census = readCensus()
+        if let snapshot, snapshot.census == census,
+            Date().timeIntervalSince(snapshot.readAt) < Self.snapshotLifetime
+        {
+            return snapshot.windows
         }
-        return try await captureServices.availableSources()
+
+        if let listing, listing.census == census {
+            return try await listing.task.value
+        }
+
+        let task = Task { [listWindows, captureServices] in
+            if let listWindows {
+                return try await listWindows()
+            }
+            return try await captureServices.availableSources()
+        }
+        listing = (census, task)
+        defer {
+            if listing?.task == task { listing = nil }
+        }
+
+        let windows = try await task.value
+        snapshot = Snapshot(census: census, windows: windows, readAt: Date())
+        return windows
     }
 
     private func setupObservers() {
@@ -165,32 +204,24 @@ final class SourceManager: ObservableObject {
         return activeProcessId
     }
 
-    private func updateSourceTitles() async {
+    /// Follows the window server's titles and sizes, which is cheap, and leaves
+    /// ScreenCaptureKit's list of windows until someone needs it.
+    func updateSourceTitles() async {
         if permissionManager.permissionStatus != .granted {
             logger.debug("Skipping title update: permission not granted")
             return
         }
 
-        do {
-            let sources = try await allWindows()
-            var titles: [SourceID: String] = [:]
-            var sizes: [SourceID: CGSize] = [:]
-            for source in sources {
-                guard let processID = source.owningApplication?.processID else { continue }
-                let sourceID = SourceID(processID: processID, windowID: source.windowID)
-                titles[sourceID] = source.title
-                sizes[sourceID] = source.frame.size
-            }
+        let census = readCensus()
+        let titles = census.titles
+        let sizes = census.sizes
 
-            // Publishing unchanged values would redraw every preview each second.
-            if titles != sourceTitles {
-                sourceTitles = titles
-            }
-            if sizes != sourceSizes {
-                sourceSizes = sizes
-            }
-        } catch {
-            logger.logError(error, context: "Failed to update source window titles")
+        // Publishing unchanged values would redraw every preview ten times a second.
+        if titles != sourceTitles {
+            sourceTitles = titles
+        }
+        if sizes != sourceSizes {
+            sourceSizes = sizes
         }
     }
 }

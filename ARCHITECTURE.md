@@ -87,9 +87,18 @@ OverviewApp (menu bar, settings scene)
 
 ## Sources and focus
 
-`SourceManager` polls the window list ten times a second and publishes titles and
-sizes, only when they change. A poll still running when the next is due is not
-doubled up. Focus changes come from `NSWorkspace`.
+`SourceManager` reads the window server's list of windows (`WindowCensus`, from
+`CGWindowListCopyWindowInfo`) ten times a second and publishes titles and sizes,
+only when they change. A poll still running when the next is due is not doubled
+up. Focus changes come from `NSWorkspace`.
+
+ScreenCaptureKit's own list of windows (`SCWindow`s, which a preview needs) is far
+slower, and its cost grows with every window on the system, so it is not polled.
+`SourceManager.filteredSources()` asks for it only when the census has changed or
+the last answer is two seconds old, and requests made while one is under way share
+it. Views must not observe `SourceManager` as a whole: it publishes every window's
+title and size, so any change anywhere would redraw every preview. Follow the one
+value needed, as `PreviewView` does for `isOverviewActive`.
 
 Focus is known per process, not per window. Switching to a source activates its
 application; raising one particular window would need Accessibility permission,
