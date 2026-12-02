@@ -13,9 +13,9 @@
                 <h3>Changes in Overview v1.4.0-beta</h3>
                 <h4>Features</h4>
                 <ul>
+                    <li>Layouts reopen their previews on their own: with Open with windows on, each preview opens in its saved place whenever its window appears, such as a game client starting<!-- #433 --></li>
                     <li>An audio meter that shows which window's application just played a sound, with fade, hold time, size and background options<!-- #440 #441 #442 #443 --></li>
                     <li>A 0 FPS frame rate that pauses capture and blanks the preview, keeping its overlays<!-- #439 --></li>
-                    <li>Layouts that open each preview whenever its window appears<!-- #433 --></li>
                     <li>Keep Overview in the Dock and app switcher<!-- #434 --></li>
                     <li>Settings regrouped into six tabs, with help for every section<!-- #429 #437 --></li>
                     <li>Edit mode and the hide-all keys in the menu bar icon's menu<!-- #430 --></li>
