@@ -188,7 +188,7 @@ final class SavedSourceTests: XCTestCase {
     }
 }
 
-/// The window list is checked twice a second, and a check can take longer
+/// The window list is checked five times a second, and a check can take longer
 /// than that. The next tick is then skipped rather than started alongside.
 @MainActor
 final class SourceObserverTests: OverviewTestCase {
@@ -206,7 +206,7 @@ final class SourceObserverTests: OverviewTestCase {
         defer { observer.removeObserver(id: id) }
 
         try await waitUntil("the first check starts", timeout: 3) { started == 1 }
-        // Ticks come every half second, while the check still runs.
+        // Ticks come every fifth of a second, while the check still runs.
         try await Task.sleep(nanoseconds: 1_600_000_000)
 
         XCTAssertEqual(started, 1)
