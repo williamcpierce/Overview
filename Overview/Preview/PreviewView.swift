@@ -35,6 +35,7 @@ struct PreviewView: View {
     @Default(.aspectAdjustsWidth) private var aspectAdjustsWidth
     @Default(.keepPreviewsOnTop) private var keepPreviewsOnTop
     @Default(.windowShadowEnabled) private var windowShadowEnabled
+    @Default(.windowOpacity) private var windowOpacity
     @Default(.managedByMissionControl) private var managedByMissionControl
     @Default(.assignPreviewsToAllDesktops) private var assignPreviewsToAllDesktops
 
@@ -182,6 +183,8 @@ struct PreviewView: View {
             aspectAdjustsWidth: aspectAdjustsWidth,
             keepPreviewsOnTop: keepPreviewsOnTop,
             hasShadow: windowShadowEnabled,
+            // The source list stays solid, to be read.
+            alphaValue: isSelectionViewVisible ? 1 : windowOpacity,
             showsInMissionControl: managedByMissionControl,
             showsOnAllDesktops: assignPreviewsToAllDesktops
         )

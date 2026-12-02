@@ -61,6 +61,8 @@ them to the Overview target as usual.
 - The window titles editor for a shortcut (⋯ > Edit Window Titles): type, reorder,
   remove, save; the blue focus ring around each title field is not cut off
 - Clicking a preview switches to its application
+- Preview opacity below 100%: the title and audio meter cover the picture as they do
+  when opaque, with the whole preview fading as one, at 0 FPS too
 - At 0 FPS with the audio meter on, a real client's sound still moves its
   paused preview's bars; with the meter off, Activity Monitor shows Overview
   doing no capture work for paused previews (issue 25)

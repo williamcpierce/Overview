@@ -321,6 +321,26 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         try await waitUntil("on top again") { preview.level == .statusBar + 1 }
     }
 
+    /// Opacity fades the whole window, so overlays hide the picture beneath them as
+    /// they do when opaque, and it holds at 0 FPS, where there is no video.
+    func testOpacityFadesTheWholeWindowAtAnyFrameRate() async throws {
+        _ = openTarget("Opacity")
+        let (preview, coordinator) = try await startShowing("Opacity")
+        func isAt(_ opacity: CGFloat) -> Bool { abs(preview.alphaValue - opacity) < 0.001 }
+        try await waitUntil("the default opacity") { isAt(0.95) }
+
+        Defaults[.windowOpacity] = 0.5
+        try await waitUntil("half opacity", timeout: 2) { isAt(0.5) }
+
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("paused") { coordinator.isPaused }
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertTrue(isAt(0.5), "still half at 0 FPS")
+
+        Defaults[.windowOpacity] = 0.8
+        try await waitUntil("changed at 0 FPS", timeout: 2) { isAt(0.8) }
+    }
+
     /// Each window setting reaches open previews when it changes, not at the next
     /// change of something else. Previews no longer redraw for every frame, which
     /// used to hide that these were not watched.
