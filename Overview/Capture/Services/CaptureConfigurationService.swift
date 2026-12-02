@@ -33,7 +33,8 @@ final class CaptureConfigurationService {
         let config = SCStreamConfiguration()
         config.width = Int(size.width)
         config.height = Int(size.height)
-        config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(frameRate))
+        // In seconds, so that a rate below one a second is a longer interval.
+        config.minimumFrameInterval = CMTime(seconds: 1 / frameRate, preferredTimescale: 600)
         config.queueDepth = 3
         config.showsCursor = false
 

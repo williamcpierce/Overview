@@ -142,6 +142,7 @@ final class CaptureTests: LivePreviewTestCase {
         XCTAssertTrue(coordinator.isCapturing, "the preview stays open")
         XCTAssertTrue(coordinator.isPaused)
         XCTAssertNil(coordinator.capturedFrame, "no frame is shown")
+        XCTAssertFalse(coordinator.hasOpenStream, "nothing is captured without the audio meter")
 
         var count = 0
         let watching = coordinator.frames.sink { _ in count += 1 }
@@ -155,6 +156,90 @@ final class CaptureTests: LivePreviewTestCase {
         XCTAssertTrue(coordinator.isCapturing)
         XCTAssertFalse(coordinator.isPaused)
         XCTAssertNotNil(coordinator.capturedFrame)
+    }
+
+    /// Issue #25: at 0 FPS a stream stays open for the audio meter's sound, and
+    /// only while the meter is on. Its frames are not shown.
+    func testZeroFPSListensOnlyWhileTheAudioMeterIsOn() async throws {
+        let target = openTarget("Listening")
+        let (_, coordinator) = try await startShowing("Listening")
+        Defaults[.audioMeterEnabled] = true
+
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("capture pauses, listening") {
+            coordinator.isPaused && coordinator.isListening && coordinator.hasOpenStream
+        }
+        XCTAssertTrue(coordinator.isCapturing, "the preview stays open")
+        XCTAssertNil(coordinator.capturedFrame, "no frame is shown")
+        var count = 0
+        let watching = coordinator.frames.sink { _ in count += 1 }
+        target.backgroundColor = .blue
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(count, 0, "no frames are shown while listening")
+
+        Defaults[.audioMeterEnabled] = false
+        try await waitUntil("the stream closes with the meter") { !coordinator.hasOpenStream }
+        XCTAssertFalse(coordinator.isListening)
+        XCTAssertTrue(coordinator.isPaused)
+        XCTAssertTrue(coordinator.isCapturing)
+
+        Defaults[.audioMeterEnabled] = true
+        try await waitUntil("the stream opens again for the meter") {
+            coordinator.isListening && coordinator.hasOpenStream
+        }
+
+        Defaults[.captureFrameRate] = 10
+        try await waitUntil("frames arrive again") { count > 0 }
+        watching.cancel()
+        XCTAssertFalse(coordinator.isPaused)
+        XCTAssertFalse(coordinator.isListening)
+        XCTAssertNotNil(coordinator.capturedFrame)
+    }
+
+    /// A preview opened at 0 FPS with the audio meter on keeps listening after its
+    /// first frame.
+    func testAPreviewOpenedAtZeroFPSListensForTheAudioMeter() async throws {
+        _ = openTarget("Quiet Start")
+        Defaults[.audioMeterEnabled] = true
+        Defaults[.captureFrameRate] = 0
+        let before = manager.captureCoordinators.map(ObjectIdentifier.init)
+        _ = try openPreview()
+        let coordinator = try XCTUnwrap(
+            manager.captureCoordinators.first { !before.contains(ObjectIdentifier($0)) })
+
+        try await choose("Quiet Start", for: coordinator)
+
+        try await waitUntil("capture pauses, listening") {
+            coordinator.isPaused && coordinator.isListening && coordinator.hasOpenStream
+        }
+        XCTAssertNil(coordinator.capturedFrame)
+    }
+
+    /// The audio meter is drawn on a paused preview too.
+    func testAPausedPreviewShowsTheAudioMeter() async throws {
+        _ = openTarget("Paused Sound")
+        let (preview, coordinator) = try await startShowing("Paused Sound")
+        Defaults[.audioMeterEnabled] = true
+        Defaults[.audioMeterColor] = .blue
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("capture pauses, listening") { coordinator.isListening }
+        let sound = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            Task { @MainActor in coordinator.audioLevels.send([1, 1, 1, 1]) }
+        }
+        defer { sound.invalidate() }
+
+        try await waitForPicture(of: preview, "the bars rise on the paused preview") { image in
+            let rows = (image.pixelsHigh * 3 / 4)..<image.pixelsHigh
+            let columns = 0..<(image.pixelsWide / 6)
+            return rows.reduce(0) { count, row in
+                count
+                    + columns.filter { column in
+                        isMostly(
+                            .blue,
+                            image.colorAt(x: column, y: row)?.usingColorSpace(.sRGB) ?? .clear)
+                    }.count
+            } > 20
+        }
     }
 
     /// At 0 FPS the preview shows no video, but still draws its title.

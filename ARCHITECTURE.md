@@ -77,6 +77,12 @@ OverviewApp (menu bar, settings scene)
   switched to or a chosen time has passed since the latest sound. The audio
   output is added to every stream, so turning the meter on or off only
   reconfigures it.
+- At 0 FPS (`isPaused`) the stream is closed and no frame is shown, so nothing is
+  captured. With the audio meter on, the stream stays open instead for its sound
+  (`isListening`), configured for as little picture as a stream can ask for, a
+  16 pixel square at most once a minute, and its frames are dropped. Switching
+  the meter on or off while paused opens or closes that stream; a higher frame
+  rate reconfigures it for the preview again.
 
 ## Sources and focus
 
