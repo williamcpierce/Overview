@@ -10,6 +10,11 @@ struct AppLogger {
         dict, category in
         dict[category] = Logger(subsystem: subsystem, category: category.rawValue)
     }
+    /// Asked whether debug lines are wanted, before one is built.
+    private static let debugGates: [Category: OSLog] = Category.allCases.reduce(into: [:]) {
+        dict, category in
+        dict[category] = OSLog(subsystem: subsystem, category: category.rawValue)
+    }
     private static let subsystem: String = Bundle.main.bundleIdentifier ?? "com.Overview"
 
     static let capture: CategoryLogger = CategoryLogger(category: .capture)
@@ -50,7 +55,7 @@ extension AppLogger {
         let function: String
 
         var fileName: String {
-            URL(fileURLWithPath: file).lastPathComponent
+            file.split(separator: "/").last.map(String.init) ?? file
         }
 
         var description: String {
@@ -58,13 +63,20 @@ extension AppLogger {
         }
     }
 
+    /// Debug lines are not kept anywhere but the system log, which drops them unless
+    /// someone is watching, so they are not even built then: the message is only
+    /// evaluated when it will be used.
     static func log(
-        _ message: String,
+        _ message: @autoclosure () -> String,
         level: Level,
         category: Category,
         location: SourceLocation
     ) {
-        let formattedMessage: String = "\(location.description) \(message)"
+        if level == .debug, let gate = debugGates[category], !gate.isEnabled(type: .debug) {
+            return
+        }
+
+        let formattedMessage: String = "\(location.description) \(message())"
         loggers[category]?.log(level: level.osLogType, "\(formattedMessage)")
 
         // Debug lines are frequent enough to push everything else out.
@@ -102,29 +114,37 @@ struct CategoryLogger {
     }
 
     private func log(
-        _ message: String,
+        _ message: @autoclosure () -> String,
         level: AppLogger.Level,
         location: AppLogger.SourceLocation = .init(file: #file, function: #function)
     ) {
-        AppLogger.log(message, level: level, category: category, location: location)
+        AppLogger.log(message(), level: level, category: category, location: location)
     }
 }
 
 extension CategoryLogger {
-    func debug(_ message: String, file: String = #file, function: String = #function) {
-        log(message, level: .debug, location: .init(file: file, function: function))
+    func debug(
+        _ message: @autoclosure () -> String, file: String = #file, function: String = #function
+    ) {
+        log(message(), level: .debug, location: .init(file: file, function: function))
     }
 
-    func error(_ message: String, file: String = #file, function: String = #function) {
-        log(message, level: .error, location: .init(file: file, function: function))
+    func error(
+        _ message: @autoclosure () -> String, file: String = #file, function: String = #function
+    ) {
+        log(message(), level: .error, location: .init(file: file, function: function))
     }
 
-    func info(_ message: String, file: String = #file, function: String = #function) {
-        log(message, level: .info, location: .init(file: file, function: function))
+    func info(
+        _ message: @autoclosure () -> String, file: String = #file, function: String = #function
+    ) {
+        log(message(), level: .info, location: .init(file: file, function: function))
     }
 
-    func warning(_ message: String, file: String = #file, function: String = #function) {
-        log(message, level: .warning, location: .init(file: file, function: function))
+    func warning(
+        _ message: @autoclosure () -> String, file: String = #file, function: String = #function
+    ) {
+        log(message(), level: .warning, location: .init(file: file, function: function))
     }
 }
 

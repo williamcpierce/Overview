@@ -29,6 +29,12 @@ final class AudioSpectrum {
     // Private State
     private let setup: FFTSetup
     private var windows: [Int: [Float]] = [:]
+    /// Working memory for the transform, kept from one buffer to the next, since a
+    /// stream delivers buffers of one length all the time.
+    private var windowed: [Float] = []
+    private var real: [Float] = []
+    private var imaginary: [Float] = []
+    private var magnitudes: [Float] = []
 
     init() {
         guard
@@ -85,9 +91,8 @@ final class AudioSpectrum {
     /// Each band's level: the loudest frequency within it, measured over the
     /// latest samples, as many as a power of two allows.
     func levels(of samples: UnsafeBufferPointer<Float>, sampleRate: Float) -> [Float] {
-        let silence = [Float](repeating: 0, count: Self.bandCount)
         guard sampleRate > 0, samples.count >= 1 << Self.minimumLog2Length else {
-            return silence
+            return [Float](repeating: 0, count: Self.bandCount)
         }
 
         let log2Length = min(
@@ -96,16 +101,18 @@ final class AudioSpectrum {
         let length = 1 << Int(log2Length)
         let window = window(length: length)
 
-        var windowed = [Float](repeating: 0, count: length)
+        if windowed.count != length {
+            windowed = [Float](repeating: 0, count: length)
+            // The transform's output, packed: the real and imaginary parts of each
+            // frequency below the highest.
+            real = [Float](repeating: 0, count: length / 2)
+            imaginary = [Float](repeating: 0, count: length / 2)
+            magnitudes = [Float](repeating: 0, count: length / 2)
+        }
         vDSP.multiply(
             UnsafeBufferPointer(rebasing: samples[(samples.count - length)...]), window,
             result: &windowed)
 
-        // The transform's output, packed: the real and imaginary parts of each
-        // frequency below the highest.
-        var real = [Float](repeating: 0, count: length / 2)
-        var imaginary = [Float](repeating: 0, count: length / 2)
-        var magnitudes = [Float](repeating: 0, count: length / 2)
         real.withUnsafeMutableBufferPointer { realPart in
             imaginary.withUnsafeMutableBufferPointer { imaginaryPart in
                 var split = DSPSplitComplex(
