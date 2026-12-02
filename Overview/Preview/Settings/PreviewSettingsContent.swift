@@ -8,7 +8,7 @@ extension InfoPopoverContent {
         title: "Capture",
         sections: [
             Section(
-                title: "Frame Rate",
+                title: "FPS",
                 text:
                     "How many times a second each preview updates. Higher rates look smoother but use more power, especially with many previews. macOS sends fewer frames while a window's content is still, so the cost depends on the source: a game or a video uses the full rate."
             ),
