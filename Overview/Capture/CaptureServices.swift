@@ -2,10 +2,7 @@
  Capture/CaptureServices.swift
  Overview
 
- Created by William Pierce on 12/27/24.
-
- A centralized service that coordinates capture-related operations,
- including permission management and stream configuration.
+ Lists the windows that can be captured, and starts and reconfigures streams.
 */
 
 import ScreenCaptureKit
@@ -14,7 +11,6 @@ import ScreenCaptureKit
 final class CaptureServices {
     // Dependencies
     private let configService: CaptureConfigurationService
-    private let availabilityService: CaptureAvailabilityService
     private let logger = AppLogger.capture
 
     // Singleton
@@ -22,34 +18,43 @@ final class CaptureServices {
 
     private init() {
         self.configService = CaptureConfigurationService()
-        self.availabilityService = CaptureAvailabilityService()
         logger.debug("Initializing capture services")
     }
 
     // MARK: - Public Interface
 
-    func getAvailableSources() async throws -> [SCWindow] {
-        try await availabilityService.getAvailableSources()
+    /// Every window ScreenCaptureKit offers, on screen or not.
+    func availableSources() async throws -> [SCWindow] {
+        do {
+            let content = try await SCShareableContent.excludingDesktopWindows(
+                false, onScreenWindowsOnly: false)
+            return content.windows
+        } catch {
+            logger.logError(error, context: "Failed to get source windows")
+            throw error
+        }
     }
 
     func startCapture(
         source: SCWindow,
+        capturesAudio: Bool,
         engine: CaptureEngine,
         frameRate: Double,
         size: CGSize
     ) async throws -> AsyncThrowingStream<CapturedFrame, Error> {
         let (config, filter) = configService.createConfiguration(
-            source, frameRate: frameRate, size: size)
+            source, capturesAudio: capturesAudio, frameRate: frameRate, size: size)
         return engine.startCapture(configuration: config, filter: filter)
     }
 
     func updateStreamConfiguration(
         source: SCWindow,
+        capturesAudio: Bool,
         stream: SCStream?,
         frameRate: Double,
         size: CGSize
     ) async throws {
         try await configService.updateConfiguration(
-            stream, source, frameRate: frameRate, size: size)
+            stream, source, capturesAudio: capturesAudio, frameRate: frameRate, size: size)
     }
 }

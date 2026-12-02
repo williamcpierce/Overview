@@ -2,10 +2,8 @@
  Preview/PreviewManager.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
- Manages the initialization and coordination of preview windows,
- handling capture system setup and source window list management.
+ State shared by every preview: the source list, edit mode and Hide All
+ Previews.
 */
 
 import Combine
@@ -21,8 +19,8 @@ final class PreviewManager: ObservableObject {
     @Published var hideAllPreviews: Bool = false
 
     // Dependencies
-    private var sourceManager: SourceManager
-    private var permissionManager: PermissionManager
+    private let sourceManager: SourceManager
+    private let permissionManager: PermissionManager
     private let logger = AppLogger.interface
 
     // Private State
@@ -40,6 +38,21 @@ final class PreviewManager: ObservableObject {
             .sink { [weak self] _ in
                 Task { await self?.updateAvailableSources(onlyIfChanged: true) }
             }
+    }
+
+    /// The menu bar icon for the previews' state: outlined while all are hidden,
+    /// with a third layer in edit mode.
+    nonisolated static func menuBarSymbol(hidingAll: Bool, editing: Bool) -> String {
+        switch (hidingAll, editing) {
+        case (false, false): return "square.2.layers.3d.top.filled"
+        case (true, false): return "square.2.layers.3d"
+        case (false, true): return "square.3.layers.3d.middle.filled"
+        case (true, true): return "square.3.layers.3d"
+        }
+    }
+
+    var menuBarSymbol: String {
+        Self.menuBarSymbol(hidingAll: hideAllPreviews, editing: editModeEnabled)
     }
 
     /// Asks for permission if needed, then lists the available sources.
@@ -80,7 +93,7 @@ final class PreviewManager: ObservableObject {
         }
 
         do {
-            let sources = try await sourceManager.getFilteredSources()
+            let sources = try await sourceManager.filteredSources()
             if onlyIfChanged && Self.listing(sources) == Self.listing(availableSources) {
                 return
             }

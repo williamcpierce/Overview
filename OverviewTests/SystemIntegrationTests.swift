@@ -72,7 +72,6 @@ final class LaunchAtLoginTests: XCTestCase {
 @MainActor
 final class ColorPanelTests: OverviewTestCase {
     func testOpeningSettingsPutsTheColorPanelBesideAndAboveThem() async throws {
-        _ = NSApplication.shared
         let permission = deniedPermissionManager()
         let sources = SourceManager(permissionManager: permission)
         let previews = PreviewManager(sourceManager: sources, permissionManager: permission)
@@ -84,8 +83,7 @@ final class ColorPanelTests: OverviewTestCase {
         let updates = UpdateManager(startingUpdater: false)
         let view = SettingsView(
             sourceManager: sources,
-            settingsManager: SettingsManager(
-                updateManager: updates, layoutManager: layouts, shortcutManager: shortcuts),
+            settingsManager: SettingsManager(layoutManager: layouts, shortcutManager: shortcuts),
             updateManager: updates, windowManager: windows, layoutManager: layouts,
             shortcutManager: shortcuts)
 

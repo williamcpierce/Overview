@@ -2,10 +2,9 @@
  Capture/CaptureCoordinator.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
- Manages the lifecycle of each screen capture operation, coordinating source
- window selection, frame processing, and state synchronization.
+ One preview's capture: starts and stops its stream, replaces a stream that
+ fails, follows the source's size, title and focus, and passes frames and audio
+ levels on.
 */
 
 import Combine
@@ -18,8 +17,13 @@ final class CaptureCoordinator: ObservableObject {
     typealias StreamSource = () async throws -> AsyncThrowingStream<CapturedFrame, Error>
 
     // Published State
-    @Published private(set) var capturedFrame: CapturedFrame?
+    /// The size of the latest frame. It changes far less often than the frames do.
+    @Published private(set) var frameSize: CGSize?
     @Published private(set) var isCapturing: Bool = false
+    /// True while the frame rate is 0: there is no frame, but `isCapturing` stays
+    /// true, so the preview stays open. The stream is closed, unless the audio
+    /// meter needs its sound (`isListening`).
+    @Published private(set) var isPaused: Bool = false
     @Published private(set) var isSourceAppFocused: Bool = false
     @Published private(set) var isSourceWindowFocused: Bool = false
     @Published private(set) var sourceWindowTitle: String?
@@ -29,19 +33,57 @@ final class CaptureCoordinator: ObservableObject {
             sourceWindowTitle = selectedSource?.title
             synchronizeSourceTitle(from: sourceManager.sourceTitles)
             sourceApplicationTitle = selectedSource?.owningApplication?.applicationName
-            Task { await synchronizeFocusState() }
+            synchronizeFocusState()
         }
     }
 
+    /// The latest frame. Not published: anything observing this coordinator would
+    /// be redrawn for every frame. The view that draws frames subscribes to `frames`.
+    private(set) var capturedFrame: CapturedFrame? {
+        didSet {
+            frames.send(capturedFrame)
+            if frameSize != capturedFrame?.size {
+                frameSize = capturedFrame?.size
+            }
+        }
+    }
+
+    /// Every frame as it arrives, and nil when the capture stops.
+    let frames = PassthroughSubject<CapturedFrame?, Never>()
+
+    /// The source application's sound while the audio meter is on: each band's
+    /// level, low to high, from 0 to 1, for each buffer that is not silent. Not
+    /// published, for the same reason as frames.
+    let audioLevels = PassthroughSubject<[Float], Never>()
+
     // Dependencies
-    private var sourceManager: SourceManager
+    private let sourceManager: SourceManager
     private let captureEngine = CaptureEngine()
     private let captureServices: CaptureServices = CaptureServices.shared
     private let logger = AppLogger.capture
 
+    /// True while paused with a stream kept open only for the audio meter. Its
+    /// frames are dropped. Not published: nothing on screen depends on it.
+    private(set) var isListening: Bool = false
+
+    /// Whether a stream is open, which a paused preview has only while listening.
+    var hasOpenStream: Bool { captureEngine.stream != nil }
+
+    /// While listening, the stream asks for as little picture as it can: a frame a
+    /// minute at most, of a few pixels. A stream cannot capture sound alone.
+    nonisolated static let listeningFrameRate: Double = 1.0 / 60
+    nonisolated static let listeningSize = CGSize(width: 16, height: 16)
+
     // Private State
     private var activeFrameProcessingTask: Task<Void, Never>?
+    /// The size the stream was last configured with, in pixels.
     private var configuredSize: CGSize?
+    /// The preview's content in pixels, as its window last reported it.
+    private var previewPixelSize: CGSize?
+    private var previewResizeTask: Task<Void, Never>?
+    /// How long a preview's size must hold before the stream follows it, so that
+    /// dragging its edge does not reconfigure the stream many times a second.
+    private let previewResizeDelay: UInt64
     private var isPreviewHidden: Bool = false
     private var recoveryAttempts: Int = 0
     private var isStarting: Bool = false
@@ -60,16 +102,21 @@ final class CaptureCoordinator: ObservableObject {
     private let streamSource: StreamSource?
     private var subscriptions = Set<AnyCancellable>()
 
+    /// The parameters after `sourceManager` let tests use a stand-in stream and
+    /// shorter waits.
     init(
         sourceManager: SourceManager,
         streamSource: StreamSource? = nil,
         recoveryDelay: UInt64 = 1_000_000_000,
-        healthyStreamDuration: TimeInterval = 5
+        healthyStreamDuration: TimeInterval = 5,
+        previewResizeDelay: UInt64 = 300_000_000
     ) {
         self.sourceManager = sourceManager
         self.streamSource = streamSource
         self.recoveryDelay = recoveryDelay
         self.healthyStreamDuration = healthyStreamDuration
+        self.previewResizeDelay = previewResizeDelay
+        captureEngine.onAudioLevels = { [weak self] levels in self?.audioLevels.send(levels) }
         setupSubscriptions()
     }
 
@@ -82,6 +129,8 @@ final class CaptureCoordinator: ObservableObject {
 
         let stopCountAtStart = stopCount
         recoveryAttempts = 0
+        if isPaused { isPaused = false }
+        isListening = false
         let stream = try await openStream()
 
         // The preview may have been closed while the stream was opening.
@@ -96,7 +145,12 @@ final class CaptureCoordinator: ObservableObject {
     }
 
     /// - Note: `streamSource` stands in for screen capture in tests.
-    private func openStream() async throws -> AsyncThrowingStream<CapturedFrame, Error> {
+    /// `listening` opens the stream with the least picture it can ask for. It is
+    /// passed, not read from `isPaused`, because a preview resuming from 0 FPS is
+    /// still paused while its stream opens, and needs its own size and rate.
+    private func openStream(listening: Bool = false) async throws
+        -> AsyncThrowingStream<CapturedFrame, Error>
+    {
         if let streamSource {
             return try await streamSource()
         }
@@ -108,19 +162,24 @@ final class CaptureCoordinator: ObservableObject {
 
         logger.debug("Starting capture for source window: '\(source.title ?? "Untitled")'")
 
-        let size = latestSize(of: source) ?? source.frame.size
+        let size = Self.streamSize(
+            source: latestSize(of: source) ?? source.frame.size, preview: previewPixelSize)
         configuredSize = size
 
         return try await captureServices.startCapture(
             source: source,
+            capturesAudio: capturesAudio,
             engine: captureEngine,
-            frameRate: frameRate,
-            size: size
+            frameRate: listening ? Self.listeningFrameRate : Self.streamFrameRate(for: frameRate),
+            size: listening ? Self.listeningSize : size
         )
     }
 
     func stopCapture() async {
         stopCount += 1
+        previewResizeTask?.cancel()
+        if isPaused { isPaused = false }
+        isListening = false
         guard isCapturing else { return }
 
         activeFrameProcessingTask?.cancel()
@@ -133,16 +192,41 @@ final class CaptureCoordinator: ObservableObject {
         logger.debug("Capture stopped")
     }
 
+    /// Follows the frame rate and the audio meter being changed.
     func updateStreamConfiguration() async {
-        guard isCapturing, let source: SCWindow = selectedSource else { return }
+        guard isCapturing, selectedSource != nil else { return }
         logger.debug("Updating stream configuration: frameRate=\(frameRate)")
 
+        if frameRate == 0 {
+            if isPaused {
+                await followAudioMeterWhilePaused()
+            } else {
+                await pauseStream()
+            }
+            return
+        }
+        if isPaused {
+            await resumeStream()
+            return
+        }
+        await reconfigureStream()
+    }
+
+    /// Applies the current settings to the open stream: the preview's, or while
+    /// listening, the least picture a stream can ask for.
+    private func reconfigureStream() async {
+        guard let source: SCWindow = selectedSource else { return }
         do {
             try await captureServices.updateStreamConfiguration(
                 source: source,
+                capturesAudio: capturesAudio,
                 stream: captureEngine.stream,
-                frameRate: frameRate,
-                size: configuredSize ?? source.frame.size
+                frameRate: isListening
+                    ? Self.listeningFrameRate : Self.streamFrameRate(for: frameRate),
+                size: isListening
+                    ? Self.listeningSize
+                    : configuredSize
+                        ?? Self.streamSize(source: source.frame.size, preview: previewPixelSize)
             )
             logger.info("Stream configuration updated successfully")
         } catch {
@@ -150,10 +234,102 @@ final class CaptureCoordinator: ObservableObject {
         }
     }
 
-    /// The rate the stream should run at now.
+    /// The chosen frame rate, or 1 while the preview is hidden if hidden previews
+    /// are slowed. 0 means no capture: the preview shows no frame.
     var frameRate: Double {
-        isPreviewHidden && Defaults[.slowHiddenPreviews] ? 1 : Defaults[.captureFrameRate]
+        let chosen = Defaults[.captureFrameRate]
+        return isPreviewHidden && Defaults[.slowHiddenPreviews] ? min(1, chosen) : chosen
     }
+
+    /// A stream cannot run at 0, so it is closed instead, and a stream that has
+    /// to open to fetch the first frame runs at 1.
+    nonisolated static func streamFrameRate(for frameRate: Double) -> Double {
+        max(1, frameRate)
+    }
+
+    /// Shows no frame, but keeps the preview. The stream is closed, unless the audio
+    /// meter is on: then it stays open for its sound, asking for as little picture
+    /// as it can.
+    private func pauseStream() async {
+        guard !isPaused else { return }
+        isPaused = true
+        capturedFrame = nil
+        previewResizeTask?.cancel()
+        if capturesAudio {
+            isListening = true
+            await reconfigureStream()
+            logger.info("Capture paused at 0 FPS, listening for the audio meter")
+        } else {
+            await closeStream()
+            logger.info("Capture paused at 0 FPS")
+        }
+    }
+
+    private func closeStream() async {
+        isListening = false
+        activeFrameProcessingTask?.cancel()
+        activeFrameProcessingTask = nil
+        await captureEngine.stopCapture()
+    }
+
+    /// Opens or closes a paused preview's stream as the audio meter is switched on
+    /// or off, so that there is no capture at 0 FPS without it.
+    private func followAudioMeterWhilePaused() async {
+        guard capturesAudio != isListening else { return }
+        guard capturesAudio else {
+            await closeStream()
+            logger.info("Stopped listening at 0 FPS")
+            return
+        }
+
+        let stopCountAtStart = stopCount
+        do {
+            // Opened with the listening settings, since the preview is paused.
+            let stream = try await openStream(listening: true)
+            guard stopCount == stopCountAtStart, isCapturing, isPaused else {
+                await captureEngine.stopCapture()
+                return
+            }
+            isListening = true
+            processFrames(from: stream)
+            logger.info("Listening at 0 FPS for the audio meter")
+        } catch {
+            logger.logError(error, context: "Failed to listen at 0 FPS")
+        }
+    }
+
+    private func resumeStream() async {
+        guard isPaused else { return }
+        if isListening, let source = selectedSource {
+            // The stream is open: it needs only the preview's settings again, at a
+            // size for the source as it is now.
+            isPaused = false
+            isListening = false
+            configuredSize = Self.streamSize(
+                source: latestSize(of: source) ?? source.frame.size, preview: previewPixelSize)
+            await reconfigureStream()
+            logger.info("Capture resumed")
+            return
+        }
+        let stopCountAtResume = stopCount
+        do {
+            let stream = try await openStream()
+            guard stopCount == stopCountAtResume, isCapturing else {
+                await captureEngine.stopCapture()
+                return
+            }
+            isPaused = false
+            processFrames(from: stream)
+            logger.info("Capture resumed")
+        } catch {
+            logger.logError(error, context: "Failed to resume capture")
+            isPaused = false
+            await recoverFromError()
+        }
+    }
+
+    /// Audio is captured only to draw the audio meter.
+    var capturesAudio: Bool { Defaults[.audioMeterEnabled] }
 
     func setPreviewHidden(_ hidden: Bool) {
         let previousRate = frameRate
@@ -161,6 +337,21 @@ final class CaptureCoordinator: ObservableObject {
 
         if frameRate != previousRate {
             Task { await updateStreamConfiguration() }
+        }
+    }
+
+    /// Called by the preview's window when its size or display changes. The
+    /// stream follows once the size has held for a moment.
+    func setPreviewPixelSize(_ size: CGSize) {
+        guard size != previewPixelSize else { return }
+        previewPixelSize = size
+
+        previewResizeTask?.cancel()
+        guard isCapturing else { return }
+        previewResizeTask = Task { [weak self, previewResizeDelay] in
+            try? await Task.sleep(nanoseconds: previewResizeDelay)
+            guard !Task.isCancelled else { return }
+            self?.resizeStream()
         }
     }
 
@@ -180,8 +371,16 @@ final class CaptureCoordinator: ObservableObject {
             do {
                 for try await frame in stream {
                     if Task.isCancelled { break }
+                    // A stream kept open at 0 FPS is there only for its sound.
+                    if isPaused { continue }
 
                     self.capturedFrame = frame
+
+                    // A capture that starts at 0 FPS needs only its first frame.
+                    if frameRate == 0 {
+                        await pauseStream()
+                        if !isListening { break }
+                    }
                 }
 
                 if !Task.isCancelled {
@@ -227,7 +426,8 @@ final class CaptureCoordinator: ObservableObject {
     /// Replaces a failed stream. `isCapturing` stays true meanwhile, so the preview
     /// neither returns to the source list nor closes while there is still hope.
     private func recoverFromError() async {
-        guard isCapturing else { return }
+        // A paused preview has a stream to replace only while listening.
+        guard isCapturing, !isPaused || isListening else { return }
 
         guard recoveryAttempts < recoveryBackoff.count else {
             logger.warning("Giving up on the capture after \(recoveryAttempts) attempts")
@@ -246,7 +446,8 @@ final class CaptureCoordinator: ObservableObject {
         await reacquireSource()
 
         do {
-            let stream = try await openStream()
+            // A paused preview is recovered only while listening.
+            let stream = try await openStream(listening: isPaused)
             guard !Task.isCancelled, isCapturing else {
                 await captureEngine.stopCapture()
                 return
@@ -263,7 +464,7 @@ final class CaptureCoordinator: ObservableObject {
     /// From PR #409 by @madejusz. If it is not listed, the old window is tried.
     func reacquireSource() async {
         guard let current = selectedSource,
-            let windows = try? await sourceManager.getFilteredSources(),
+            let windows = try? await sourceManager.filteredSources(),
             !Task.isCancelled
         else { return }
 
@@ -290,8 +491,9 @@ final class CaptureCoordinator: ObservableObject {
     // MARK: - State Synchronization
 
     private func setupSubscriptions() {
+        // Published before the value changes, so read the new value on the next turn.
         sourceManager.$focusedProcessId
-            .sink { [weak self] _ in Task { await self?.synchronizeFocusState() } }
+            .sink { [weak self] _ in Task { self?.synchronizeFocusState() } }
             .store(in: &subscriptions)
 
         sourceManager.$sourceTitles
@@ -320,28 +522,60 @@ final class CaptureCoordinator: ObservableObject {
         return (sizes ?? sourceManager.sourceSizes)[sourceID]
     }
 
+    /// The size to capture a source at: no more pixels than the preview shows,
+    /// in the source's own shape, so that the preview looks as it would at full
+    /// size. Never larger than the source in points, which was the size used
+    /// before v1.3.1, and the source's size while the preview's is unknown.
+    static func streamSize(source: CGSize, preview: CGSize?) -> CGSize {
+        guard source.width >= 1, source.height >= 1, let preview,
+            preview.width >= 1, preview.height >= 1
+        else { return source }
+
+        // Large enough to cover the preview in both directions, which matters when
+        // its shape is not locked to the source's.
+        let scale = min(1, max(preview.width / source.width, preview.height / source.height))
+        return CGSize(
+            width: max(1, (source.width * scale).rounded()),
+            height: max(1, (source.height * scale).rounded()))
+    }
+
     /// A stream keeps the size it started with, so follow the window as it is resized.
     private func followSourceSize(in sizes: [SourceManager.SourceID: CGSize]) {
-        guard isCapturing, let source = selectedSource,
+        guard let source = selectedSource, let size = latestSize(of: source, in: sizes)
+        else { return }
+        resizeStream(sourceSize: size)
+    }
+
+    /// Reconfigures the stream if the source or the preview has changed size enough.
+    private func resizeStream(sourceSize: CGSize? = nil) {
+        guard isCapturing, !isPaused, let source = selectedSource,
             let size = Self.newStreamSize(
-                configured: configuredSize, latest: latestSize(of: source, in: sizes))
+                configured: configuredSize,
+                latest: Self.streamSize(
+                    source: sourceSize ?? latestSize(of: source) ?? source.frame.size,
+                    preview: previewPixelSize))
         else { return }
 
         configuredSize = size
         Task { await updateStreamConfiguration() }
     }
 
-    private func synchronizeFocusState() async {
-        guard let selectedSource: SCWindow = selectedSource else {
-            isSourceWindowFocused = false
-            return
+    // Each value is assigned only when it differs: an assignment redraws the preview
+    // even when nothing changed, and these run whenever any window changes.
+
+    private func synchronizeFocusState() {
+        let application = selectedSource?.owningApplication
+        let windowFocused =
+            application != nil && application?.processID == sourceManager.focusedProcessId
+        let appFocused =
+            application != nil && application?.bundleIdentifier == sourceManager.focusedBundleId
+
+        if isSourceWindowFocused != windowFocused {
+            isSourceWindowFocused = windowFocused
         }
-
-        let selectedProcessId: pid_t? = selectedSource.owningApplication?.processID
-        let selectedBundleId: String? = selectedSource.owningApplication?.bundleIdentifier
-
-        isSourceWindowFocused = selectedProcessId == sourceManager.focusedProcessId
-        isSourceAppFocused = selectedBundleId == sourceManager.focusedBundleId
+        if isSourceAppFocused != appFocused {
+            isSourceAppFocused = appFocused
+        }
     }
 
     private func synchronizeSourceTitle(from titles: [SourceManager.SourceID: String]) {
@@ -350,8 +584,14 @@ final class CaptureCoordinator: ObservableObject {
         else { return }
 
         let sourceID = SourceManager.SourceID(processID: processID, windowID: source.windowID)
-        sourceWindowTitle = titles[sourceID] ?? sourceWindowTitle
-        sourceApplicationTitle = source.owningApplication?.applicationName
+        let windowTitle = titles[sourceID] ?? sourceWindowTitle
+        let applicationTitle = source.owningApplication?.applicationName
+        if sourceWindowTitle != windowTitle {
+            sourceWindowTitle = windowTitle
+        }
+        if sourceApplicationTitle != applicationTitle {
+            sourceApplicationTitle = applicationTitle
+        }
     }
 }
 

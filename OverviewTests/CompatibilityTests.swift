@@ -61,6 +61,15 @@ final class SymbolCompatibilityTests: XCTestCase {
         XCTAssertEqual(tooNew.sorted(), [])
     }
 
+    /// Chosen in code, so not found by reading the sources.
+    func testMenuBarSymbolsExistOnTheOldestSupportedSystem() throws {
+        let versions = try firstVersions()
+        for (hidingAll, editing) in [(false, false), (true, false), (false, true), (true, true)] {
+            let name = PreviewManager.menuBarSymbol(hidingAll: hidingAll, editing: editing)
+            XCTAssertLessThanOrEqual(versions[name] ?? .infinity, oldestSupported, name)
+        }
+    }
+
     func testStandInsExistWhereTheyAreUsed() throws {
         let versions = try firstVersions()
         for symbol in CompatibleSymbol.all {

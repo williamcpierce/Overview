@@ -2,9 +2,7 @@
  Settings/Components/WiggleModifier.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
- Provides an attention-getting animation for warning indicators.
+ A short wiggle that draws attention to a warning symbol.
 */
 
 import SwiftUI

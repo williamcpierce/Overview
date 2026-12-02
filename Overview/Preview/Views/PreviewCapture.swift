@@ -1,22 +1,16 @@
 /*
- Preview/Views/PreviewCaptureView.swift
+ Preview/Views/PreviewCapture.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
- Renders the captured source window content with configurable overlays for
- focus borders and window titles.
+ A capture with its overlays: focus border, title, application icon and audio
+ meter.
 */
 
-import Defaults
 import SwiftUI
 
 struct PreviewCapture: View {
     // Dependencies
     @ObservedObject private var captureCoordinator: CaptureCoordinator
-
-    // Window Settings
-    @Default(.windowOpacity) private var windowOpacity
 
     init(captureCoordinator: CaptureCoordinator) {
         self.captureCoordinator = captureCoordinator
@@ -24,8 +18,10 @@ struct PreviewCapture: View {
 
     var body: some View {
         Group {
-            if let frame: CapturedFrame = captureCoordinator.capturedFrame {
-                previewContent(for: frame)
+            if captureCoordinator.isPaused {
+                pausedPlaceholder
+            } else if captureCoordinator.frameSize != nil {
+                previewContent
             } else {
                 loadingPlaceholder
             }
@@ -39,11 +35,19 @@ struct PreviewCapture: View {
             .fill(.regularMaterial)
     }
 
-    private func previewContent(for frame: CapturedFrame) -> some View {
-        Capture(frame: frame)
+    /// At 0 FPS: the same material as the source list in place of the video, with
+    /// the same overlays as a capture.
+    private var pausedPlaceholder: some View {
+        Rectangle()
+            .fill(.regularMaterial)
             .overlay(
                 SourceIconOverlay(
                     processID: captureCoordinator.selectedSource?.owningApplication?.processID)
+            )
+            .overlay(
+                AudioMeterOverlay(
+                    captureCoordinator: captureCoordinator,
+                    isSourceFocused: captureCoordinator.isSourceWindowFocused)
             )
             .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
             .overlay(
@@ -51,6 +55,24 @@ struct PreviewCapture: View {
                     windowTitle: captureCoordinator.sourceWindowTitle,
                     applicationTitle: captureCoordinator.sourceApplicationTitle)
             )
-            .opacity(windowOpacity)
+    }
+
+    private var previewContent: some View {
+        Capture(captureCoordinator: captureCoordinator)
+            .overlay(
+                SourceIconOverlay(
+                    processID: captureCoordinator.selectedSource?.owningApplication?.processID)
+            )
+            .overlay(
+                AudioMeterOverlay(
+                    captureCoordinator: captureCoordinator,
+                    isSourceFocused: captureCoordinator.isSourceWindowFocused)
+            )
+            .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
+            .overlay(
+                TitleOverlay(
+                    windowTitle: captureCoordinator.sourceWindowTitle,
+                    applicationTitle: captureCoordinator.sourceApplicationTitle)
+            )
     }
 }

@@ -2,10 +2,8 @@
  Window/WindowInteraction.swift
  Overview
 
- Created by William Pierce on 10/13/24.
-
- Manages user interaction with preview windows, including context menus
- and edit mode toggling functionality.
+ Clicks on a preview: switching to its source, dragging in edit mode, and the
+ right-click menu.
 */
 
 import SwiftUI
@@ -48,9 +46,6 @@ struct WindowInteraction: NSViewRepresentable {
 }
 
 private final class WindowInteractionHandler: NSView, NSMenuDelegate {
-    // Dependencies
-    private let logger = AppLogger.interface
-
     // Menu Items
     private let editModeItem: NSMenuItem
     private let stopCaptureItem: NSMenuItem

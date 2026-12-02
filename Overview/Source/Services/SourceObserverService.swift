@@ -2,9 +2,9 @@
  Source/Services/SourceObserverService.swift
  Overview
 
- Created by William Pierce on 12/15/24.
-
- Provides source window state observation and notification management.
+ Tells observers when focus may have changed (another application, or one of
+ Overview's windows, became active), and ten times a second, to check window
+ titles and sizes.
 */
 
 import ScreenCaptureKit
@@ -13,10 +13,17 @@ final class SourceObserverService {
     // Dependencies
     private let logger = AppLogger.sources
 
+    /// Short enough that a preview follows its window closing or being renamed
+    /// without a visible delay.
+    static let titleCheckInterval: TimeInterval = 0.1
+
     // Private State
     private var focusObservers: [UUID: () async -> Void] = [:]
     private var titleCheckTimer: Timer?
     private var titleObservers: [UUID: () async -> Void] = [:]
+    /// Listing windows can take longer than the interval, so a check is skipped
+    /// while the last one is still running rather than piling up behind it.
+    private var isCheckingTitles: Bool = false
     private var sourceObserver: NSObjectProtocol?
     private var workspaceObserver: NSObjectProtocol?
 
@@ -70,6 +77,9 @@ final class SourceObserverService {
             NotificationCenter.default.removeObserver(observer)
         }
         titleCheckTimer?.invalidate()
+        workspaceObserver = nil
+        sourceObserver = nil
+        titleCheckTimer = nil
     }
 
     private func setupWorkspaceObserver() {
@@ -110,14 +120,24 @@ final class SourceObserverService {
         titleCheckTimer?.invalidate()
         logger.debug("Starting title check timer")
 
-        titleCheckTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
+        titleCheckTimer = Timer.scheduledTimer(
+            withTimeInterval: Self.titleCheckInterval, repeats: true
+        ) {
             [weak self] _ in
-            Task { [weak self] in
-                guard let observers = self?.titleObservers else { return }
-                for callback in observers.values {
-                    await callback()
-                }
+            Task { @MainActor [weak self] in
+                await self?.checkTitles()
             }
+        }
+    }
+
+    @MainActor
+    private func checkTitles() async {
+        guard !isCheckingTitles else { return }
+        isCheckingTitles = true
+        defer { isCheckingTitles = false }
+
+        for callback in titleObservers.values {
+            await callback()
         }
     }
 }

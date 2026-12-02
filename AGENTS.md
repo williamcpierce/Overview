@@ -49,6 +49,11 @@ xcrun swift-format lint --strict -r --configuration .swift-format Overview Overv
   view disappear, so `WindowManager.closeWindow` releases things itself.
 - **A hidden window is not a closed one.** ScreenCaptureKit keeps listing it, and
   its stream pauses without an error.
+- **Nothing per frame may be published.** An `@Published` change redraws the whole
+  preview and reapplies its window settings. Frames reach `CaptureView` through
+  `CaptureCoordinator.frames`; assign other published values only when they differ.
+- **`OverviewApp.swift` and `OverviewAppDelegate.swift` are not compiled into the
+  tests.** Logic worth testing belongs in a type in one of the app's folders.
 
 ## Do not break
 
@@ -60,7 +65,8 @@ xcrun swift-format lint --strict -r --configuration .swift-format Overview Overv
 - **A new setting** goes in `Settings/Preferences.swift`, so that reset and the
   diagnostic report include it. A test fails otherwise.
 - **Privacy.** Window titles can be personal. Nothing leaves the machine except
-  update checks, and logs are only written out when the user asks for a report.
+  checking for and downloading updates, and logs are only written out when the
+  user asks for a report.
 
 ## Releases
 

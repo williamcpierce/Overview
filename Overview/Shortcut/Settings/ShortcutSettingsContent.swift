@@ -1,62 +1,63 @@
 /*
  Shortcut/Settings/ShortcutSettingsContent.swift
  Overview
-
- Created by William Pierce on 1/13/25.
 */
 
 extension InfoPopoverContent {
-    static let shortcutActivation = InfoPopoverContent(
-        title: "Source Window Activation Keyboard Shortcuts",
+    static let allPreviewsShortcuts = InfoPopoverContent(
+        title: "All Previews",
         sections: [
             Section(
-                title: "Keyboard Shortcut Requirements",
+                title: "Setting a Shortcut",
                 text:
-                    "Each keyboard shortcut must include:\n• At least one modifier key (⌘/⌥/⌃/⇧)\n• One additional character"
+                    "Click a field and press the keys. Shortcuts work from any application; click the cross in a field to remove its shortcut."
             ),
             Section(
-                title: "Window Matching",
+                title: "Hide or Show All Previews",
                 text:
-                    "Keyboard shortcuts are matched to windows by their exact title. If multiple windows share the same title, behavior may be unpredictable."
+                    "Hides every preview, and shows them again on the next press. The same as Hide All Previews in the menu bar."
             ),
             Section(
-                title: "Window Cycling",
+                title: "Hold to Edit Previews",
                 text:
-                    "When using shortcuts with multiple window titles, pressing the shortcut repeatedly will cycle through the windows in order. If one of the windows in the list is currently active, cycling will start from the next window in the sequence."
+                    "Turns on edit mode while the keys are held, to move and resize previews, and turns it off when they are released."
             ),
-        ],
-        isWarning: false
+        ]
     )
 
-    static let shortcutWindowTitles = InfoPopoverContent(
-        title: "Multiple Window Titles",
+    static let windowShortcuts = InfoPopoverContent(
+        title: "Window Shortcuts",
         sections: [
             Section(
-                title: "Entering Multiple Titles",
+                title: "Previewed Applications",
                 text:
-                    "You can specify multiple window titles for a single shortcut by separating them with commas."
+                    "Switch to the Next and Switch to the Previous go to the application of the next or previous preview, from top to bottom and then left to right on screen. Several previews of one application count as one stop."
             ),
             Section(
-                title: "Exact Titles",
+                title: "Windows by Title",
                 text:
-                    "A title must match the window's title exactly, including capitals and punctuation. Use \"Add open window\" to avoid typing it. If a title contains a comma, fix it with the pencil button. An application's name also works, and is used when no window has that title."
+                    "Each of these shortcuts switches to a window by its title, from any application. Click a shortcut's field and press the keys to set it."
             ),
             Section(
-                title: "Title Matching",
+                title: "Adding",
                 text:
-                    "When activated, the shortcut cycles through windows in the order they are listed. If one of the windows is currently active, cycling starts from the next window in the list."
+                    "Type one or more window titles, separated by commas, or choose open windows under \"Add an open window's title\" to avoid typing them. Then click Add, or press Return, and set the keys in the new row."
             ),
             Section(
-                title: "Example",
+                title: "Matching",
                 text:
-                    "Input: \"Overview, Project Notes, Design\"\nWith \"Project Notes\" active, pressing the shortcut will focus \"Design\", and pressing it again will focus \"Overview\"."
+                    "A title must match a window's title exactly, including capitals and punctuation. If no window has that title, an application with that name is used instead. If several windows share a title, any of them may be chosen."
             ),
             Section(
-                title: "Formatting Tips",
+                title: "Several Titles",
                 text:
-                    "• Separate titles with commas\n• Trim any extra spaces\n• Ensure window titles match exactly"
+                    "Each press switches to the next title in the list after the window you are using, going back to the start after the last. With \"Overview, Project Notes, Design\" and \"Project Notes\" in use, the shortcut switches to \"Design\", and pressing it again to \"Overview\"."
             ),
-        ],
-        isWarning: false
+            Section(
+                title: "Editing",
+                text:
+                    "The switch turns a shortcut off without deleting it. The ⋯ menu edits its titles and their order, edits them as JSON, or deletes the shortcut. A title that contains a comma can be added there."
+            ),
+        ]
     )
 }

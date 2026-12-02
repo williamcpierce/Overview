@@ -2,9 +2,7 @@
  Source/Services/SourceFocusService.swift
  Overview
 
- Created by William Pierce on 12/15/24.
-
- Manages source window focus operations and application activation.
+ Brings a source's application to the front, by window or by title.
 */
 
 import ScreenCaptureKit

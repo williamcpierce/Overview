@@ -10,8 +10,11 @@ import XCTest
 final class SourceListTests: LivePreviewTestCase {
     /// Issue #404.
     func testTheListFollowsWindowsOpeningAndClosing() async throws {
+        let firstVersion = previews.sourceListVersion
         _ = try openPreview()
-        try await Task.sleep(nanoseconds: 500_000_000)
+        try await waitUntil("the preview lists its sources") {
+            previews.sourceListVersion != firstVersion
+        }
 
         let name = "Opened Later \(UUID().uuidString)"
         var later: NSWindow? = openTarget(name)
@@ -131,7 +134,7 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         try await waitForPicture(of: preview, "shown") { showsRed($0) }
     }
 
-    /// Issue #246, and the upper and lower title positions.
+    /// Issue #246, and the top and bottom title positions.
     func testTheTitleAppearsWhereItIsPlaced() async throws {
         _ = openTarget("A Title")
         let (preview, _) = try await startShowing("A Title")
@@ -154,7 +157,7 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
             }
         }
 
-        Defaults[.sourceTitleLocation] = false
+        Defaults[.sourceTitleAtTop] = false
         try await waitForPicture(of: preview, "title at the bottom") {
             titleIsIn(2, lower, $0)
         }
@@ -190,6 +193,66 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         try await waitForPicture(of: preview, "the icon appears") { covered($0) > 0.2 }
     }
 
+    /// Issue #25. The test process plays no sound, so levels are sent as a stream
+    /// would send them.
+    func testTheAudioMeterShowsTheSourcesSound() async throws {
+        Defaults[.audioMeterColor] = .blue
+        _ = openTarget("Loud")
+        let (preview, coordinator) = try await startShowing("Loud")
+        try XCTSkipIf(
+            coordinator.isSourceWindowFocused,
+            "The test process is in front, so the meter rightly keeps none of its sound")
+        /// Pixels in the left corner on the given side, away from the title, that are
+        /// the live bars' blue, or with `faint`, at least bluer than red.
+        func meterPixels(_ image: NSBitmapImageRep, atTop: Bool, faint: Bool = false) -> Int {
+            let width = image.pixelsWide
+            let height = image.pixelsHigh
+            let rows = atTop ? 0..<(height / 4) : (height * 3 / 4)..<height
+            return rows.reduce(0) { count, row in
+                count
+                    + (0..<(width / 6)).filter { column in
+                        let color =
+                            image.colorAt(x: column, y: row)?.usingColorSpace(.sRGB) ?? .clear
+                        return faint
+                            ? color.blueComponent > color.redComponent + 0.1
+                            : isMostly(.blue, color)
+                    }.count
+            }
+        }
+        var sending = true
+        let sound = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            Task { @MainActor in
+                if sending { coordinator.audioLevels.send([1, 1, 1, 1]) }
+            }
+        }
+        defer { sound.invalidate() }
+
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await waitForPicture(of: preview, "no meter while it is off") {
+            meterPixels($0, atTop: false) == 0
+        }
+
+        Defaults[.audioMeterEnabled] = true
+        try await waitForPicture(of: preview, "the bars rise") {
+            meterPixels($0, atTop: false) > 20
+        }
+
+        Defaults[.sourceTitleAtTop] = false
+        try await waitForPicture(of: preview, "the bars move away from the title") {
+            meterPixels($0, atTop: true) > 20 && meterPixels($0, atTop: false) == 0
+        }
+
+        sending = false
+        try await waitForPicture(of: preview, "the live bars fall in silence") {
+            meterPixels($0, atTop: true) == 0
+        }
+        // Well after the live bars have gone, the faint peaks still say who it was.
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        try await waitForPicture(of: preview, "the peaks stay after the sound") {
+            meterPixels($0, atTop: true) == 0 && meterPixels($0, atTop: true, faint: true) > 20
+        }
+    }
+
     /// Issue #151, measured on the real stream.
     func testHiddenPreviewsCanRunAtALowerFrameRate() async throws {
         let target = openTarget("Busy")
@@ -204,28 +267,30 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         }
         defer { animation.invalidate() }
 
-        func framesInTwoSeconds() async throws -> Int {
-            try await Task.sleep(nanoseconds: 1_500_000_000)
+        /// Frames delivered in a second and a half, once the stream has settled.
+        func framesInASecondAndAHalf(frameRate: Double) async throws -> Int {
+            try await waitUntil("the stream runs at \(frameRate) a second") {
+                coordinator.frameRate == frameRate
+            }
+            try await Task.sleep(nanoseconds: 500_000_000)
             var count = 0
-            let watching = coordinator.$capturedFrame.dropFirst().sink { _ in count += 1 }
-            try await Task.sleep(nanoseconds: 2_000_000_000)
+            let watching = coordinator.frames.sink { _ in count += 1 }
+            try await Task.sleep(nanoseconds: 1_500_000_000)
             watching.cancel()
             return count
         }
 
         previews.hideAllPreviews = true
-        let unchanged = try await framesInTwoSeconds()
-        XCTAssertGreaterThan(unchanged, 10, "off by default")
+        let unchanged = try await framesInASecondAndAHalf(frameRate: Defaults[.captureFrameRate])
+        XCTAssertGreaterThan(unchanged, 7, "off by default")
 
         Defaults[.slowHiddenPreviews] = true
-        let slowed = try await framesInTwoSeconds()
-        XCTAssertLessThanOrEqual(slowed, 4, "about one a second while hidden")
-        XCTAssertEqual(coordinator.frameRate, 1)
+        let slowed = try await framesInASecondAndAHalf(frameRate: 1)
+        XCTAssertLessThanOrEqual(slowed, 3, "about one a second while hidden")
 
         previews.hideAllPreviews = false
-        let restored = try await framesInTwoSeconds()
-        XCTAssertGreaterThan(restored, 10, "full rate again once shown")
-        XCTAssertEqual(coordinator.frameRate, Defaults[.captureFrameRate])
+        let restored = try await framesInASecondAndAHalf(frameRate: Defaults[.captureFrameRate])
+        XCTAssertGreaterThan(restored, 7, "full rate again once shown")
     }
 
     /// Issue #253, as drawn on this version of macOS.
@@ -254,6 +319,60 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
 
         Defaults[.keepPreviewsOnTop] = true
         try await waitUntil("on top again") { preview.level == .statusBar + 1 }
+    }
+
+    /// Opacity fades the whole window, so overlays hide the picture beneath them as
+    /// they do when opaque, and it holds at 0 FPS, where there is no video.
+    func testOpacityFadesTheWholeWindowAtAnyFrameRate() async throws {
+        _ = openTarget("Opacity")
+        let (preview, coordinator) = try await startShowing("Opacity")
+        func isAt(_ opacity: CGFloat) -> Bool { abs(preview.alphaValue - opacity) < 0.001 }
+        try await waitUntil("the default opacity") { isAt(0.95) }
+
+        Defaults[.windowOpacity] = 0.5
+        try await waitUntil("half opacity", timeout: 2) { isAt(0.5) }
+
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("paused") { coordinator.isPaused }
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertTrue(isAt(0.5), "still half at 0 FPS")
+
+        Defaults[.windowOpacity] = 0.8
+        try await waitUntil("changed at 0 FPS", timeout: 2) { isAt(0.8) }
+    }
+
+    /// Each window setting reaches open previews when it changes, not at the next
+    /// change of something else. Previews no longer redraw for every frame, which
+    /// used to hide that these were not watched.
+    ///
+    /// Issues #203 and #209: settings reaching open previews.
+    func testWindowSettingsApplyToOpenPreviewsStraightAway() async throws {
+        _ = openTarget("Settings")
+        let (preview, _) = try await startShowing("Settings")
+        try await waitUntil("a shadow by default") { preview.hasShadow }
+        // A new preview redraws while it takes its source's shape, which would apply
+        // any setting. Wait until it is still.
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+
+        Defaults[.windowShadowEnabled] = false
+        try await waitUntil("the shadow goes", timeout: 2) { !preview.hasShadow }
+
+        Defaults[.assignPreviewsToAllDesktops] = true
+        try await waitUntil("on all desktops", timeout: 2) {
+            preview.collectionBehavior.contains(.canJoinAllSpaces)
+        }
+
+        Defaults[.managedByMissionControl] = false
+        try await waitUntil("hidden in Mission Control", timeout: 2) {
+            preview.collectionBehavior.contains(.transient)
+                && !preview.collectionBehavior.contains(.managed)
+        }
+
+        Defaults[.managedByMissionControl] = true
+        try await waitUntil("shown in Mission Control again", timeout: 2) {
+            preview.collectionBehavior.contains(.managed)
+                && !preview.collectionBehavior.contains(.transient)
+        }
     }
 
     /// Issues #360 and #221.

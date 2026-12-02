@@ -1,4 +1,8 @@
+import Combine
 import Defaults
+import KeyboardShortcuts
+import ScreenCaptureKit
+import Sparkle
 import XCTest
 
 /// Checks on files and defaults that releases depend on.
@@ -45,6 +49,8 @@ final class ConfigurationTests: OverviewTestCase {
     }
 
     /// A changed default silently changes behavior for users who never set it.
+    ///
+    /// Issues #189 and #418: defaults, including update checks on by default.
     func testDefaultSettings() {
         XCTAssertEqual(Defaults[.captureFrameRate], 10)
         XCTAssertEqual(Defaults[.windowOpacity], 0.95)
@@ -52,6 +58,7 @@ final class ConfigurationTests: OverviewTestCase {
         XCTAssertEqual(Defaults[.defaultWindowHeight], 162)
         XCTAssertTrue(Defaults[.syncAspectRatio])
         XCTAssertTrue(Defaults[.createOnLaunch])
+        XCTAssertFalse(Defaults[.showInDock])
         XCTAssertTrue(Defaults[.saveWindowsOnQuit])
         XCTAssertTrue(Defaults[.restoreWindowsOnLaunch])
         XCTAssertFalse(Defaults[.closeOnCaptureStop])
@@ -63,6 +70,10 @@ final class ConfigurationTests: OverviewTestCase {
         XCTAssertTrue(Defaults[.titleFilterTerms].isEmpty)
         XCTAssertTrue(Defaults[.groupSourcesByApplication])
         XCTAssertFalse(Defaults[.sourceIconEnabled])
+        XCTAssertFalse(Defaults[.audioMeterEnabled], "audio is captured only on request")
+        XCTAssertEqual(Defaults[.audioMeterHold], .untilSwitchedTo)
+        XCTAssertEqual(Defaults[.audioMeterSize], .small)
+        XCTAssertEqual(Defaults[.audioMeterBackgroundOpacity], 0.35)
         XCTAssertFalse(Defaults[.slowHiddenPreviews])
         XCTAssertFalse(Defaults[.enableBetaUpdates], "stable releases only, unless asked")
         XCTAssertTrue(Defaults[.rememberPreviewSources])
@@ -79,5 +90,59 @@ final class ConfigurationTests: OverviewTestCase {
             XCTFail("expected a refusal")
         } catch {}
         XCTAssertEqual(denied.permissionStatus, .unknown)
+    }
+}
+
+/// Issue #291.
+final class UpdateChannelTests: XCTestCase {
+    func testBetaChannelIsOfferedOnlyOnRequest() {
+        let channels = UpdateChannels()
+        let updater = SPUStandardUpdaterController(
+            startingUpdater: false, updaterDelegate: channels, userDriverDelegate: nil
+        ).updater
+        defer { Defaults.reset(.enableBetaUpdates) }
+
+        Defaults[.enableBetaUpdates] = false
+        XCTAssertEqual(channels.allowedChannels(for: updater), [])
+        Defaults[.enableBetaUpdates] = true
+        XCTAssertEqual(channels.allowedChannels(for: updater), ["beta"])
+    }
+}
+
+@MainActor
+final class PermissionRequestTests: OverviewTestCase {
+    /// A second caller must wait for the answer, not carry on as if allowed.
+    ///
+    /// Issue #273: permission requests are not repeated.
+    func testCallersShareOneRequest() async throws {
+        var requests = 0
+        let manager = PermissionManager(accessCheck: {
+            requests += 1
+            try await Task.sleep(nanoseconds: 200_000_000)
+            throw PermissionError.permissionDenied
+        })
+
+        let first = Task { try await manager.ensurePermission() }
+        let second = Task { try await manager.ensurePermission() }
+
+        for attempt in [first, second] {
+            do {
+                try await attempt.value
+                XCTFail("neither caller was given permission")
+            } catch {}
+        }
+        XCTAssertEqual(requests, 1)
+    }
+}
+
+/// Issue #370: the install toggle shows off when automatic checks are off.
+@MainActor
+final class UpdateToggleTests: XCTestCase {
+    func testDownloadToggleShowsOffWhileChecksAreOff() {
+        let on = UpdateSettingsSection.downloadToggleIsOn
+        XCTAssertTrue(on(true, true))
+        XCTAssertFalse(on(true, false))
+        XCTAssertFalse(on(false, true), "the saved choice is hidden, not discarded")
+        XCTAssertFalse(on(false, false))
     }
 }

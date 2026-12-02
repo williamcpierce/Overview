@@ -9,7 +9,8 @@
 import ServiceManagement
 import SwiftUI
 
-/// The parts of `SMAppService` that Overview uses.
+/// The parts of `SMAppService` that Overview uses, so that tests can stand in for
+/// the login item service.
 protocol LoginItem {
     var status: SMAppService.Status { get }
     func register() throws

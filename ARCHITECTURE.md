@@ -35,13 +35,18 @@ OverviewApp (menu bar, settings scene)
 | `Shortcut` | Global shortcuts, cycling, editing titles |
 | `Source` | Listing, filtering, matching and focusing source windows |
 | `Update` | Sparkle |
-| `Window` | Preview window creation, placement, behaviour and storage |
+| `Window` | Preview window creation, placement, behavior and storage |
 
 ## Capture
 
-`CaptureCoordinator` owns one preview's capture and publishes frames and state.
+`CaptureCoordinator` owns one preview's capture and publishes its state.
 `CaptureEngine` owns one `SCStream` and delivers it as an `AsyncThrowingStream`.
 
+- Frames are not published state. Each one goes through `frames` to
+  `CaptureView`, which puts its surface on its own layer. Published state
+  redraws the whole preview, its overlays and window settings, so only the frame
+  size is published, when it changes. The same goes for titles and focus: a value
+  is assigned only when it differs.
 - A start in progress is abandoned if the capture is stopped meanwhile.
 - On a recoverable error the stream is replaced, up to three times, without
   leaving the capturing state. The attempts wait one, two and five seconds, and
@@ -50,14 +55,41 @@ OverviewApp (menu bar, settings scene)
   same application). A stream that ran for five seconds before failing starts
   the attempts afresh; one that fails sooner counts as a failed attempt. Frames
   are no guide, since a still window sends none.
+- A stream is sized for the preview, not the source: no more pixels than the
+  preview window shows, in the source's shape, and never more than the source's
+  size in points (`CaptureCoordinator.streamSize`). The window manager reports
+  each preview's size in pixels when it is created, resized or moved to a display
+  with another scale.
 - A stream keeps the size it began with, so the coordinator reconfigures it when
-  the source window is resized.
+  the source window is resized, and when a preview's size has held for 0.3
+  seconds, so that dragging an edge does not reconfigure it continuously.
 - A hidden preview can run at one frame a second (a setting).
+- With the audio meter on, the stream also captures the audio of the source
+  window's application, one channel at a low rate, leaving out Overview's own.
+  On the stream's audio queue, each buffer is transformed into frequencies and
+  reduced to four bands, low to high, each the loudest frequency in it on a
+  decibel scale (`AudioSpectrum`). Only buffers that are not silent reach the
+  main actor. Their levels go through `CaptureCoordinator.audioLevels`, not
+  published state, to the meter's own layers, which hold each level a moment and
+  let it fall by themselves, since a silent application sends nothing. Fainter
+  bars keep each band's peak after the sound ends (`AudioMeterPeaks`), so that
+  the preview still says which client made it, until its application is
+  switched to or, with a timed hold, until that time has passed since the latest
+  sound, whatever is in use. Cleared peaks fade with the plate behind them. The
+  audio output is added to every stream, so turning the meter on or off only
+  reconfigures it.
+- At 0 FPS (`isPaused`) the stream is closed and no frame is shown, so nothing is
+  captured. With the audio meter on, the stream stays open instead for its sound
+  (`isListening`), configured for as little picture as a stream can ask for, a
+  16 pixel square at most once a minute, and its frames are dropped. Switching
+  the meter on or off while paused opens or closes that stream; a higher frame
+  rate reconfigures it for the preview again.
 
 ## Sources and focus
 
-`SourceManager` polls the window list once a second and publishes titles and
-sizes, only when they change. Focus changes come from `NSWorkspace`.
+`SourceManager` polls the window list ten times a second and publishes titles and
+sizes, only when they change. A poll still running when the next is due is not
+doubled up. Focus changes come from `NSWorkspace`.
 
 Focus is known per process, not per window. Switching to a source activates its
 application; raising one particular window would need Accessibility permission,
@@ -69,9 +101,40 @@ Window shortcuts match an exact window title first, then an application name.
 
 `PreviewWindow` is borderless, so it cannot become key, and it may be placed
 anywhere on the displays, including over the menu bar and Dock.
-`WindowAccessor` applies window settings (level, spaces, shadow, aspect ratio)
-whenever the preview's SwiftUI view updates. `WindowInteraction` handles clicks,
-dragging and the right-click menu in AppKit.
+`WindowAccessor` applies window settings (level, desktops, Mission Control, shadow, aspect ratio)
+whenever the preview's SwiftUI view updates, which is on a change of setting,
+focus or state, not on every frame. So every window setting it applies is
+observed by `PreviewView` and passed in; one read from storage inside it would
+wait for an unrelated change.
+
+`WindowManager` keeps the open previews. Closing one removes it from its lists
+at once and stops its capture afterwards, so saving or cycling straight after a
+close leaves it out. Layouts and saved previews are collected from that list.
+
+`WindowInteraction` handles clicks, dragging and the right-click menu in AppKit.
+
+## Layouts that open with their windows
+
+A layout can open each of its previews by itself whenever the preview's window
+appears (`Layout.opensWithWindows`), for clients of a game that come and go.
+`WindowManager` does this; `LayoutFollowing` decides which entries need a preview,
+from lists alone, so it is tested without windows.
+
+- A window is matched to an entry as a saved source is: same application, then
+  title, preferring the same window ID. Windows already shown are left out before
+  matching, so two entries with one title, such as two game clients that have not
+  logged in, each get their own window.
+- An entry is not opened again for the window it last opened for. A preview the user
+  closes therefore stays closed until its window has gone and come back.
+- Closing follows "Close a preview when its capture stops". With it on, the preview
+  closes with its window. With it off, the preview waits on the source list, and is
+  used again when the window comes back, so it is not doubled.
+- A pass runs when the window list changes, a layout changes, a capture stops, and
+  once the saved previews have been opened. It waits while saved previews are still
+  looking for their windows, which could otherwise get a second preview.
+- The previews are ordinary ones: saved on quit, in layouts, and closed by applying
+  one. Where they open is edited like any layout: arrange them and update it, or
+  edit its JSON.
 
 ## Persistence
 
@@ -79,9 +142,10 @@ Everything is in user defaults, through the Defaults package.
 
 - Preferences are declared in each feature's `*SettingsKeys.swift` and listed in
   `Settings/Preferences.swift`.
-- Layouts, shortcuts and open windows are JSON. `StoredJSON` copies anything it
-  cannot read to `<key>.unreadable` before it can be overwritten.
-- A saved window may remember its source (`SavedSource`). It is matched only
+- Layouts, shortcuts and open windows (`SavedWindow`) are JSON, read through
+  `StoredJSON`, which copies anything it cannot read to `<key>.unreadable`
+  before it can be overwritten.
+- A `SavedWindow` may remember its source (`SavedSource`). It is matched only
   within the same application: the same window with the same title, then any
   window with that title, then the same window ID. IDs are reused after a
   restart, so the title comes first.
@@ -107,6 +171,6 @@ Production code uses the defaults; tests pass substitutes.
 ## Known limits
 
 - `WindowServices`, `SourceServices` and `CaptureServices` are singletons.
-- The settings window is recognised by its traits, since SwiftUI offers no handle
+- The settings window is recognized by its traits, since SwiftUI offers no handle
   to it (`NSWindow.isSettingsWindow`).
 - The source list is polled; there is no system notification for new windows.

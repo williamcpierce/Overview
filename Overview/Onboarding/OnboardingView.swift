@@ -1,8 +1,6 @@
 /*
  Onboarding/OnboardingView.swift
  Overview
-
- Created by William Pierce on 2/23/25.
 */
 
 import SwiftUI
@@ -78,7 +76,7 @@ struct OnboardingView: View {
                 icon: "rectangle.dashed",
                 title: "Screen Recording",
                 description:
-                    "This permission is needed to show live previews and titles of open windows",
+                    "This permission is needed to show live previews and titles of open windows.",
                 state: coordinator.screenRecordingPermission,
                 action: coordinator.openScreenRecordingPreferences,
                 requestPermission: coordinator.requestScreenRecordingPermission
@@ -108,7 +106,7 @@ struct OnboardingView: View {
                 .padding(.bottom, 8)
 
             Text(
-                "When you click the button below, Overview will move to the menu bar to run in the background"
+                "When you click the button below, Overview moves to the menu bar and runs in the background."
             )
             .font(.body)
             .foregroundColor(.secondary)
@@ -169,7 +167,7 @@ struct PermissionRow: View {
     let icon: String
     let title: String
     let description: String
-    let state: OnboardingCoordinator.PermissionStatus
+    let state: PermissionStatus
     let action: () -> Void
     let requestPermission: () -> Void
 
@@ -208,7 +206,7 @@ struct PermissionRow: View {
                     Button("Check Permission") {
                         requestPermission()
                     }
-                    Button("Open Preferences...") {
+                    Button("Open System Settings…") {
                         action()
                     }
                 }

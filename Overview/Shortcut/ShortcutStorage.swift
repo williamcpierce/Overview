@@ -1,8 +1,6 @@
 /*
  Shortcut/ShortcutStorage.swift
  Overview
-
- Created by William Pierce on 2/16/25.
 */
 
 import Defaults
@@ -29,9 +27,7 @@ final class ShortcutStorage: ObservableObject {
     // MARK: - Public Methods
 
     func createShortcut(windowTitles: [String]) -> Shortcut? {
-        let shortcutName = KeyboardShortcuts.Name("windowShortcut_\(UUID().uuidString)")
-
-        let shortcut = Shortcut(windowTitles: windowTitles, shortcutName: shortcutName)
+        let shortcut = Shortcut(windowTitles: windowTitles, shortcutName: Self.newName())
         shortcuts.append(shortcut)
 
         logger.info(
@@ -92,6 +88,10 @@ final class ShortcutStorage: ObservableObject {
     }
 
     // MARK: - Private Methods
+
+    private static func newName() -> KeyboardShortcuts.Name {
+        KeyboardShortcuts.Name("windowShortcut_\(UUID().uuidString)")
+    }
 
     private func saveShortcuts() {
         do {

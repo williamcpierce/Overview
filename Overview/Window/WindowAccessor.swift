@@ -2,18 +2,18 @@
  Window/WindowAccessor.swift
  Overview
 
- Created by William Pierce on 1/12/25.
-
- Manages window state synchronization through SwiftUI's NSViewRepresentable interface.
+ Applies the window settings of a preview to its window whenever the preview's
+ view updates. SwiftUI offers no other way to reach the window.
 */
 
-import Defaults
 import SwiftUI
 
 struct WindowAccessor: NSViewRepresentable {
     // Constants
     private struct Constants {
-        static let throttleInterval: TimeInterval = 0.1
+        /// Window settings follow the edit state after this delay, once SwiftUI
+        /// has finished laying out the window.
+        static let settleDelay: TimeInterval = 0.1
     }
 
     // Dependencies
@@ -23,6 +23,13 @@ struct WindowAccessor: NSViewRepresentable {
     let syncAspectRatio: Bool
     let aspectAdjustsWidth: Bool
     let keepPreviewsOnTop: Bool
+    // Passed in rather than read here: this view updates only when its values
+    // change, so a setting read from storage would wait for something else to.
+    let hasShadow: Bool
+    /// The whole window's opacity, so the picture and its overlays fade as one.
+    let alphaValue: CGFloat
+    let showsInMissionControl: Bool
+    let showsOnAllDesktops: Bool
     private let configService = WindowServices.shared.windowConfiguration
     private let aspectService = WindowServices.shared.windowAspect
     private let logger = AppLogger.interface
@@ -56,7 +63,7 @@ struct WindowAccessor: NSViewRepresentable {
     private func synchronizeWindowState(_ window: NSWindow) {
         synchronizeEditableState(window)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + Constants.throttleInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Constants.settleDelay) {
             synchronizeLayoutAndBehavior(window)
         }
     }
@@ -64,11 +71,17 @@ struct WindowAccessor: NSViewRepresentable {
     private func synchronizeEditableState(_ window: NSWindow) {
         configService.updateResizability(window, isEditable: previewManager.editModeEnabled)
         configService.updateMovability(window, isMovable: previewManager.editModeEnabled)
+        if window.alphaValue != alphaValue {
+            window.alphaValue = alphaValue
+        }
     }
 
     private func synchronizeLayoutAndBehavior(_ window: NSWindow) {
         window.level = configService.previewLevel(keepOnTop: keepPreviewsOnTop)
-        window.hasShadow = Defaults[.windowShadowEnabled]
+        if window.hasShadow != hasShadow {
+            window.hasShadow = hasShadow
+            window.invalidateShadow()
+        }
 
         aspectService.synchronizeAspectRatio(
             for: window,
@@ -78,14 +91,7 @@ struct WindowAccessor: NSViewRepresentable {
             adjustsWidth: aspectAdjustsWidth
         )
 
-        configService.updateMissionControl(window, isManaged: Defaults[.managedByMissionControl])
-
-        var currentBehavior = window.collectionBehavior
-        if Defaults[.assignPreviewsToAllDesktops] {
-            currentBehavior.insert(.canJoinAllSpaces)
-        } else {
-            currentBehavior.remove(.canJoinAllSpaces)
-        }
-        window.collectionBehavior = currentBehavior
+        configService.updateMissionControl(window, isManaged: showsInMissionControl)
+        configService.updateAllDesktops(window, joinsAll: showsOnAllDesktops)
     }
 }

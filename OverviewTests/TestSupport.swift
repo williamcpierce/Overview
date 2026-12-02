@@ -8,6 +8,8 @@ import XCTest
 class OverviewTestCase: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
+        // Windows, menus and the color panel need the application object.
+        _ = NSApplication.shared
         try resetDefaults()
     }
 
@@ -47,7 +49,6 @@ class OverviewTestCase: XCTestCase {
     }
 
     func renderView(_ view: some View, named name: String, size: NSSize) throws {
-        _ = NSApplication.shared
         let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled],

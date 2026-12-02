@@ -1,8 +1,6 @@
 /*
  Update/Settings/UpdateSettingsContent.swift
  Overview
-
- Created by William Pierce on 2/4/25.
 */
 
 extension InfoPopoverContent {
@@ -10,26 +8,25 @@ extension InfoPopoverContent {
         title: "Software Updates",
         sections: [
             Section(
-                title: "Automatic Check Settings",
+                title: "Automatic Checks",
                 text:
-                    "When enabled, Overview will periodically check for new versions in the background. This is recommended to ensure you have the latest features and security updates."
+                    "Overview checks for a new version about once a day and offers it when there is one. Checking for and downloading updates are the only times Overview connects to the internet."
             ),
             Section(
-                title: "Automatic Download Settings",
+                title: "Automatic Downloads",
                 text:
-                    "If automatic checking is enabled, Overview can also automatically download updates when they're available. You'll still be notified before installation."
+                    "If automatic checking is on, Overview can also download updates in the background and install them the next time it quits, without asking."
             ),
             Section(
                 title: "Beta Updates",
                 text:
-                    "Enable this option to receive beta versions of Overview. Beta versions may include new features but might be less stable than regular releases."
+                    "Also offer test versions of Overview before they are released to everyone. They may be less reliable than regular releases."
             ),
             Section(
-                title: "Manual Updates",
+                title: "Check Now",
                 text:
-                    "You can always check for updates manually using the \"Check Now\" button, even if automatic checking is disabled."
+                    "Checks straight away, even if automatic checking is off. Also in the menu bar, under Help."
             ),
-        ],
-        isWarning: false
+        ]
     )
 }

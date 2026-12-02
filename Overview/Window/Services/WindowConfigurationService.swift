@@ -2,10 +2,8 @@
  Window/Services/WindowConfigurationService.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
- Manages window configuration and style application, separating window
- creation logic from management concerns.
+ Creates preview windows and sets how they behave: level, editing, Mission
+ Control and desktops.
 */
 
 import SwiftUI
@@ -78,18 +76,36 @@ final class WindowConfigurationService {
         logger.debug("Window movability updated: movable=\(isMovable)")
     }
 
-    func updateMissionControl(_ window: NSWindow, isManaged: Bool) {
-        let currentlyManaged: Bool = window.collectionBehavior.contains(.managed)
+    func updateAllDesktops(_ window: NSWindow, joinsAll: Bool) {
+        guard window.collectionBehavior.contains(.canJoinAllSpaces) != joinsAll else { return }
 
-        guard isManaged != currentlyManaged else { return }
-
-        if isManaged {
-            window.collectionBehavior.insert(.managed)
+        if joinsAll {
+            window.collectionBehavior.insert(.canJoinAllSpaces)
         } else {
-            window.collectionBehavior.remove(.managed)
+            window.collectionBehavior.remove(.canJoinAllSpaces)
         }
+        logger.debug("All desktops updated: joinsAll=\(joinsAll)")
+    }
 
+    /// Shown in Mission Control like an ordinary window, or hidden while it is
+    /// open. Both are set explicitly: without either, macOS decides by the window's
+    /// level, so for previews kept on top, removing `.managed` changed nothing.
+    func updateMissionControl(_ window: NSWindow, isManaged: Bool) {
+        let behavior = Self.behavior(window.collectionBehavior, showsInMissionControl: isManaged)
+        guard behavior != window.collectionBehavior else { return }
+
+        window.collectionBehavior = behavior
         logger.debug("Mission Control management updated: managed=\(isManaged)")
+    }
+
+    /// The behaviors are mutually exclusive; AppKit raises an exception for two.
+    static func behavior(
+        _ behavior: NSWindow.CollectionBehavior, showsInMissionControl: Bool
+    ) -> NSWindow.CollectionBehavior {
+        var result = behavior
+        result.remove([.managed, .transient, .stationary])
+        result.insert(showsInMissionControl ? .managed : .transient)
+        return result
     }
 
     // MARK: - Private Methods

@@ -44,6 +44,27 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// A small preview of a large window does not capture every pixel of it: the
+    /// stream is sized for what the preview can show, and follows its resizing.
+    func testTheStreamIsSizedForThePreview() async throws {
+        _ = openTarget("Large", size: NSSize(width: 800, height: 400))
+        let (preview, coordinator) = try await startShowing(
+            "Large", at: NSRect(x: 500, y: 450, width: 200, height: 100))
+        let scale = preview.backingScaleFactor
+        func surfaceWidth() -> Double { Double(coordinator.capturedFrame?.surface?.width ?? 0) }
+
+        try await waitUntil("frames match the small preview", timeout: 10) {
+            abs(surfaceWidth() - min(800, 200 * scale)) <= 2
+        }
+
+        preview.setContentSize(NSSize(width: 360, height: 180))
+
+        try await waitUntil("frames grow with the preview", timeout: 10) {
+            abs(surfaceWidth() - min(800, 360 * scale)) <= 2
+        }
+    }
+
+    /// Issue #247: closing one source reset every preview.
     func testClosingTheSourceReturnsThePreviewToTheList() async throws {
         var target: NSWindow? = openTarget("Short Lived")
         let (preview, coordinator) = try await startShowing("Short Lived")
@@ -85,6 +106,7 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// Issues #270 and #280: the Stop Capture menu item.
     func testStopCaptureFromTheMenu() async throws {
         _ = openTarget("Stoppable")
         let (preview, coordinator) = try await startShowing("Stoppable")
@@ -97,6 +119,7 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// Issues #203 and #381: frame rate changes on open previews.
     func testChangingTheFrameRateKeepsCapturing() async throws {
         _ = openTarget("Steady")
         let (_, coordinator) = try await startShowing("Steady")
@@ -106,6 +129,190 @@ final class CaptureTests: LivePreviewTestCase {
 
         XCTAssertTrue(coordinator.isCapturing)
         XCTAssertNotNil(coordinator.capturedFrame)
+    }
+
+    /// 0 FPS closes the stream and shows no frame, but keeps the preview open, and
+    /// a higher rate brings the video back.
+    func testZeroFPSPausesTheCaptureAndShowsNoFrame() async throws {
+        let target = openTarget("Paused")
+        let (_, coordinator) = try await startShowing("Paused")
+
+        Defaults[.captureFrameRate] = 0
+        try await Task.sleep(nanoseconds: 700_000_000)
+        XCTAssertTrue(coordinator.isCapturing, "the preview stays open")
+        XCTAssertTrue(coordinator.isPaused)
+        XCTAssertNil(coordinator.capturedFrame, "no frame is shown")
+        XCTAssertFalse(coordinator.hasOpenStream, "nothing is captured without the audio meter")
+
+        var count = 0
+        let watching = coordinator.frames.sink { _ in count += 1 }
+        target.backgroundColor = .blue
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(count, 0, "no frames arrive")
+
+        Defaults[.captureFrameRate] = 10
+        try await waitUntil("frames arrive again") { count > 0 }
+        watching.cancel()
+        XCTAssertTrue(coordinator.isCapturing)
+        XCTAssertFalse(coordinator.isPaused)
+        XCTAssertNotNil(coordinator.capturedFrame)
+        // The stream reopens at the preview's size, not the few pixels it asks for
+        // while listening, which would show as a blurry preview.
+        let surface = try XCTUnwrap(coordinator.capturedFrame?.surface)
+        XCTAssertGreaterThan(
+            CGFloat(surface.width), CaptureCoordinator.listeningSize.width,
+            "the resumed stream is not at the listening size")
+    }
+
+    /// Issue #25: at 0 FPS a stream stays open for the audio meter's sound, and
+    /// only while the meter is on. Its frames are not shown.
+    func testZeroFPSListensOnlyWhileTheAudioMeterIsOn() async throws {
+        let target = openTarget("Listening")
+        let (_, coordinator) = try await startShowing("Listening")
+        Defaults[.audioMeterEnabled] = true
+
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("capture pauses, listening") {
+            coordinator.isPaused && coordinator.isListening && coordinator.hasOpenStream
+        }
+        XCTAssertTrue(coordinator.isCapturing, "the preview stays open")
+        XCTAssertNil(coordinator.capturedFrame, "no frame is shown")
+        var count = 0
+        let watching = coordinator.frames.sink { _ in count += 1 }
+        target.backgroundColor = .blue
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(count, 0, "no frames are shown while listening")
+
+        Defaults[.audioMeterEnabled] = false
+        try await waitUntil("the stream closes with the meter") { !coordinator.hasOpenStream }
+        XCTAssertFalse(coordinator.isListening)
+        XCTAssertTrue(coordinator.isPaused)
+        XCTAssertTrue(coordinator.isCapturing)
+
+        Defaults[.audioMeterEnabled] = true
+        try await waitUntil("the stream opens again for the meter") {
+            coordinator.isListening && coordinator.hasOpenStream
+        }
+
+        Defaults[.captureFrameRate] = 10
+        try await waitUntil("frames arrive again") { count > 0 }
+        watching.cancel()
+        XCTAssertFalse(coordinator.isPaused)
+        XCTAssertFalse(coordinator.isListening)
+        XCTAssertNotNil(coordinator.capturedFrame)
+    }
+
+    /// A preview opened at 0 FPS with the audio meter on keeps listening after its
+    /// first frame.
+    func testAPreviewOpenedAtZeroFPSListensForTheAudioMeter() async throws {
+        _ = openTarget("Quiet Start")
+        Defaults[.audioMeterEnabled] = true
+        Defaults[.captureFrameRate] = 0
+        let before = manager.captureCoordinators.map(ObjectIdentifier.init)
+        _ = try openPreview()
+        let coordinator = try XCTUnwrap(
+            manager.captureCoordinators.first { !before.contains(ObjectIdentifier($0)) })
+
+        try await choose("Quiet Start", for: coordinator)
+
+        try await waitUntil("capture pauses, listening") {
+            coordinator.isPaused && coordinator.isListening && coordinator.hasOpenStream
+        }
+        XCTAssertNil(coordinator.capturedFrame)
+    }
+
+    /// The audio meter is drawn on a paused preview too.
+    func testAPausedPreviewShowsTheAudioMeter() async throws {
+        _ = openTarget("Paused Sound")
+        let (preview, coordinator) = try await startShowing("Paused Sound")
+        Defaults[.audioMeterEnabled] = true
+        Defaults[.audioMeterColor] = .blue
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("capture pauses, listening") { coordinator.isListening }
+        let sound = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            Task { @MainActor in coordinator.audioLevels.send([1, 1, 1, 1]) }
+        }
+        defer { sound.invalidate() }
+
+        try await waitForPicture(of: preview, "the bars rise on the paused preview") { image in
+            let rows = (image.pixelsHigh * 3 / 4)..<image.pixelsHigh
+            let columns = 0..<(image.pixelsWide / 6)
+            return rows.reduce(0) { count, row in
+                count
+                    + columns.filter { column in
+                        isMostly(
+                            .blue,
+                            image.colorAt(x: column, y: row)?.usingColorSpace(.sRGB) ?? .clear)
+                    }.count
+            } > 20
+        }
+    }
+
+    /// At 0 FPS the preview shows no video, but still draws its title.
+    func testAPausedPreviewShowsNoVideoButKeepsItsTitle() async throws {
+        _ = openTarget("Titled")
+        let (preview, coordinator) = try await startShowing("Titled")
+        Defaults[.sourceTitleEnabled] = true
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("capture pauses") { coordinator.isPaused }
+
+        /// The brightest pixel in the top left corner, where the title's text is.
+        func titleBrightness(_ image: NSBitmapImageRep) -> Double {
+            var brightest = 0.0
+            for column in stride(from: 0.0, through: 0.15, by: 0.005) {
+                for row in stride(from: 0.0, through: 0.12, by: 0.005) {
+                    brightest = max(
+                        brightest, color(in: image, atX: column, y: row).brightnessComponent)
+                }
+            }
+            return brightest
+        }
+
+        try await waitForPicture(of: preview, "the video is gone") {
+            share(ofPixelsNot: .red, in: $0, x: 0.3...0.7, y: 0.4...0.8) > 0.99
+        }
+        let withTitle = titleBrightness(try await picture(of: preview))
+
+        Defaults[.sourceTitleEnabled] = false
+        try await Task.sleep(nanoseconds: 700_000_000)
+        let withoutTitle = titleBrightness(try await picture(of: preview))
+        XCTAssertGreaterThan(withTitle, withoutTitle + 0.2, "the title's text is drawn")
+
+        // The application's icon, in the bottom right corner away from the title,
+        // where it is on a capture. Compared with the same corner without it.
+        let beforeIcon = try await picture(of: preview)
+        func iconShare(_ image: NSBitmapImageRep) -> Double {
+            var different = 0
+            var total = 0
+            for column in stride(from: 0.88, through: 0.97, by: 0.01) {
+                for row in stride(from: 0.72, through: 0.95, by: 0.01) {
+                    total += 1
+                    let pixel = color(in: image, atX: column, y: row)
+                    let plain = color(in: beforeIcon, atX: column, y: row)
+                    if abs(pixel.redComponent - plain.redComponent) > 0.008
+                        || abs(pixel.greenComponent - plain.greenComponent) > 0.008
+                        || abs(pixel.blueComponent - plain.blueComponent) > 0.008
+                    {
+                        different += 1
+                    }
+                }
+            }
+            return Double(different) / Double(total)
+        }
+
+        let again = try await picture(of: preview)
+        XCTAssertLessThan(iconShare(again), 0.02, "the corner is steady without the icon")
+
+        Defaults[.sourceIconEnabled] = true
+        try await waitForPicture(of: preview, "the icon appears in its corner") {
+            iconShare($0) > 0.1
+        }
+        let centre = try await picture(of: preview)
+        XCTAssertLessThan(
+            abs(
+                color(in: centre, atX: 0.5, y: 0.5).brightnessComponent
+                    - color(in: centre, atX: 0.5, y: 0.9).brightnessComponent), 0.05,
+            "nothing in the middle")
     }
 
     /// Issues #249 and #261, with a live stream.
