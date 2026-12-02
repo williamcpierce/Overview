@@ -101,6 +101,9 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.titleFilterTerms] = ["Term"]
         Defaults[.groupSourcesByApplication] = false
         Defaults[.sourceIconEnabled] = true
+        Defaults[.audioMeterEnabled] = true
+        Defaults[.audioMeterColor] = .blue
+        Defaults[.audioMeterHold] = .oneMinute
         Defaults[.slowHiddenPreviews] = true
         Defaults[.enableBetaUpdates] = true
         Defaults[.rememberPreviewSources] = false
@@ -259,9 +262,9 @@ final class SettingsTests: OverviewTestCase {
 final class SettingsHelpTests: XCTestCase {
     private let everyPopover: [InfoPopoverContent] = [
         .capture, .previewHiding, .windowAppearance, .windowVisibility, .loginAndDock,
-        .restoringPreviews, .windowFocus, .sourceTitle, .sourceIcon, .windowLayouts,
-        .layoutOptions, .allPreviewsShortcuts, .windowShortcuts, .sourceApplications,
-        .sourceTitles, .sourceList, .updates,
+        .restoringPreviews, .windowFocus, .sourceTitle, .sourceIcon, .audioMeter,
+        .windowLayouts, .layoutOptions, .allPreviewsShortcuts, .windowShortcuts,
+        .sourceApplications, .sourceTitles, .sourceList, .updates,
     ]
 
     func testEveryPopoverHasContent() {

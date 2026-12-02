@@ -38,6 +38,9 @@ struct PreviewView: View {
     @Default(.managedByMissionControl) private var managedByMissionControl
     @Default(.assignPreviewsToAllDesktops) private var assignPreviewsToAllDesktops
 
+    // Overlay Settings
+    @Default(.audioMeterEnabled) private var audioMeterEnabled
+
     init(
         previewManager: PreviewManager,
         sourceManager: SourceManager,
@@ -108,10 +111,13 @@ struct PreviewView: View {
             updatePreviewVisibility()
         }
         .onChange(of: captureFrameRate) { _ in
-            updatePreviewFrameRate()
+            updateStreamConfiguration()
         }
         .onChange(of: slowHiddenPreviews) { _ in
-            updatePreviewFrameRate()
+            updateStreamConfiguration()
+        }
+        .onChange(of: audioMeterEnabled) { _ in
+            updateStreamConfiguration()
         }
     }
 
@@ -231,8 +237,9 @@ struct PreviewView: View {
         captureCoordinator.setPreviewHidden(!isPreviewVisible)
     }
 
-    private func updatePreviewFrameRate() {
-        logger.info("Updating capture frame rate")
+    /// After a change of frame rate or of whether audio is captured.
+    private func updateStreamConfiguration() {
+        logger.info("Updating the capture's frame rate and audio")
         Task {
             await captureCoordinator.updateStreamConfiguration()
         }

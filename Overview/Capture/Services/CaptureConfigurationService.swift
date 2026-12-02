@@ -2,8 +2,8 @@
  Capture/Services/CaptureConfigurationService.swift
  Overview
 
- Builds and updates a stream's configuration: its size, frame rate and the
- window it captures.
+ Builds and updates a stream's configuration: its size, frame rate, audio and
+ the window it captures.
 */
 
 import ScreenCaptureKit
@@ -11,13 +11,25 @@ import ScreenCaptureKit
 final class CaptureConfigurationService {
     private let logger = AppLogger.capture
 
-    func createConfiguration(_ source: SCWindow, frameRate: Double, size: CGSize) -> (
-        SCStreamConfiguration, SCContentFilter
-    ) {
+    func createConfiguration(
+        _ source: SCWindow, capturesAudio: Bool, frameRate: Double, size: CGSize
+    ) -> (SCStreamConfiguration, SCContentFilter) {
         logger.debug(
             "Creating configuration for window: '\(source.title ?? "unknown")', frameRate: \(frameRate)"
         )
 
+        let config = Self.streamConfiguration(
+            capturesAudio: capturesAudio, frameRate: frameRate, size: size)
+        let filter = SCContentFilter(desktopIndependentWindow: source)
+
+        logger.info("Configuration created successfully")
+        return (config, filter)
+    }
+
+    /// A stream's settings, apart from the window it captures.
+    static func streamConfiguration(capturesAudio: Bool, frameRate: Double, size: CGSize)
+        -> SCStreamConfiguration
+    {
         let config = SCStreamConfiguration()
         config.width = Int(size.width)
         config.height = Int(size.height)
@@ -25,14 +37,18 @@ final class CaptureConfigurationService {
         config.queueDepth = 3
         config.showsCursor = false
 
-        let filter = SCContentFilter(desktopIndependentWindow: source)
-
-        logger.info("Configuration created successfully")
-        return (config, filter)
+        // Audio only drives a meter, so one low-rate channel is plenty. A window's
+        // stream carries the audio of the window's application.
+        config.capturesAudio = capturesAudio
+        config.sampleRate = 16_000
+        config.channelCount = 1
+        config.excludesCurrentProcessAudio = true
+        return config
     }
 
     func updateConfiguration(
-        _ stream: SCStream?, _ source: SCWindow, frameRate: Double, size: CGSize
+        _ stream: SCStream?, _ source: SCWindow, capturesAudio: Bool, frameRate: Double,
+        size: CGSize
     ) async throws {
         logger.debug("Updating stream configuration: frameRate=\(frameRate)")
 
@@ -41,7 +57,8 @@ final class CaptureConfigurationService {
             return
         }
 
-        let (config, filter) = createConfiguration(source, frameRate: frameRate, size: size)
+        let (config, filter) = createConfiguration(
+            source, capturesAudio: capturesAudio, frameRate: frameRate, size: size)
 
         do {
             try await stream.updateConfiguration(config)

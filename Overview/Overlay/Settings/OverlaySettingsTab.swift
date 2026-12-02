@@ -23,6 +23,11 @@ struct OverlaySettingsTab: View {
     // Application Icon Settings
     @Default(.sourceIconEnabled) private var sourceIconEnabled
 
+    // Audio Meter Settings
+    @Default(.audioMeterEnabled) private var audioMeterEnabled
+    @Default(.audioMeterColor) private var audioMeterColor
+    @Default(.audioMeterHold) private var audioMeterHold
+
     var body: some View {
         Form {
             Section {
@@ -31,13 +36,7 @@ struct OverlaySettingsTab: View {
 
                 if focusBorderEnabled {
                     PointsRow(label: "Width", value: $focusBorderWidth, minimum: 1)
-                    // A plain row: `LabeledContent` sets the label above the swatch.
-                    HStack {
-                        Text("Color")
-                        Spacer()
-                        ColorPicker("Color", selection: $focusBorderColor)
-                            .labelsHidden()
-                    }
+                    colorRow(selection: $focusBorderColor)
                 }
             }
 
@@ -75,8 +74,34 @@ struct OverlaySettingsTab: View {
                 SettingsSectionHeader(
                     title: "Application Icon", info: .sourceIcon, isOn: $sourceIconEnabled)
             }
+
+            Section {
+                SettingsSectionHeader(
+                    title: "Audio Meter", info: .audioMeter, isOn: $audioMeterEnabled)
+
+                if audioMeterEnabled {
+                    Picker("Keep showing", selection: $audioMeterHold) {
+                        Text("Until switched to").tag(AudioMeterHold.untilSwitchedTo)
+                        Text("10 seconds").tag(AudioMeterHold.tenSeconds)
+                        Text("30 seconds").tag(AudioMeterHold.thirtySeconds)
+                        Text("1 minute").tag(AudioMeterHold.oneMinute)
+                    }
+                    .pickerStyle(.menu)
+                    colorRow(selection: $audioMeterColor)
+                }
+            }
         }
         .formStyle(.grouped)
+    }
+
+    /// A plain row: `LabeledContent` sets the label above the swatch.
+    private func colorRow(selection: Binding<Color>) -> some View {
+        HStack {
+            Text("Color")
+            Spacer()
+            ColorPicker("Color", selection: selection)
+                .labelsHidden()
+        }
     }
 
     /// A label and segments at their own width, as a plain row that lays out the

@@ -54,6 +54,42 @@ extension InfoPopoverContent {
         ]
     )
 
+    static let audioMeter = InfoPopoverContent(
+        title: "Audio Meter",
+        sections: [
+            Section(
+                title: "Summary",
+                text:
+                    "Shows four small bars in a corner of each preview, away from the title, that rise with the sound its window's application plays, so you can see which client sounded an alert, even after it ends."
+            ),
+            Section(
+                title: "The Bars",
+                text:
+                    "From left to right, low to high sounds: a rumble moves the first, a voice the middle two, a beep or alarm the last. A fainter bar marks the loudest each has been."
+            ),
+            Section(
+                title: "Keep Showing",
+                text:
+                    "After a sound ends, its faint bars stay until you switch to that window's application, or for the time chosen here. Sounds from the application you are using are not kept."
+            ),
+            Section(
+                title: "Whose Sound",
+                text:
+                    "The sound of the window's whole application, not only that window. Each EVE Online client is its own application, so each preview shows its own client's sound. Overview's own sounds are left out."
+            ),
+            Section(
+                title: "Privacy",
+                text:
+                    "The sound is measured as it plays, to draw the bar, and is never recorded or saved. It needs no permission beyond Screen Recording."
+            ),
+            Section(
+                title: "Color",
+                text:
+                    "The color of the bars. Pick one that stands out against the windows you preview."
+            ),
+        ]
+    )
+
     static let sourceIcon = InfoPopoverContent(
         title: "Application Icon",
         sections: [

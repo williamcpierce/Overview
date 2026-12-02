@@ -138,6 +138,7 @@
 		C8A8388E2D0421EF002EC00B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				AudioSpectrum.swift,
 				Capture.swift,
 				CaptureCoordinator.swift,
 				CaptureEngine.swift,
@@ -181,9 +182,11 @@
 		C8CCFE3F2D363083005F724E /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				AudioMeterPeaks.swift,
 				Settings/OverlaySettingsContent.swift,
 				Settings/OverlaySettingsKeys.swift,
 				Settings/OverlaySettingsTab.swift,
+				Views/AudioMeterOverlay.swift,
 				Views/CloseButtonOverlay.swift,
 				Views/EditIndicatorOverlay.swift,
 				Views/FocusBorderOverlay.swift,

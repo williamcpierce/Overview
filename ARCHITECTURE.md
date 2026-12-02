@@ -64,6 +64,19 @@ OverviewApp (menu bar, settings scene)
   the source window is resized, and when a preview's size has held for 0.3
   seconds, so that dragging an edge does not reconfigure it continuously.
 - A hidden preview can run at one frame a second (a setting).
+- With the audio meter on, the stream also captures the audio of the source
+  window's application, one channel at a low rate, leaving out Overview's own.
+  On the stream's audio queue, each buffer is transformed into frequencies and
+  reduced to four bands, low to high, each the loudest frequency in it on a
+  decibel scale (`AudioSpectrum`). Only buffers that are not silent reach the
+  main actor. Their levels go through `CaptureCoordinator.audioLevels`, not
+  published state, to the meter's own layers, which hold each level a moment and
+  let it fall by themselves, since a silent application sends nothing. Fainter
+  bars keep each band's peak after the sound ends (`AudioMeterPeaks`), so that
+  the preview still says which client made it, until its application is
+  switched to or a chosen time has passed since the latest sound. The audio
+  output is added to every stream, so turning the meter on or off only
+  reconfigures it.
 
 ## Sources and focus
 

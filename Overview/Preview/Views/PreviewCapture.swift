@@ -2,7 +2,8 @@
  Preview/Views/PreviewCapture.swift
  Overview
 
- A capture with its overlays: focus border, title and application icon.
+ A capture with its overlays: focus border, title, application icon and audio
+ meter.
 */
 
 import Defaults
@@ -60,6 +61,11 @@ struct PreviewCapture: View {
             .overlay(
                 SourceIconOverlay(
                     processID: captureCoordinator.selectedSource?.owningApplication?.processID)
+            )
+            .overlay(
+                AudioMeterOverlay(
+                    captureCoordinator: captureCoordinator,
+                    isSourceFocused: captureCoordinator.isSourceWindowFocused)
             )
             .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
             .overlay(

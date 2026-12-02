@@ -3,7 +3,8 @@
  Overview
 
  One preview's capture: starts and stops its stream, replaces a stream that
- fails, follows the source's size, title and focus, and passes frames on.
+ fails, follows the source's size, title and focus, and passes frames and audio
+ levels on.
 */
 
 import Combine
@@ -48,6 +49,11 @@ final class CaptureCoordinator: ObservableObject {
 
     /// Every frame as it arrives, and nil when the capture stops.
     let frames = PassthroughSubject<CapturedFrame?, Never>()
+
+    /// The source application's sound while the audio meter is on: each band's
+    /// level, low to high, from 0 to 1, for each buffer that is not silent. Not
+    /// published, for the same reason as frames.
+    let audioLevels = PassthroughSubject<[Float], Never>()
 
     // Dependencies
     private let sourceManager: SourceManager
@@ -97,6 +103,7 @@ final class CaptureCoordinator: ObservableObject {
         self.recoveryDelay = recoveryDelay
         self.healthyStreamDuration = healthyStreamDuration
         self.previewResizeDelay = previewResizeDelay
+        captureEngine.onAudioLevels = { [weak self] levels in self?.audioLevels.send(levels) }
         setupSubscriptions()
     }
 
@@ -142,6 +149,7 @@ final class CaptureCoordinator: ObservableObject {
 
         return try await captureServices.startCapture(
             source: source,
+            capturesAudio: capturesAudio,
             engine: captureEngine,
             frameRate: Self.streamFrameRate(for: frameRate),
             size: size
@@ -180,6 +188,7 @@ final class CaptureCoordinator: ObservableObject {
         do {
             try await captureServices.updateStreamConfiguration(
                 source: source,
+                capturesAudio: capturesAudio,
                 stream: captureEngine.stream,
                 frameRate: Self.streamFrameRate(for: frameRate),
                 size: configuredSize
@@ -234,6 +243,9 @@ final class CaptureCoordinator: ObservableObject {
             await recoverFromError()
         }
     }
+
+    /// Audio is captured only to draw the audio meter.
+    var capturesAudio: Bool { Defaults[.audioMeterEnabled] }
 
     func setPreviewHidden(_ hidden: Bool) {
         let previousRate = frameRate
