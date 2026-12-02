@@ -17,13 +17,10 @@ struct CompatibleSymbol {
     static let sources = CompatibleSymbol(
         preferred: "inset.filled.rectangle.badge.record", preferredSince: 15,
         fallback: "rectangle.on.rectangle")
-    static let applyLayout = CompatibleSymbol(
-        preferred: "checkmark.arrow.trianglehead.counterclockwise", preferredSince: 15,
-        fallback: "checkmark.circle")
     static let chat = CompatibleSymbol(
         preferred: "bubble.fill", preferredSince: 14, fallback: "bubble.left.fill")
 
-    static let all = [sources, applyLayout, chat]
+    static let all = [sources, chat]
 
     func name(onMacOS major: Int) -> String {
         major >= preferredSince ? preferred : fallback

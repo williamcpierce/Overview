@@ -235,7 +235,7 @@ final class SettingsTests: OverviewTestCase {
                 "Shortcuts", SettingsView.shortcutsHeight,
                 ShortcutSettingsTab(shortcutManager: shortcuts, sourceManager: sources)
             ),
-            ("Sources", SettingsView.sourcesHeight, SourceSettingsTab()),
+            ("Capture", SettingsView.captureHeight, SourceSettingsTab()),
         ]
         for (name, height, tab) in tabs {
             let needed = try contentHeight(AnyView(tab))
@@ -255,10 +255,10 @@ final class SettingsTests: OverviewTestCase {
 /// Every settings section has an info button; each must explain something.
 final class SettingsHelpTests: XCTestCase {
     private let everyPopover: [InfoPopoverContent] = [
-        .capture, .previewHiding, .windowAppearance, .windowSize, .windowVisibility,
-        .launchAndQuit, .windowFocus, .sourceTitle, .sourceIcon, .windowLayouts,
-        .layoutOptions, .previewShortcuts, .shortcutActivation, .shortcutWindowTitles,
-        .sourceFilter, .sourceApplications, .sourceTitles, .sourceList, .updates,
+        .capture, .previewHiding, .windowAppearance, .windowVisibility, .loginAndDock,
+        .restoringPreviews, .windowFocus, .sourceTitle, .sourceIcon, .windowLayouts,
+        .layoutOptions, .allPreviewsShortcuts, .windowShortcuts, .sourceApplications,
+        .sourceTitles, .sourceList, .updates,
     ]
 
     func testEveryPopoverHasContent() {
@@ -279,9 +279,22 @@ final class SettingsHelpTests: XCTestCase {
         }
     }
 
+    /// Blank and repeated entries are not added to a source filter.
+    func testOnlyNewFilterEntriesCanBeAdded() {
+        XCTAssertTrue(SourceSettingsTab.canAdd("EVE Online", to: []))
+        XCTAssertTrue(SourceSettingsTab.canAdd(" Notes ", to: ["EVE Online"]))
+        XCTAssertFalse(SourceSettingsTab.canAdd("  ", to: []))
+        XCTAssertFalse(SourceSettingsTab.canAdd("EVE Online ", to: ["EVE Online"]))
+    }
+
     func testTheFilterModeIsExplained() {
         XCTAssertTrue(
             SourceSettingsTab.filterModeSummary(isBlocklist: true).contains("not offered"))
         XCTAssertTrue(SourceSettingsTab.filterModeSummary(isBlocklist: false).hasPrefix("Only"))
+        XCTAssertEqual(
+            SourceSettingsTab.listTitle("Applications", isBlocklist: true), "Blocked Applications")
+        XCTAssertEqual(
+            SourceSettingsTab.listTitle("Window Titles", isBlocklist: false),
+            "Allowed Window Titles")
     }
 }

@@ -20,7 +20,7 @@ extension InfoPopoverContent {
             Section(
                 title: "1 FPS While Hidden",
                 text:
-                    "Previews hidden by the options below, or by Hide All Previews, keep updating once a second, so they are nearly current when they reappear, for much less work."
+                    "Previews hidden by Settings > Previews > Hiding, or by Hide All Previews, keep updating once a second, so they are nearly current when they reappear, for much less work."
             ),
             Section(
                 title: "Close When Capture Stops",

@@ -47,22 +47,22 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag(0)
 
-            PreviewSettingsTab()
-                .scrollDisabled(true)
-                .settingsPane()
-                .tabItem { Label("Captures", systemImage: "record.circle") }
-                .tag(1)
-
             WindowSettingsTab()
                 .scrollDisabled(true)
                 .settingsPane()
-                .tabItem { Label("Windows", systemImage: "macwindow") }
-                .tag(2)
+                .tabItem { Label("Previews", systemImage: "macwindow") }
+                .tag(1)
 
             OverlaySettingsTab()
                 .scrollDisabled(true)
                 .settingsPane()
                 .tabItem { Label("Overlays", systemImage: "square.2.layers.3d.bottom.filled") }
+                .tag(2)
+
+            SourceSettingsTab()
+                .frame(minHeight: Self.captureHeight, maxHeight: Self.maximumListHeight)
+                .settingsPane()
+                .tabItem { Label("Capture", systemImage: CompatibleSymbol.sources.name) }
                 .tag(3)
 
             LayoutSettingsTab(windowManager: windowManager, layoutManager: layoutManager)
@@ -76,12 +76,6 @@ struct SettingsView: View {
                 .settingsPane()
                 .tabItem { Label("Shortcuts", systemImage: "command.square.fill") }
                 .tag(5)
-
-            SourceSettingsTab()
-                .frame(minHeight: Self.sourcesHeight, maxHeight: Self.maximumListHeight)
-                .settingsPane()
-                .tabItem { Label("Sources", systemImage: CompatibleSymbol.sources.name) }
-                .tag(6)
         }
         // No spacing: a gap there would show the window behind.
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -117,10 +111,10 @@ struct SettingsView: View {
 
     // Tabs with lists scroll, so they have no height of their own. Each opens tall
     // enough for its content with nothing added; a test checks these.
-    static let layoutsHeight: CGFloat = 296
-    static let shortcutsHeight: CGFloat = 544
-    static let sourcesHeight: CGFloat = 510
-    static let maximumListHeight: CGFloat = 640
+    static let captureHeight: CGFloat = 662
+    static let layoutsHeight: CGFloat = 307
+    static let shortcutsHeight: CGFloat = 490
+    static let maximumListHeight: CGFloat = 700
 
     /// Above the previews, which would otherwise cover it.
     ///

@@ -1,6 +1,9 @@
 /*
  Source/Settings/SourceSettingsTab.swift
  Overview
+
+ The Capture tab: how previews are captured, and which windows the source
+ list offers.
 */
 
 import Defaults
@@ -21,55 +24,78 @@ struct SourceSettingsTab: View {
 
     var body: some View {
         Form {
+            CaptureSettingsSection()
+
             Section {
                 SettingsSectionHeader(
-                    title: "Filter", info: .sourceFilter,
+                    title: "Source List", info: .sourceList,
                     showWarning: filterMode == FilterMode.allowlist)
 
-                Picker("Filter mode", selection: $filterMode) {
-                    Text("Blocklist").tag(FilterMode.blocklist)
-                    Text("Allowlist").tag(FilterMode.allowlist)
-                }
-                .pickerStyle(.segmented)
+                Defaults.Toggle("Group by application", key: .groupSourcesByApplication)
 
-                Text(Self.filterModeSummary(isBlocklist: filterMode == FilterMode.blocklist))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                SettingsSubsection(title: "Filter") {
+                    HStack {
+                        Text("Filter mode")
+                        Spacer()
+                        Picker("Filter mode", selection: $filterMode) {
+                            Text("Blocklist").tag(FilterMode.blocklist)
+                            Text("Allowlist").tag(FilterMode.allowlist)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+
+                    Text(Self.filterModeSummary(isBlocklist: isBlocklist))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Section {
-                SettingsSectionHeader(title: "Applications", info: .sourceApplications)
+                SettingsSectionHeader(
+                    title: Self.listTitle("Applications", isBlocklist: isBlocklist),
+                    info: .sourceApplications)
 
                 entries(appFilterNames, emptyText: "No applications") { name in
                     appFilterNames.removeAll { $0 == name }
                     logger.info("Removed app filter: '\(name)'")
                 }
-                addRow(placeholder: "Application name", text: $newAppName, action: addAppFilter)
+                SettingsList.AddRow(
+                    placeholder: "Application name", text: $newAppName,
+                    canAdd: Self.canAdd(newAppName, to: appFilterNames), add: addAppFilter)
             }
 
             Section {
-                SettingsSectionHeader(title: "Window Titles", info: .sourceTitles)
+                SettingsSectionHeader(
+                    title: Self.listTitle("Window Titles", isBlocklist: isBlocklist),
+                    info: .sourceTitles)
 
                 entries(titleFilterTerms, emptyText: "No titles") { term in
                     titleFilterTerms.removeAll { $0 == term }
                 }
-                addRow(placeholder: "Part of a title", text: $newTitleTerm, action: addTitleTerm)
-            }
-
-            Section {
-                SettingsSectionHeader(title: "Source List", info: .sourceList)
-
-                Defaults.Toggle("Group by application", key: .groupSourcesByApplication)
+                SettingsList.AddRow(
+                    placeholder: "Part of a window title", text: $newTitleTerm,
+                    canAdd: Self.canAdd(newTitleTerm, to: titleFilterTerms), add: addTitleTerm)
             }
         }
         .formStyle(.grouped)
     }
 
-    /// What the filter mode does, in words.
+    private var isBlocklist: Bool { filterMode == FilterMode.blocklist }
+
+    /// What the filter mode does, in words. Both lists below always apply, and a
+    /// window matching either one is a match.
     static func filterModeSummary(isBlocklist: Bool) -> String {
         isBlocklist
-            ? "Windows matching an application or title below are not offered."
-            : "Only windows matching an application or title below are offered."
+            ? "A window is not offered if its application is in Blocked Applications, or its title contains anything in Blocked Window Titles."
+            : "Only windows whose application is in Allowed Applications, or whose title contains anything in Allowed Window Titles, are offered."
+    }
+
+    /// The heading of a filter list, saying what the current mode does with it.
+    static func listTitle(_ list: String, isBlocklist: Bool) -> String {
+        "\(isBlocklist ? "Blocked" : "Allowed") \(list)"
     }
 
     // MARK: - Components
@@ -79,8 +105,7 @@ struct SourceSettingsTab: View {
         _ items: [String], emptyText: String, onRemove: @escaping (String) -> Void
     ) -> some View {
         if items.isEmpty {
-            Text(emptyText)
-                .foregroundColor(.secondary)
+            SettingsList.EmptyRow(text: emptyText)
         }
         ForEach(items, id: \.self) { item in
             HStack {
@@ -88,42 +113,30 @@ struct SourceSettingsTab: View {
                     .lineLimit(1)
                     .help(item)
                 Spacer()
-                Button(action: { onRemove(item) }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("Remove")
+                SettingsList.RemoveButton { onRemove(item) }
             }
         }
     }
 
-    private func addRow(placeholder: String, text: Binding<String>, action: @escaping () -> Void)
-        -> some View
-    {
-        HStack {
-            TextField(placeholder, text: text)
-                .textFieldStyle(.roundedBorder)
-                .disableAutocorrection(true)
-                .onSubmit(action)
-            Button("Add", action: action)
-                .disabled(text.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
+    /// Whether an entry can be added: not blank, and not already in the list.
+    static func canAdd(_ entry: String, to list: [String]) -> Bool {
+        let trimmed = entry.trimmingCharacters(in: .whitespaces)
+        return !trimmed.isEmpty && !list.contains(trimmed)
     }
 
     // MARK: - Actions
 
     private func addAppFilter() {
+        guard Self.canAdd(newAppName, to: appFilterNames) else { return }
         let name = newAppName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty, !appFilterNames.contains(name) else { return }
         logger.info("Adding app filter: '\(name)'")
         appFilterNames.append(name)
         newAppName = ""
     }
 
     private func addTitleTerm() {
+        guard Self.canAdd(newTitleTerm, to: titleFilterTerms) else { return }
         let term = newTitleTerm.trimmingCharacters(in: .whitespaces)
-        guard !term.isEmpty, !titleFilterTerms.contains(term) else { return }
         titleFilterTerms.append(term)
         newTitleTerm = ""
     }

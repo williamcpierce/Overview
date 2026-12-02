@@ -57,22 +57,23 @@ For help, feedback and development updates, join the Discord:
 
 Every settings section has an info button explaining each of its options.
 
--   **General:** launch at login, saving and restoring previews, and reopening
-    each preview's window; keeping Overview in the Dock and app switcher;
+-   **General:** launch at login and keeping Overview in the Dock and app
+    switcher; saving and restoring previews, and reopening each preview's window;
     checking and downloading updates automatically, optionally including betas
--   **Captures:** frame rate, 1 FPS while hidden, closing a preview when its capture
-    stops; hide previews of inactive applications or of the focused window
--   **Windows:** opacity and shadows; size of new previews and synchronizing their
-    aspect ratio with the source's; on top, all desktops and Mission Control
--   **Overlays:** focus border; title with what to show, position and alignment;
+-   **Previews:** opacity, shadows, size of new previews and synchronizing their
+    aspect ratio with the source's; on top, all desktops and Mission Control; hide
+    previews of inactive applications or of the focused window
+-   **Overlays:** focus border; title with what to show, position and style;
     application icon
--   **Layouts:** save, apply and update arrangements, including which window each
+-   **Capture:** frame rate, 1 FPS while hidden, closing a preview when its
+    capture stops; grouping the source list by application, and a blocklist or
+    allowlist by application and window title
+-   **Layouts:** save, apply and replace arrangements, including which window each
     preview showed; apply one on launch; open each preview whenever its window
-    appears, such as a game client starting; edit as JSON
--   **Shortcuts:** hide all previews, cycle through previewed applications, hold
-    to edit previews; switch to windows by title or application name
--   **Sources:** blocklist or allowlist by application and window title; group the
-    source list by application
+    appears, such as a game client starting; edit one or all as JSON
+-   **Shortcuts:** hide or show all previews, hold to edit previews; switch to
+    the next or previous previewed application, or to windows by title or
+    application name
 
 ## Privacy & Security
 

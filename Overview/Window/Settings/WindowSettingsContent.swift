@@ -15,26 +15,15 @@ extension InfoPopoverContent {
                 title: "Shadows",
                 text: "Draws a shadow around each preview, to set it apart from what is behind it."
             ),
-        ]
-    )
-
-    static let windowSize = InfoPopoverContent(
-        title: "Size",
-        sections: [
             Section(
-                title: "New Preview Size",
+                title: "Size",
                 text:
                     "The width and height of a new preview, in points. To resize a preview, drag its edges in edit mode."
             ),
             Section(
-                title: "Synchronize Aspect Ratio",
+                title: "Aspect Ratio",
                 text:
-                    "Keeps each preview at the same aspect ratio as its source window, so the picture is never stretched. The preview's height changes to suit its width. Applies to open previews straight away."
-            ),
-            Section(
-                title: "Adjust Width Instead of Height",
-                text:
-                    "Keeps the preview's height and changes its width instead. Only shown while Synchronize Aspect Ratio is on."
+                    "Synchronize Aspect Ratio keeps each preview at the same aspect ratio as its source window, so the picture is never stretched. The preview's height changes to suit its width, or its width with Adjust Width Instead of Height, which is shown only while synchronizing. Applies to open previews straight away."
             ),
         ]
     )
@@ -60,8 +49,8 @@ extension InfoPopoverContent {
         ]
     )
 
-    static let launchAndQuit = InfoPopoverContent(
-        title: "Launch and Quit",
+    static let loginAndDock = InfoPopoverContent(
+        title: "Login and Dock",
         sections: [
             Section(
                 title: "Launch at Login",
@@ -69,9 +58,25 @@ extension InfoPopoverContent {
                     "Starts Overview when you log in. macOS lists it in System Settings > General > Login Items, and may ask you to allow it there."
             ),
             Section(
-                title: "Save and Restore Previews",
+                title: "Keep Overview in the Dock and App Switcher",
                 text:
-                    "Remembers where each preview is, and how big, when Overview quits, and reopens them when it starts. A layout set to apply on launch, in Settings > Layouts, is used instead."
+                    "Shows Overview in the Dock and in the app switcher (⌘-Tab) all the time. When off, Overview is in the menu bar only, and appears in the Dock and app switcher only while Settings is open."
+            ),
+        ]
+    )
+
+    static let restoringPreviews = InfoPopoverContent(
+        title: "Restoring Previews",
+        sections: [
+            Section(
+                title: "Save Previews on Quit",
+                text:
+                    "Remembers where each open preview is, and how big, when Overview quits. When off, the previews saved last time are kept."
+            ),
+            Section(
+                title: "Restore Previews on Launch",
+                text:
+                    "Reopens the saved previews when Overview starts. A layout set to apply on launch, in Settings > Layouts, is used instead."
             ),
             Section(
                 title: "Reopen Each Preview's Window",
@@ -82,11 +87,6 @@ extension InfoPopoverContent {
                 title: "Open a Preview if None Are Restored",
                 text:
                     "Opens one new preview at launch when there were none to restore, so there is somewhere to choose a source."
-            ),
-            Section(
-                title: "Keep Overview in the Dock and App Switcher",
-                text:
-                    "Shows Overview in the Dock and in the app switcher (⌘-Tab) all the time. When off, Overview is in the menu bar only, and appears in the Dock and app switcher only while Settings is open."
             ),
         ]
     )

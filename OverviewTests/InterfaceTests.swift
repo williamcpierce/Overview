@@ -17,7 +17,6 @@ final class InterfaceTests: OverviewTestCase {
         let shortcuts = ShortcutManager(sourceManager: sources, previewManager: previews)
         let size = NSSize(width: 560, height: 800)
 
-        try renderView(PreviewSettingsTab(), named: "previews", size: size)
         try renderView(WindowSettingsTab(), named: "windows", size: size)
         try renderView(OverlaySettingsTab(), named: "overlays", size: size)
         try renderView(
@@ -43,7 +42,8 @@ final class SetupScreenTests: OverviewTestCase {
         }
         try renderView(
             JSONEditorSheet(
-                text: .constant("[]"), error: "Example problem", onCancel: {}, onSave: {}),
+                title: "Example", message: "What saving does.", text: .constant("[]"),
+                error: "Example problem", onCancel: {}, onSave: {}),
             named: "json-editor", size: size)
     }
 }

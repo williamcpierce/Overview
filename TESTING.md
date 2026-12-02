@@ -57,7 +57,8 @@ them to the Overview target as usual.
 - Diagnostic Report asks first and says the report includes window titles
 - Previews of other applications, including full screen and other Spaces
 - Picking a source from a preview's list, grouped and ungrouped
-- The pencil editor for a shortcut's titles: type, reorder, remove, save
+- The window titles editor for a shortcut (⋯ > Edit Window Titles): type, reorder,
+  remove, save; the blue focus ring around each title field is not cut off
 - Clicking a preview switches to its application
 - Pressing global shortcuts: a window shortcut, cycling and hold-to-edit
 - Dragging and resizing previews in edit mode: after a resize, the picture is
@@ -68,7 +69,7 @@ them to the Overview target as usual.
 - Opening the menu bar menu and closing it again leaves Overview out of the Dock
   and ⌘-Tab; choosing Settings puts it there, in front, until Settings closes
   (issue 420)
-- With Settings open and Windows > "Show on all desktops" on, open and close Mission
+- With Settings open and Previews > "Show on all desktops" on, open and close Mission
   Control over a full screen application: the desktop does not change (issue 238)
 - Dragging a preview over the menu bar, and that it stays there after a restart
 - After the Mac sleeps and wakes, previews come back or offer the source list

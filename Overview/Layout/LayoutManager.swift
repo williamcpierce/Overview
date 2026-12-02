@@ -127,12 +127,53 @@ final class LayoutManager: ObservableObject {
 
     /// Every layout as the text shown by the JSON editor.
     func exportJSON() -> String {
+        Self.text(for: layouts.map(Self.entry), otherwise: "[]")
+    }
+
+    /// One layout as the text shown by the JSON editor, or nil if it is gone.
+    func exportJSON(id: UUID) -> String? {
+        guard let layout = layouts.first(where: { $0.id == id }) else { return nil }
+        return Self.text(for: Self.entry(for: layout), otherwise: "{}")
+    }
+
+    /// Replaces one layout with the one in the text, keeping its identity, so
+    /// "apply layout on launch" still points to it. Returns why not, if it
+    /// cannot; nothing changes then.
+    func importJSON(_ text: String, into id: UUID) -> String? {
+        let entry: LayoutJSON
+        do {
+            entry = try JSONDecoder().decode(
+                LayoutJSON.self, from: Data(text.withStraightQuotes.utf8))
+        } catch {
+            logger.logError(error, context: "Failed to import a layout from JSON")
+            return "JSON Error: \(error.localizedDescription)"
+        }
+
+        if entry.name.isEmpty {
+            return "Layout names cannot be empty"
+        }
+        if !isLayoutNameUnique(entry.name, excludingId: id) {
+            return "Another layout is already called '\(entry.name)'"
+        }
+        guard let index = layouts.firstIndex(where: { $0.id == id }) else {
+            return "This layout no longer exists"
+        }
+
+        layouts[index].update(
+            name: entry.name, windows: entry.windows, opensWithWindows: entry.opensWithWindows)
+        logger.info("Imported layout '\(entry.name)' with \(entry.windows.count) windows")
+        return nil
+    }
+
+    private static func entry(for layout: Layout) -> LayoutJSON {
+        LayoutJSON(
+            name: layout.name, windows: layout.windows, opensWithWindows: layout.opensWithWindows)
+    }
+
+    private static func text(for value: some Encodable, otherwise fallback: String) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let entries = layouts.map {
-            LayoutJSON(name: $0.name, windows: $0.windows, opensWithWindows: $0.opensWithWindows)
-        }
-        let data = (try? encoder.encode(entries)) ?? Data("[]".utf8)
+        let data = (try? encoder.encode(value)) ?? Data(fallback.utf8)
         return String(decoding: data, as: UTF8.self)
     }
 

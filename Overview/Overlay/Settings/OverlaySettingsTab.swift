@@ -30,7 +30,8 @@ struct OverlaySettingsTab: View {
                     title: "Focus Border", info: .windowFocus, isOn: $focusBorderEnabled)
 
                 if focusBorderEnabled {
-                    numberField("Width", value: $focusBorderWidth, minimum: 1)
+                    PointsRow(label: "Width", value: $focusBorderWidth, minimum: 1)
+                    // A plain row: `LabeledContent` sets the label above the swatch.
                     HStack {
                         Text("Color")
                         Spacer()
@@ -51,27 +52,21 @@ struct OverlaySettingsTab: View {
                     }
                     .pickerStyle(.menu)
 
-                    Picker("Position", selection: $sourceTitleAtTop) {
-                        Text("Top").tag(true)
-                        Text("Bottom").tag(false)
+                    SettingsSubsection(title: "Position") {
+                        segmentedRow("Edge", selection: $sourceTitleAtTop) {
+                            Text("Top").tag(true)
+                            Text("Bottom").tag(false)
+                        }
+                        segmentedRow("Alignment", selection: $sourceTitleAlignment) {
+                            Text("Left").tag(TitleAlignment.left)
+                            Text("Center").tag(TitleAlignment.center)
+                            Text("Right").tag(TitleAlignment.right)
+                        }
                     }
-                    .pickerStyle(.segmented)
 
-                    Picker("Alignment", selection: $sourceTitleAlignment) {
-                        Text("Left").tag(TitleAlignment.left)
-                        Text("Center").tag(TitleAlignment.center)
-                        Text("Right").tag(TitleAlignment.right)
-                    }
-                    .pickerStyle(.segmented)
-
-                    numberField("Font size", value: $sourceTitleFontSize, minimum: 6)
-
-                    HStack {
-                        Text("Background")
-                        OpacitySlider(value: $sourceTitleBackgroundOpacity)
-                        Text("\(Int(sourceTitleBackgroundOpacity * 100))%")
-                            .foregroundColor(.secondary)
-                            .frame(width: 40)
+                    SettingsSubsection(title: "Style") {
+                        PointsRow(label: "Font size", value: $sourceTitleFontSize, minimum: 6)
+                        OpacityRow(label: "Background", value: $sourceTitleBackgroundOpacity)
                     }
                 }
             }
@@ -84,17 +79,18 @@ struct OverlaySettingsTab: View {
         .formStyle(.grouped)
     }
 
-    private func numberField(_ label: String, value: Binding<Double>, minimum: Double)
-        -> some View
-    {
+    /// A label and segments at their own width, as a plain row that lays out the
+    /// same inside a subsection.
+    private func segmentedRow<Value: Hashable, Options: View>(
+        _ label: String, selection: Binding<Value>, @ViewBuilder options: () -> Options
+    ) -> some View {
         HStack {
             Text(label)
             Spacer()
-            NumberField(value: value, minimum: minimum)
-                .frame(width: 60)
-                .textFieldStyle(.roundedBorder)
-            Text("pt")
-                .foregroundColor(.secondary)
+            Picker(label, selection: selection, content: options)
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
         }
     }
 }

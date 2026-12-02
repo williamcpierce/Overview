@@ -11,24 +11,23 @@ import Defaults
 extension Defaults.Keys {
     static let preferenceNames: [String] = [
         // General
-        saveWindowsOnQuit.name, restoreWindowsOnLaunch.name, rememberPreviewSources.name,
-        createOnLaunch.name, showInDock.name, enableBetaUpdates.name,
-        // Captures
-        captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
-        hideInactiveApplications.name, hideActiveWindow.name,
-        // Windows
+        showInDock.name, saveWindowsOnQuit.name, restoreWindowsOnLaunch.name,
+        rememberPreviewSources.name, createOnLaunch.name, enableBetaUpdates.name,
+        // Previews
         windowOpacity.name, windowShadowEnabled.name, defaultWindowWidth.name,
         defaultWindowHeight.name, syncAspectRatio.name, aspectAdjustsWidth.name,
         keepPreviewsOnTop.name, assignPreviewsToAllDesktops.name, managedByMissionControl.name,
+        hideInactiveApplications.name, hideActiveWindow.name,
         // Overlays
         focusBorderEnabled.name, focusBorderWidth.name, focusBorderColor.name,
         sourceIconEnabled.name, sourceTitleEnabled.name, sourceTitleFontSize.name,
         sourceTitleBackgroundOpacity.name, sourceTitleAtTop.name, sourceTitleAlignment.name,
         sourceTitleType.name,
+        // Capture
+        captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
+        groupSourcesByApplication.name, filterMode.name, appFilterNames.name,
+        titleFilterTerms.name,
         // Layouts
         launchLayoutUUID.name, closeWindowsOnApply.name,
-        // Sources
-        filterMode.name, appFilterNames.name, titleFilterTerms.name,
-        groupSourcesByApplication.name,
     ]
 }

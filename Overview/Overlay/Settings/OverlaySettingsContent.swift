@@ -25,7 +25,7 @@ extension InfoPopoverContent {
             Section(
                 title: "With Hiding",
                 text:
-                    "Not drawn while Settings > Captures hides the focused window's preview, since that preview is hidden."
+                    "Not drawn while Settings > Previews > Hiding hides the focused window's preview, since that preview is hidden."
             ),
         ]
     )
@@ -42,17 +42,14 @@ extension InfoPopoverContent {
                 text: "The window's title, its application's name, or both."
             ),
             Section(
-                title: "Position and Alignment",
-                text: "At the top or bottom of the preview, on the left, center or right."
-            ),
-            Section(
-                title: "Font Size",
-                text: "The size of the title text, in points."
-            ),
-            Section(
-                title: "Background",
+                title: "Position",
                 text:
-                    "How dark the band behind the title is. A darker band is easier to read but covers more of the preview."
+                    "The edge of the preview the title is on, top or bottom, and its alignment there: left, center or right."
+            ),
+            Section(
+                title: "Style",
+                text:
+                    "The size of the title text, in points, and how dark the band behind it is. A darker band is easier to read but covers more of the preview."
             ),
         ]
     )

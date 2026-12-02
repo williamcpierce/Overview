@@ -114,6 +114,33 @@ final class LayoutJSONTests: OverviewTestCase {
         XCTAssertEqual(manager.layouts.map(\.id), before.map(\.id))
     }
 
+    func testOneLayoutCanBeEditedAsJSON() throws {
+        let manager = LayoutManager()
+        let first = try XCTUnwrap(manager.createLayout(name: "First"))
+        _ = manager.createLayout(name: "Second")
+        let text = try XCTUnwrap(manager.exportJSON(id: first.id))
+
+        XCTAssertNil(
+            manager.importJSON(
+                text.replacingOccurrences(of: "First", with: "Renamed"), into: first.id))
+
+        XCTAssertEqual(manager.layouts.map(\.name), ["Renamed", "Second"])
+        XCTAssertEqual(manager.layouts.first?.id, first.id, "it keeps its identity")
+    }
+
+    func testOneLayoutCannotTakeAnotherLayoutsName() throws {
+        let manager = LayoutManager()
+        let first = try XCTUnwrap(manager.createLayout(name: "First"))
+        _ = manager.createLayout(name: "Second")
+
+        XCTAssertNotNil(
+            manager.importJSON(#"{"name":"second","windows":[]}"#, into: first.id))
+        XCTAssertNotNil(manager.importJSON(#"{"name":"","windows":[]}"#, into: first.id))
+        XCTAssertNotNil(manager.importJSON("[", into: first.id))
+
+        XCTAssertEqual(manager.layouts.map(\.name), ["First", "Second"])
+    }
+
     func testBadTextLeavesLayoutsAlone() {
         let manager = LayoutManager()
         _ = manager.createLayout(name: "Keep")

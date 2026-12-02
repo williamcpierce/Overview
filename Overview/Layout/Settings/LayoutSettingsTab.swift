@@ -22,12 +22,26 @@ struct LayoutSettingsTab: View {
     @State private var newLayoutName: String = ""
 
     // JSON Editor State
-    @State private var isJSONEditorVisible: Bool = false
+    @State private var jsonTarget: JSONTarget? = nil
     @State private var layoutsJSON: String = ""
     @State private var jsonError: String? = nil
 
     // Layout Settings
     @Default(.launchLayoutUUID) private var launchLayoutUUID
+
+    /// What the JSON editor shows. The sheet is given it, rather than reading
+    /// state of its own: `sheet(isPresented:)` kept the choice made before.
+    private enum JSONTarget: Identifiable {
+        case all
+        case layout(Layout)
+
+        var id: String {
+            switch self {
+            case .all: return "all"
+            case .layout(let layout): return layout.id.uuidString
+            }
+        }
+    }
 
     init(windowManager: WindowManager, layoutManager: LayoutManager) {
         self.layoutManager = layoutManager
@@ -38,89 +52,26 @@ struct LayoutSettingsTab: View {
         Form {
             Section {
                 SettingsSectionHeader(title: "Layouts", info: .windowLayouts) {
-                    Button(action: prepareJSONEditor) {
+                    Button(action: { prepareJSONEditor(for: nil) }) {
                         Image(systemName: "ellipsis.curlybraces")
                             .foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Edit as JSON")
                     .help("Edit layouts as JSON")
                 }
 
-                VStack {
-                    List {
-                        if layoutManager.layouts.isEmpty {
-                            Text("No layouts saved")
-                                .foregroundColor(.secondary)
-                        } else {
-                            ForEach(layoutManager.layouts) { layout in
-                                HStack {
-                                    VStack(alignment: .leading) {
-                                        Text(layout.name)
-                                            .lineLimit(1)
-                                        Text(Self.summary(of: layout))
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                    }
-                                    Spacer()
-                                    Button {
-                                        layoutToModify = layout
-                                        showingApplyAlert = true
-                                    } label: {
-                                        Image(systemName: CompatibleSymbol.applyLayout.name)
-                                            .foregroundColor(.secondary)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .help("Apply layout")
-
-                                    Button {
-                                        layoutToModify = layout
-                                        showingUpdateAlert = true
-                                    } label: {
-                                        Image(systemName: "arrow.triangle.2.circlepath")
-                                            .foregroundColor(.secondary)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .help("Update layout with the open previews")
-
-                                    Button {
-                                        layoutToModify = layout
-                                        showingDeleteAlert = true
-                                    } label: {
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundColor(.secondary)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .help("Delete layout")
-
-                                    Toggle(
-                                        "Open with windows",
-                                        isOn: Binding(
-                                            get: { layout.opensWithWindows },
-                                            set: {
-                                                layoutManager.setOpensWithWindows(
-                                                    id: layout.id, $0)
-                                            })
-                                    )
-                                    .labelsHidden()
-                                    .toggleStyle(.switch)
-                                    .controlSize(.mini)
-                                    .help("Open each preview whenever its window appears")
-                                }
-                            }
-                        }
-                    }
+                if layoutManager.layouts.isEmpty {
+                    SettingsList.EmptyRow(text: "No layouts")
+                }
+                ForEach(layoutManager.layouts) { layout in
+                    row(for: layout)
                 }
 
-                HStack {
-                    TextField("Layout name", text: $newLayoutName)
-                        .textFieldStyle(.roundedBorder)
-
-                    Button("Create") {
-                        createLayout()
-                    }
-                    .disabled(
-                        newLayoutName.isEmpty || !layoutManager.isLayoutNameUnique(newLayoutName))
-                }
+                SettingsList.AddRow(
+                    placeholder: "New layout name", buttonTitle: "Save Layout",
+                    note: "Saves the previews that are open now as a new layout.",
+                    text: $newLayoutName, canAdd: canCreateLayout, add: createLayout)
             }
 
             Section {
@@ -158,9 +109,9 @@ struct LayoutSettingsTab: View {
                 Text("Select a layout to apply")
             }
         }
-        .alert("Update Layout", isPresented: $showingUpdateAlert) {
+        .alert("Replace Layout", isPresented: $showingUpdateAlert) {
             Button("Cancel", role: .cancel) {}
-            Button("Update") {
+            Button("Replace") {
                 if let layout = layoutToModify {
                     layoutManager.updateLayout(id: layout.id)
                 }
@@ -170,7 +121,7 @@ struct LayoutSettingsTab: View {
             if let layout = layoutToModify {
                 Text("Replace layout '\(layout.name)' with the previews that are open now?")
             } else {
-                Text("Select a layout to update")
+                Text("Select a layout to replace")
             }
         }
         .alert("Delete Layout", isPresented: $showingDeleteAlert) {
@@ -191,15 +142,64 @@ struct LayoutSettingsTab: View {
                 Text("Select a layout to delete")
             }
         }
-        .sheet(isPresented: $isJSONEditorVisible) {
+        .sheet(item: $jsonTarget) { target in
             JSONEditorSheet(
+                title: Self.jsonTitle(for: target),
+                message: Self.jsonMessage(for: target),
                 text: $layoutsJSON, error: jsonError, width: 600, minimumHeight: 300,
                 onCancel: {
-                    isJSONEditorVisible = false
+                    jsonTarget = nil
                     jsonError = nil
                 },
-                onSave: { applyJSON(layoutsJSON) })
+                onSave: { applyJSON(layoutsJSON, to: target) })
         }
+    }
+
+    private func row(for layout: Layout) -> some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(layout.name)
+                    .lineLimit(1)
+                    .help(layout.name)
+                Text(Self.summary(of: layout))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            Spacer()
+            Button("Apply") {
+                layoutToModify = layout
+                showingApplyAlert = true
+            }
+            .controlSize(.small)
+            .help("Open this layout's previews")
+
+            SettingsList.ActionsMenu {
+                Toggle(
+                    "Open Previews When Their Windows Appear",
+                    isOn: Binding(
+                        get: { layout.opensWithWindows },
+                        set: { layoutManager.setOpensWithWindows(id: layout.id, $0) })
+                )
+                Divider()
+                Button("Edit as JSON…") { prepareJSONEditor(for: layout) }
+                Button("Replace with Open Previews…") {
+                    layoutToModify = layout
+                    showingUpdateAlert = true
+                }
+                Button("Delete…") {
+                    layoutToModify = layout
+                    showingDeleteAlert = true
+                }
+            }
+        }
+    }
+
+    private var trimmedLayoutName: String {
+        newLayoutName.trimmingCharacters(in: .whitespaces)
+    }
+
+    private var canCreateLayout: Bool {
+        !trimmedLayoutName.isEmpty && layoutManager.isLayoutNameUnique(trimmedLayoutName)
     }
 
     /// How many windows a layout has, and whether it opens with them.
@@ -210,14 +210,33 @@ struct LayoutSettingsTab: View {
 
     // MARK: - Actions
 
-    private func prepareJSONEditor() {
-        layoutsJSON = layoutManager.exportJSON()
+    private static func jsonTitle(for target: JSONTarget) -> String {
+        switch target {
+        case .all: return "Layouts as JSON"
+        case .layout(let layout): return "Layout '\(layout.name)' as JSON"
+        }
+    }
+
+    private static func jsonMessage(for target: JSONTarget) -> String {
+        switch target {
+        case .all: return "Saving replaces every layout with the layouts in this text."
+        case .layout: return "Saving replaces this layout with the one in this text."
+        }
+    }
+
+    private func prepareJSONEditor(for layout: Layout?) {
+        if let layout {
+            guard let text = layoutManager.exportJSON(id: layout.id) else { return }
+            layoutsJSON = text
+        } else {
+            layoutsJSON = layoutManager.exportJSON()
+        }
         jsonError = nil
-        isJSONEditorVisible = true
+        jsonTarget = layout.map(JSONTarget.layout) ?? .all
     }
 
     private func createLayout() {
-        guard !newLayoutName.isEmpty, layoutManager.createLayout(name: newLayoutName) != nil
+        guard canCreateLayout, layoutManager.createLayout(name: trimmedLayoutName) != nil
         else {
             logger.warning("Attempted to create layout with empty or non-unique name")
             return
@@ -225,10 +244,13 @@ struct LayoutSettingsTab: View {
         newLayoutName = ""
     }
 
-    private func applyJSON(_ text: String) {
-        jsonError = layoutManager.importJSON(text)
+    private func applyJSON(_ text: String, to target: JSONTarget) {
+        switch target {
+        case .all: jsonError = layoutManager.importJSON(text)
+        case .layout(let layout): jsonError = layoutManager.importJSON(text, into: layout.id)
+        }
         if jsonError == nil {
-            isJSONEditorVisible = false
+            jsonTarget = nil
         }
     }
 }
