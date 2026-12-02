@@ -27,6 +27,8 @@ struct OverlaySettingsTab: View {
     @Default(.audioMeterEnabled) private var audioMeterEnabled
     @Default(.audioMeterColor) private var audioMeterColor
     @Default(.audioMeterHold) private var audioMeterHold
+    @Default(.audioMeterSize) private var audioMeterSize
+    @Default(.audioMeterBackgroundOpacity) private var audioMeterBackgroundOpacity
 
     var body: some View {
         Form {
@@ -72,11 +74,6 @@ struct OverlaySettingsTab: View {
 
             Section {
                 SettingsSectionHeader(
-                    title: "Application Icon", info: .sourceIcon, isOn: $sourceIconEnabled)
-            }
-
-            Section {
-                SettingsSectionHeader(
                     title: "Audio Meter", info: .audioMeter, isOn: $audioMeterEnabled)
 
                 if audioMeterEnabled {
@@ -87,8 +84,19 @@ struct OverlaySettingsTab: View {
                         Text("1 minute").tag(AudioMeterHold.oneMinute)
                     }
                     .pickerStyle(.menu)
+                    segmentedRow("Size", selection: $audioMeterSize) {
+                        Text("Small").tag(AudioMeterSize.small)
+                        Text("Medium").tag(AudioMeterSize.medium)
+                        Text("Large").tag(AudioMeterSize.large)
+                    }
+                    OpacityRow(label: "Background", value: $audioMeterBackgroundOpacity)
                     colorRow(selection: $audioMeterColor)
                 }
+            }
+
+            Section {
+                SettingsSectionHeader(
+                    title: "Application Icon", info: .sourceIcon, isOn: $sourceIconEnabled)
             }
         }
         .formStyle(.grouped)

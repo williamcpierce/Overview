@@ -68,7 +68,10 @@ them to the Overview target as usual.
   bars rise only with its own application's sound, such as one EVE client's alert
   among several, and low and high sounds move different bars; after the sound,
   faint bars stay on that preview until you switch to its client, or for the time
-  chosen under Keep showing, and none stay for the client in use; turning it on and
+  chosen under Keep showing (then switching to it does not clear them, and its own
+  sound is kept); cleared bars fade out with their background rather than
+  vanishing; each Size draws the whole meter larger; the Background
+  slider darkens or clears the plate behind the bars; turning it on and
   off while previews run takes effect without reopening them; previews look and
   switch as before with it on (issue 25)
 - Pressing global shortcuts: a window shortcut, cycling and hold-to-edit

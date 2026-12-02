@@ -1,4 +1,5 @@
 import AVFAudio
+import AppKit
 import CoreMedia
 import XCTest
 
@@ -175,15 +176,16 @@ final class AudioSpectrumTests: XCTestCase {
 }
 
 /// Issue #25: what the meter keeps showing after a sound, to say which client made it.
-final class AudioMeterPeaksTests: XCTestCase {
+final class AudioMeterPeaksTests: OverviewTestCase {
     private let start = Date(timeIntervalSinceReferenceDate: 0)
 
     func testKeepsTheLoudestOfEachBand() {
         var peaks = AudioMeterPeaks()
         XCTAssertTrue(peaks.isEmpty)
 
-        peaks.hear([0.2, 0.9, 0, 0], at: start, isSourceFocused: false)
-        peaks.hear([0.5, 0.1, 0, 0.3], at: start + 1, isSourceFocused: false)
+        peaks.hear([0.2, 0.9, 0, 0], at: start, isSourceFocused: false, keeping: .untilSwitchedTo)
+        peaks.hear(
+            [0.5, 0.1, 0, 0.3], at: start + 1, isSourceFocused: false, keeping: .untilSwitchedTo)
 
         XCTAssertEqual(peaks.levels, [0.5, 0.9, 0, 0.3])
         XCTAssertEqual(peaks.lastHeard, start + 1)
@@ -191,21 +193,21 @@ final class AudioMeterPeaksTests: XCTestCase {
 
     func testSilenceKeepsNothing() {
         var peaks = AudioMeterPeaks()
-        peaks.hear([0, 0, 0, 0], at: start, isSourceFocused: false)
+        peaks.hear([0, 0, 0, 0], at: start, isSourceFocused: false, keeping: .untilSwitchedTo)
 
         XCTAssertTrue(peaks.isEmpty)
     }
 
     func testTheSourceInUseIsNotKept() {
         var peaks = AudioMeterPeaks()
-        peaks.hear([1, 1, 1, 1], at: start, isSourceFocused: true)
+        peaks.hear([1, 1, 1, 1], at: start, isSourceFocused: true, keeping: .untilSwitchedTo)
 
         XCTAssertTrue(peaks.isEmpty, "you are already looking at it")
     }
 
     func testClearingForgetsEverything() {
         var peaks = AudioMeterPeaks()
-        peaks.hear([1, 1, 1, 1], at: start, isSourceFocused: false)
+        peaks.hear([1, 1, 1, 1], at: start, isSourceFocused: false, keeping: .untilSwitchedTo)
 
         peaks.clear()
 
@@ -216,8 +218,9 @@ final class AudioMeterPeaksTests: XCTestCase {
         var peaks = AudioMeterPeaks()
         XCTAssertNil(peaks.expiry(keeping: .tenSeconds), "nothing to expire")
 
-        peaks.hear([1, 0, 0, 0], at: start, isSourceFocused: false)
-        peaks.hear([0.5, 0, 0, 0], at: start + 4, isSourceFocused: false)
+        peaks.hear([1, 0, 0, 0], at: start, isSourceFocused: false, keeping: .untilSwitchedTo)
+        peaks.hear(
+            [0.5, 0, 0, 0], at: start + 4, isSourceFocused: false, keeping: .untilSwitchedTo)
 
         XCTAssertNil(peaks.expiry(keeping: .untilSwitchedTo))
         XCTAssertEqual(peaks.expiry(keeping: .tenSeconds), start + 14)
@@ -225,9 +228,29 @@ final class AudioMeterPeaksTests: XCTestCase {
         XCTAssertEqual(peaks.expiry(keeping: .oneMinute), start + 64)
     }
 
+    func testATimedHoldKeepsTheSourceInUse() {
+        var peaks = AudioMeterPeaks()
+        peaks.hear([1, 0, 0, 0], at: start, isSourceFocused: true, keeping: .tenSeconds)
+
+        XCTAssertEqual(peaks.levels, [1, 0, 0, 0], "only the time clears a timed hold")
+    }
+
+    @MainActor
+    private func meterInAWindow() -> (AudioMeterView, NSWindow) {
+        let size = AudioMeterView.size(scale: 1)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let meter = AudioMeterView(frame: NSRect(origin: .zero, size: size))
+        window.contentView = meter
+        return (meter, window)
+    }
+
     @MainActor
     func testSwitchingToTheSourceClearsTheMeter() {
-        let meter = AudioMeterView(frame: NSRect(origin: .zero, size: AudioMeterView.size))
+        let (meter, window) = meterInAWindow()
+        defer { window.close() }
         meter.show([0.4, 1, 0.2, 0])
         XCTAssertEqual(meter.peaks.levels, [0.4, 1, 0.2, 0])
 
@@ -241,4 +264,61 @@ final class AudioMeterPeaksTests: XCTestCase {
         meter.show([0, 0.3, 0, 0])
         XCTAssertEqual(meter.peaks.levels, [0, 0.3, 0, 0])
     }
+
+    /// The peaks fade with their plate, rather than vanishing as it begins to fade.
+    @MainActor
+    func testClearedPeaksFadeAwayWithThePlate() async throws {
+        let (meter, window) = meterInAWindow()
+        defer { window.close() }
+        window.orderFrontRegardless()
+        meter.layoutSubtreeIfNeeded()
+        meter.show([0.5, 1, 0.25, 0])
+
+        meter.isSourceFocused = true
+
+        XCTAssertTrue(meter.peaks.isEmpty)
+        XCTAssertEqual(meter.shownPeakLevels, [0.5, 1, 0.25, 0], "still drawn while fading")
+        try await waitUntil("the faded peaks are put away", timeout: 3) {
+            meter.shownPeakLevels == [0, 0, 0, 0]
+        }
+    }
+
+    @MainActor
+    func testATimedHoldIsNotClearedBySwitchingToTheSource() {
+        let (meter, window) = meterInAWindow()
+        defer { window.close() }
+        meter.hold = .thirtySeconds
+        meter.show([0.4, 1, 0.2, 0])
+
+        meter.isSourceFocused = true
+        XCTAssertEqual(meter.peaks.levels, [0.4, 1, 0.2, 0], "kept for its time")
+
+        meter.show([1, 0, 0, 0])
+        XCTAssertEqual(meter.peaks.levels, [1, 1, 0.2, 0], "the source in use is kept too")
+
+        meter.hold = .untilSwitchedTo
+        XCTAssertTrue(meter.peaks.isEmpty, "now cleared, as it is in use")
+    }
+
+    @MainActor
+    func testTheBackgroundOpacityDarkensThePlate() {
+        let meter = AudioMeterView()
+        XCTAssertEqual(meter.plateColor?.alpha ?? 0, 0.35, accuracy: 0.001)
+
+        meter.backgroundOpacity = 0.8
+        XCTAssertEqual(meter.plateColor?.alpha ?? 0, 0.8, accuracy: 0.001)
+
+        meter.backgroundOpacity = 0
+        XCTAssertEqual(meter.plateColor?.alpha ?? 1, 0, accuracy: 0.001, "only the bars")
+    }
+
+    func testSizesScaleTheWholeMeter() {
+        let small = AudioMeterView.size(scale: AudioMeterSize.small.scale)
+        let large = AudioMeterView.size(scale: AudioMeterSize.large.scale)
+
+        XCTAssertEqual(small, CGSize(width: 26, height: 20))
+        XCTAssertEqual(large, CGSize(width: 52, height: 40))
+        XCTAssertEqual(AudioMeterSize.medium.scale, 1.5)
+    }
+
 }

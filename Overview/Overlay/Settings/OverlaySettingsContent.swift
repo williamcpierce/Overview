@@ -70,7 +70,7 @@ extension InfoPopoverContent {
             Section(
                 title: "Keep Showing",
                 text:
-                    "After a sound ends, its faint bars stay until you switch to that window's application, or for the time chosen here. Sounds from the application you are using are not kept."
+                    "After a sound ends, its faint bars stay until you switch to that window's application, and sounds from the application you are using are not kept. Or they stay for the time chosen here, counted from the latest sound, whichever application you are using. Either way they fade out."
             ),
             Section(
                 title: "Whose Sound",
@@ -86,6 +86,16 @@ extension InfoPopoverContent {
                 title: "At 0 FPS",
                 text:
                     "Previews at 0 FPS still show the meter. Their capture stays open for the sound alone, asking for almost no picture; with the meter off, nothing is captured at all."
+            ),
+            Section(
+                title: "Size",
+                text:
+                    "How large the bars are drawn: small, half as large again, or twice as large."
+            ),
+            Section(
+                title: "Background",
+                text:
+                    "How dark the plate behind the bars is. A darker plate keeps them readable over a bright window; at 0% only the bars are drawn."
             ),
             Section(
                 title: "Color",
