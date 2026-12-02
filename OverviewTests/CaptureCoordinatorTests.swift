@@ -368,4 +368,10 @@ final class StreamSizeTests: XCTestCase {
         XCTAssertEqual(streamSize(source, nil), source)
         XCTAssertEqual(streamSize(source, .zero), source)
     }
+
+    func testAStreamNeverRunsAtZeroFPS() {
+        XCTAssertEqual(CaptureCoordinator.streamFrameRate(for: 0), 1)
+        XCTAssertEqual(CaptureCoordinator.streamFrameRate(for: 30), 30)
+        XCTAssertTrue(PreviewConstants.availableCaptureFrameRates.contains(0))
+    }
 }

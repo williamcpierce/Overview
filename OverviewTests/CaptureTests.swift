@@ -131,6 +131,99 @@ final class CaptureTests: LivePreviewTestCase {
         XCTAssertNotNil(coordinator.capturedFrame)
     }
 
+    /// 0 FPS closes the stream and shows no frame, but keeps the preview open, and
+    /// a higher rate brings the video back.
+    func testZeroFPSPausesTheCaptureAndShowsNoFrame() async throws {
+        let target = openTarget("Paused")
+        let (_, coordinator) = try await startShowing("Paused")
+
+        Defaults[.captureFrameRate] = 0
+        try await Task.sleep(nanoseconds: 700_000_000)
+        XCTAssertTrue(coordinator.isCapturing, "the preview stays open")
+        XCTAssertTrue(coordinator.isPaused)
+        XCTAssertNil(coordinator.capturedFrame, "no frame is shown")
+
+        var count = 0
+        let watching = coordinator.frames.sink { _ in count += 1 }
+        target.backgroundColor = .blue
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(count, 0, "no frames arrive")
+
+        Defaults[.captureFrameRate] = 10
+        try await waitUntil("frames arrive again") { count > 0 }
+        watching.cancel()
+        XCTAssertTrue(coordinator.isCapturing)
+        XCTAssertFalse(coordinator.isPaused)
+        XCTAssertNotNil(coordinator.capturedFrame)
+    }
+
+    /// At 0 FPS the preview shows no video, but still draws its title.
+    func testAPausedPreviewShowsNoVideoButKeepsItsTitle() async throws {
+        _ = openTarget("Titled")
+        let (preview, coordinator) = try await startShowing("Titled")
+        Defaults[.sourceTitleEnabled] = true
+        Defaults[.captureFrameRate] = 0
+        try await waitUntil("capture pauses") { coordinator.isPaused }
+
+        /// The brightest pixel in the top left corner, where the title's text is.
+        func titleBrightness(_ image: NSBitmapImageRep) -> Double {
+            var brightest = 0.0
+            for column in stride(from: 0.0, through: 0.15, by: 0.005) {
+                for row in stride(from: 0.0, through: 0.12, by: 0.005) {
+                    brightest = max(
+                        brightest, color(in: image, atX: column, y: row).brightnessComponent)
+                }
+            }
+            return brightest
+        }
+
+        try await waitForPicture(of: preview, "the video is gone") {
+            share(ofPixelsNot: .red, in: $0, x: 0.3...0.7, y: 0.4...0.8) > 0.99
+        }
+        let withTitle = titleBrightness(try await picture(of: preview))
+
+        Defaults[.sourceTitleEnabled] = false
+        try await Task.sleep(nanoseconds: 700_000_000)
+        let withoutTitle = titleBrightness(try await picture(of: preview))
+        XCTAssertGreaterThan(withTitle, withoutTitle + 0.2, "the title's text is drawn")
+
+        // The application's icon, in the bottom right corner away from the title,
+        // where it is on a capture. Compared with the same corner without it.
+        let beforeIcon = try await picture(of: preview)
+        func iconShare(_ image: NSBitmapImageRep) -> Double {
+            var different = 0
+            var total = 0
+            for column in stride(from: 0.88, through: 0.97, by: 0.01) {
+                for row in stride(from: 0.72, through: 0.95, by: 0.01) {
+                    total += 1
+                    let pixel = color(in: image, atX: column, y: row)
+                    let plain = color(in: beforeIcon, atX: column, y: row)
+                    if abs(pixel.redComponent - plain.redComponent) > 0.008
+                        || abs(pixel.greenComponent - plain.greenComponent) > 0.008
+                        || abs(pixel.blueComponent - plain.blueComponent) > 0.008
+                    {
+                        different += 1
+                    }
+                }
+            }
+            return Double(different) / Double(total)
+        }
+
+        let again = try await picture(of: preview)
+        XCTAssertLessThan(iconShare(again), 0.02, "the corner is steady without the icon")
+
+        Defaults[.sourceIconEnabled] = true
+        try await waitForPicture(of: preview, "the icon appears in its corner") {
+            iconShare($0) > 0.1
+        }
+        let centre = try await picture(of: preview)
+        XCTAssertLessThan(
+            abs(
+                color(in: centre, atX: 0.5, y: 0.5).brightnessComponent
+                    - color(in: centre, atX: 0.5, y: 0.9).brightnessComponent), 0.05,
+            "nothing in the middle")
+    }
+
     /// Issues #249 and #261, with a live stream.
     func testReplacingPreviewsStopsTheirCapture() async throws {
         _ = openTarget("Replaced")

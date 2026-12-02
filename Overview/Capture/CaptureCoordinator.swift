@@ -19,6 +19,9 @@ final class CaptureCoordinator: ObservableObject {
     /// The size of the latest frame. It changes far less often than the frames do.
     @Published private(set) var frameSize: CGSize?
     @Published private(set) var isCapturing: Bool = false
+    /// True while the frame rate is 0: the stream is closed and there is no frame,
+    /// but `isCapturing` stays true, so the preview stays open.
+    @Published private(set) var isPaused: Bool = false
     @Published private(set) var isSourceAppFocused: Bool = false
     @Published private(set) var isSourceWindowFocused: Bool = false
     @Published private(set) var sourceWindowTitle: String?
@@ -106,6 +109,7 @@ final class CaptureCoordinator: ObservableObject {
 
         let stopCountAtStart = stopCount
         recoveryAttempts = 0
+        if isPaused { isPaused = false }
         let stream = try await openStream()
 
         // The preview may have been closed while the stream was opening.
@@ -139,7 +143,7 @@ final class CaptureCoordinator: ObservableObject {
         return try await captureServices.startCapture(
             source: source,
             engine: captureEngine,
-            frameRate: frameRate,
+            frameRate: Self.streamFrameRate(for: frameRate),
             size: size
         )
     }
@@ -147,6 +151,7 @@ final class CaptureCoordinator: ObservableObject {
     func stopCapture() async {
         stopCount += 1
         previewResizeTask?.cancel()
+        if isPaused { isPaused = false }
         guard isCapturing else { return }
 
         activeFrameProcessingTask?.cancel()
@@ -163,11 +168,20 @@ final class CaptureCoordinator: ObservableObject {
         guard isCapturing, let source: SCWindow = selectedSource else { return }
         logger.debug("Updating stream configuration: frameRate=\(frameRate)")
 
+        if frameRate == 0 {
+            await pauseStream()
+            return
+        }
+        if isPaused {
+            await resumeStream()
+            return
+        }
+
         do {
             try await captureServices.updateStreamConfiguration(
                 source: source,
                 stream: captureEngine.stream,
-                frameRate: frameRate,
+                frameRate: Self.streamFrameRate(for: frameRate),
                 size: configuredSize
                     ?? Self.streamSize(source: source.frame.size, preview: previewPixelSize)
             )
@@ -178,9 +192,47 @@ final class CaptureCoordinator: ObservableObject {
     }
 
     /// The chosen frame rate, or 1 while the preview is hidden if hidden previews
-    /// are slowed.
+    /// are slowed. 0 means no capture: the preview shows no frame.
     var frameRate: Double {
-        isPreviewHidden && Defaults[.slowHiddenPreviews] ? 1 : Defaults[.captureFrameRate]
+        let chosen = Defaults[.captureFrameRate]
+        return isPreviewHidden && Defaults[.slowHiddenPreviews] ? min(1, chosen) : chosen
+    }
+
+    /// A stream cannot run at 0, so it is closed instead, and a stream that has
+    /// to open to fetch the first frame runs at 1.
+    nonisolated static func streamFrameRate(for frameRate: Double) -> Double {
+        max(1, frameRate)
+    }
+
+    /// Closes the stream but not the preview.
+    private func pauseStream() async {
+        guard !isPaused else { return }
+        isPaused = true
+        capturedFrame = nil
+        previewResizeTask?.cancel()
+        activeFrameProcessingTask?.cancel()
+        activeFrameProcessingTask = nil
+        await captureEngine.stopCapture()
+        logger.info("Capture paused at 0 FPS")
+    }
+
+    private func resumeStream() async {
+        guard isPaused else { return }
+        let stopCountAtResume = stopCount
+        do {
+            let stream = try await openStream()
+            guard stopCount == stopCountAtResume, isCapturing else {
+                await captureEngine.stopCapture()
+                return
+            }
+            isPaused = false
+            processFrames(from: stream)
+            logger.info("Capture resumed")
+        } catch {
+            logger.logError(error, context: "Failed to resume capture")
+            isPaused = false
+            await recoverFromError()
+        }
     }
 
     func setPreviewHidden(_ hidden: Bool) {
@@ -225,6 +277,12 @@ final class CaptureCoordinator: ObservableObject {
                     if Task.isCancelled { break }
 
                     self.capturedFrame = frame
+
+                    // A capture that starts at 0 FPS needs only its first frame.
+                    if frameRate == 0 {
+                        await pauseStream()
+                        break
+                    }
                 }
 
                 if !Task.isCancelled {
@@ -270,7 +328,7 @@ final class CaptureCoordinator: ObservableObject {
     /// Replaces a failed stream. `isCapturing` stays true meanwhile, so the preview
     /// neither returns to the source list nor closes while there is still hope.
     private func recoverFromError() async {
-        guard isCapturing else { return }
+        guard isCapturing, !isPaused else { return }
 
         guard recoveryAttempts < recoveryBackoff.count else {
             logger.warning("Giving up on the capture after \(recoveryAttempts) attempts")
@@ -390,7 +448,7 @@ final class CaptureCoordinator: ObservableObject {
 
     /// Reconfigures the stream if the source or the preview has changed size enough.
     private func resizeStream(sourceSize: CGSize? = nil) {
-        guard isCapturing, let source = selectedSource,
+        guard isCapturing, !isPaused, let source = selectedSource,
             let size = Self.newStreamSize(
                 configured: configuredSize,
                 latest: Self.streamSize(
