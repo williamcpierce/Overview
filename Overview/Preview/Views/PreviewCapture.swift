@@ -14,6 +14,7 @@ struct PreviewCapture: View {
 
     // Window Settings
     @Default(.windowOpacity) private var windowOpacity
+    @Default(.sourceIconEnabled) private var sourceIconEnabled
 
     init(captureCoordinator: CaptureCoordinator) {
         self.captureCoordinator = captureCoordinator
@@ -21,7 +22,9 @@ struct PreviewCapture: View {
 
     var body: some View {
         Group {
-            if captureCoordinator.frameSize != nil {
+            if captureCoordinator.isPaused {
+                pausedPlaceholder
+            } else if captureCoordinator.frameSize != nil {
                 previewContent
             } else {
                 loadingPlaceholder
@@ -34,6 +37,29 @@ struct PreviewCapture: View {
     private var loadingPlaceholder: some View {
         Rectangle()
             .fill(.regularMaterial)
+    }
+
+    /// At 0 FPS: the same material as the source list, and nothing else, except
+    /// the application's icon if the user has chosen to show it.
+    private var pausedPlaceholder: some View {
+        Rectangle()
+            .fill(.regularMaterial)
+            .overlay(
+                GeometryReader { preview in
+                    if sourceIconEnabled,
+                        let processID = captureCoordinator.selectedSource?.owningApplication?
+                            .processID,
+                        let icon = NSRunningApplication(processIdentifier: processID)?.icon
+                    {
+                        let side = max(
+                            16, min(128, min(preview.size.width, preview.size.height) / 2))
+                        Image(nsImage: icon)
+                            .resizable()
+                            .frame(width: side, height: side)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .allowsHitTesting(false))
     }
 
     private var previewContent: some View {

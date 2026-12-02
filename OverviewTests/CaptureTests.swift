@@ -131,16 +131,17 @@ final class CaptureTests: LivePreviewTestCase {
         XCTAssertNotNil(coordinator.capturedFrame)
     }
 
-    /// 0 FPS closes the stream but keeps the preview and its last frame, and a
-    /// higher rate brings the video back.
-    func testZeroFPSPausesTheCaptureAndKeepsTheLastFrame() async throws {
+    /// 0 FPS closes the stream and shows no frame, but keeps the preview open, and
+    /// a higher rate brings the video back.
+    func testZeroFPSPausesTheCaptureAndShowsNoFrame() async throws {
         let target = openTarget("Paused")
         let (_, coordinator) = try await startShowing("Paused")
 
         Defaults[.captureFrameRate] = 0
         try await Task.sleep(nanoseconds: 700_000_000)
         XCTAssertTrue(coordinator.isCapturing, "the preview stays open")
-        XCTAssertNotNil(coordinator.capturedFrame, "the last frame stays")
+        XCTAssertTrue(coordinator.isPaused)
+        XCTAssertNil(coordinator.capturedFrame, "no frame is shown")
 
         var count = 0
         let watching = coordinator.frames.sink { _ in count += 1 }
@@ -152,6 +153,8 @@ final class CaptureTests: LivePreviewTestCase {
         try await waitUntil("frames arrive again") { count > 0 }
         watching.cancel()
         XCTAssertTrue(coordinator.isCapturing)
+        XCTAssertFalse(coordinator.isPaused)
+        XCTAssertNotNil(coordinator.capturedFrame)
     }
 
     /// Issues #249 and #261, with a live stream.

@@ -65,7 +65,7 @@ Every settings section has an info button explaining each of its options.
     previews of inactive applications or of the focused window
 -   **Overlays:** focus border; title with what to show, position and style;
     application icon
--   **Capture:** frame rate (down to 0 FPS, which pauses capture), 1 FPS while hidden, closing a preview when its
+-   **Capture:** frame rate (down to 0 FPS, which pauses capture and blanks the preview), 1 FPS while hidden, closing a preview when its
     capture stops; grouping the source list by application, and a blocklist or
     allowlist by application and window title
 -   **Layouts:** save, apply and replace arrangements, including which window each

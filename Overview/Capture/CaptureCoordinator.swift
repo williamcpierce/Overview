@@ -19,6 +19,9 @@ final class CaptureCoordinator: ObservableObject {
     /// The size of the latest frame. It changes far less often than the frames do.
     @Published private(set) var frameSize: CGSize?
     @Published private(set) var isCapturing: Bool = false
+    /// True while the frame rate is 0: the stream is closed and there is no frame,
+    /// but `isCapturing` stays true, so the preview stays open.
+    @Published private(set) var isPaused: Bool = false
     @Published private(set) var isSourceAppFocused: Bool = false
     @Published private(set) var isSourceWindowFocused: Bool = false
     @Published private(set) var sourceWindowTitle: String?
@@ -63,9 +66,6 @@ final class CaptureCoordinator: ObservableObject {
     /// dragging its edge does not reconfigure the stream many times a second.
     private let previewResizeDelay: UInt64
     private var isPreviewHidden: Bool = false
-    /// True while the frame rate is 0: the stream is closed, `isCapturing` stays
-    /// true, and the preview keeps showing its last frame.
-    private var isPaused: Bool = false
     private var recoveryAttempts: Int = 0
     private var isStarting: Bool = false
     /// Raised by every stop, so that a start still in progress knows to give up.
@@ -109,7 +109,7 @@ final class CaptureCoordinator: ObservableObject {
 
         let stopCountAtStart = stopCount
         recoveryAttempts = 0
-        isPaused = false
+        if isPaused { isPaused = false }
         let stream = try await openStream()
 
         // The preview may have been closed while the stream was opening.
@@ -151,7 +151,7 @@ final class CaptureCoordinator: ObservableObject {
     func stopCapture() async {
         stopCount += 1
         previewResizeTask?.cancel()
-        isPaused = false
+        if isPaused { isPaused = false }
         guard isCapturing else { return }
 
         activeFrameProcessingTask?.cancel()
@@ -192,7 +192,7 @@ final class CaptureCoordinator: ObservableObject {
     }
 
     /// The chosen frame rate, or 1 while the preview is hidden if hidden previews
-    /// are slowed. 0 means no capture: the preview keeps its last frame.
+    /// are slowed. 0 means no capture: the preview shows no frame.
     var frameRate: Double {
         let chosen = Defaults[.captureFrameRate]
         return isPreviewHidden && Defaults[.slowHiddenPreviews] ? min(1, chosen) : chosen
@@ -208,6 +208,7 @@ final class CaptureCoordinator: ObservableObject {
     private func pauseStream() async {
         guard !isPaused else { return }
         isPaused = true
+        capturedFrame = nil
         previewResizeTask?.cancel()
         activeFrameProcessingTask?.cancel()
         activeFrameProcessingTask = nil
