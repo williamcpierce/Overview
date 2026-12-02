@@ -24,11 +24,11 @@ struct CaptureSettingsSection: View {
             // A plain row with the segments at their own width: as a form row,
             // they stretch and drop below the label.
             HStack {
-                Text("Frame rate")
+                Text("FPS")
                     .lineLimit(1)
                     .help("Frames per second")
                 Spacer()
-                Picker("Frame rate", selection: $captureFrameRate) {
+                Picker("FPS", selection: $captureFrameRate) {
                     ForEach(availableFrameRates, id: \.self) { rate in
                         Text("\(Int(rate))").tag(rate)
                     }
