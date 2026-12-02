@@ -39,8 +39,9 @@ struct PreviewCapture: View {
             .fill(.regularMaterial)
     }
 
-    /// At 0 FPS: the same material as the source list, and nothing else, except
-    /// the application's icon if the user has chosen to show it.
+    /// At 0 FPS: the same material as the source list in place of the video, with
+    /// the focus border and title as usual, and the application's icon in the
+    /// middle if the user has chosen to show it.
     private var pausedPlaceholder: some View {
         Rectangle()
             .fill(.regularMaterial)
@@ -59,7 +60,14 @@ struct PreviewCapture: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                .allowsHitTesting(false))
+                .allowsHitTesting(false)
+            )
+            .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
+            .overlay(
+                TitleOverlay(
+                    windowTitle: captureCoordinator.sourceWindowTitle,
+                    applicationTitle: captureCoordinator.sourceApplicationTitle)
+            )
     }
 
     private var previewContent: some View {

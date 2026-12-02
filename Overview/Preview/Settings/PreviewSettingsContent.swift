@@ -15,7 +15,7 @@ extension InfoPopoverContent {
             Section(
                 title: "Choosing a Rate",
                 text:
-                    "• 0 FPS: no capture; previews are blank, or show the application's icon if Overlays > Application Icon is on\n• 1 FPS: the least work\n• 5 or 10 FPS: a good balance for most uses\n• 30 FPS and above: smooth motion, at a much higher cost"
+                    "• 0 FPS: no capture; previews are blank, keeping their focus border and title, and show the application's icon if Overlays > Application Icon is on\n• 1 FPS: the least work\n• 5 or 10 FPS: a good balance for most uses\n• 30 FPS and above: smooth motion, at a much higher cost"
             ),
             Section(
                 title: "1 FPS While Hidden",
