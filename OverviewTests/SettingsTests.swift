@@ -63,6 +63,7 @@ final class SettingsTests: OverviewTestCase {
         XCTAssertEqual(missing.keys.sorted(), [])
     }
 
+    /// Issues #171, #189 and #288: reset.
     func testResetRestoresEverySetting() throws {
         settings.resetAllSettings()
         let pristine = preferences
@@ -191,6 +192,8 @@ final class SettingsTests: OverviewTestCase {
 
     /// In light mode the window is white behind the gray pane, and showed as a
     /// white bar wherever the pane left a gap, as above the Reset footer.
+    ///
+    /// PR #432: the white bar in light mode.
     func testTheWindowBehindTheSettingsIsThePaneColor() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),

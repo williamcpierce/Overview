@@ -64,6 +64,7 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// Issue #247: closing one source reset every preview.
     func testClosingTheSourceReturnsThePreviewToTheList() async throws {
         var target: NSWindow? = openTarget("Short Lived")
         let (preview, coordinator) = try await startShowing("Short Lived")
@@ -105,6 +106,7 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// Issues #270 and #280: the Stop Capture menu item.
     func testStopCaptureFromTheMenu() async throws {
         _ = openTarget("Stoppable")
         let (preview, coordinator) = try await startShowing("Stoppable")
@@ -117,6 +119,7 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// Issues #203 and #381: frame rate changes on open previews.
     func testChangingTheFrameRateKeepsCapturing() async throws {
         _ = openTarget("Steady")
         let (_, coordinator) = try await startShowing("Steady")

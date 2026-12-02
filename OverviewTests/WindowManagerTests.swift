@@ -51,6 +51,8 @@ final class WindowManagerTests: OverviewTestCase {
     }
 
     /// A closed preview must not be saved into layouts or keep its capture.
+    ///
+    /// Issues #234, #254 and #257 (PR #427): closing previews.
     func testClosingAPreviewReleasesIt() async throws {
         try open(frames)
         let window = try XCTUnwrap(previewWindows().first)

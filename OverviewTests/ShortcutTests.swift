@@ -43,6 +43,7 @@ final class ShortcutTests: OverviewTestCase {
 
     private var storage: ShortcutStorage { manager.shortcutStorage }
 
+    /// Issues #288 and #289: shortcut handlers.
     func testEachShortcutKeepsOneHandlerAcrossListChanges() throws {
         let first = try XCTUnwrap(storage.createShortcut(windowTitles: ["One"]))
         let second = try XCTUnwrap(storage.createShortcut(windowTitles: ["Two"]))
@@ -53,6 +54,7 @@ final class ShortcutTests: OverviewTestCase {
         XCTAssertEqual(registry.handlers[second.shortcutName]?.count, 1)
     }
 
+    /// Issues #288, #359 and #389: re-enabling shortcuts.
     func testReenablingAShortcutMakesItWorkAgain() throws {
         let shortcut = try XCTUnwrap(storage.createShortcut(windowTitles: ["One"]))
 
@@ -91,6 +93,7 @@ final class ShortcutTests: OverviewTestCase {
         }
     }
 
+    /// Issues #317, #362 and #372: cycling.
     func testCycleShortcutsFocusPreviewsInOrder() async throws {
         var focused: [pid_t] = []
         manager.cycleTargets = {
@@ -123,6 +126,7 @@ final class ShortcutTests: OverviewTestCase {
         }
     }
 
+    /// Issues #288, #364 and #369: persisting and resetting shortcuts.
     func testShortcutsPersistAndReset() throws {
         let shortcut = try XCTUnwrap(storage.createShortcut(windowTitles: ["One", "Two"]))
         XCTAssertEqual(ShortcutStorage().shortcuts.map(\.windowTitles), [["One", "Two"]])

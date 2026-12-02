@@ -49,6 +49,8 @@ final class ConfigurationTests: OverviewTestCase {
     }
 
     /// A changed default silently changes behavior for users who never set it.
+    ///
+    /// Issues #189 and #418: defaults, including update checks on by default.
     func testDefaultSettings() {
         XCTAssertEqual(Defaults[.captureFrameRate], 10)
         XCTAssertEqual(Defaults[.windowOpacity], 0.95)
@@ -106,6 +108,8 @@ final class UpdateChannelTests: XCTestCase {
 @MainActor
 final class PermissionRequestTests: OverviewTestCase {
     /// A second caller must wait for the answer, not carry on as if allowed.
+    ///
+    /// Issue #273: permission requests are not repeated.
     func testCallersShareOneRequest() async throws {
         var requests = 0
         let manager = PermissionManager(accessCheck: {
@@ -124,5 +128,17 @@ final class PermissionRequestTests: OverviewTestCase {
             } catch {}
         }
         XCTAssertEqual(requests, 1)
+    }
+}
+
+/// Issue #370: the install toggle shows off when automatic checks are off.
+@MainActor
+final class UpdateToggleTests: XCTestCase {
+    func testDownloadToggleShowsOffWhileChecksAreOff() {
+        let on = UpdateSettingsSection.downloadToggleIsOn
+        XCTAssertTrue(on(true, true))
+        XCTAssertFalse(on(true, false))
+        XCTAssertFalse(on(false, true), "the saved choice is hidden, not discarded")
+        XCTAssertFalse(on(false, false))
     }
 }

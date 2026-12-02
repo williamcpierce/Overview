@@ -37,6 +37,7 @@ final class CaptureRecoveryTests: OverviewTestCase {
             recoveryDelay: delay, healthyStreamDuration: healthyAfter)
     }
 
+    /// Issues #250, #375 and #414: a failed stream is replaced.
     func testAFailedStreamIsReplacedWithoutLeavingCapture() async throws {
         let capture = coordinator { number in
             number == 1 ? (0, self.passing) : (1, nil)
@@ -63,6 +64,7 @@ final class CaptureRecoveryTests: OverviewTestCase {
         XCTAssertEqual(streamsOpened, 4, "the first stream and three retries")
     }
 
+    /// Issues #250, #373 and #375: errors while replacing a stream.
     func testRetriesWhenReplacingTheStreamThrows() async throws {
         let capture = coordinator { number in
             if number == 2 { throw self.passing }
@@ -147,6 +149,7 @@ final class CaptureRecoveryTests: OverviewTestCase {
         await capture.stopCapture()
     }
 
+    /// Issues #250 and #375: errors that cannot be recovered from.
     func testFatalErrorsStopAtOnce() async throws {
         let capture = coordinator { _ in (0, SCStreamError(.userDeclined)) }
 
@@ -186,6 +189,8 @@ final class CaptureRaceTests: OverviewTestCase {
     }
 
     /// A preview closed while its capture was starting must not keep capturing.
+    ///
+    /// Issues #155 and #249: capture continuing after its preview closed.
     func testStoppingWhileACaptureStartsCancelsIt() async throws {
         let capture = slowCoordinator()
         let starting = Task { try await capture.startCapture() }
@@ -197,6 +202,7 @@ final class CaptureRaceTests: OverviewTestCase {
         XCTAssertFalse(capture.isCapturing)
     }
 
+    /// Issues #292 and #293: a second capture request.
     func testAskingTwiceOpensOneStream() async throws {
         let capture = slowCoordinator()
 
@@ -244,6 +250,7 @@ final class FrameDeliveryTests: OverviewTestCase {
             })
     }
 
+    /// PR #426: frames are drawn directly.
     func testFramesOfTheSameSizeDoNotRedrawThePreview() async throws {
         let frames = Array(repeating: frame(), count: 60)
         let capture = coordinator(delivering: frames)
@@ -337,6 +344,8 @@ final class StreamSizeTests: XCTestCase {
     }
 
     /// A small preview of a large window captures only what it can show.
+    ///
+    /// PR #426: capture at the preview's size.
     func testTheStreamIsNoLargerThanThePreview() {
         let source = CGSize(width: 1920, height: 1080)
         XCTAssertEqual(

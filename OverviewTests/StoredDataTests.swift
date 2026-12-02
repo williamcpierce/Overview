@@ -15,6 +15,7 @@ final class StoredDataTests: OverviewTestCase {
           "shortcutName":"windowShortcut_A"}]
         """.utf8)
 
+    /// Issues #248 and #364: settings lost on upgrade.
     func testShortcutsSavedByOlderVersionsStillLoad() throws {
         Defaults[.storedShortcuts] = shortcutsFromBeforeDisabling
 
@@ -51,6 +52,7 @@ final class StoredDataTests: OverviewTestCase {
 /// Long-lived services must not keep short-lived objects alive.
 @MainActor
 final class ReleaseTests: OverviewTestCase {
+    /// Issues #249 and #261: managers released.
     func testManagersAreReleased() async throws {
         weak var sources: SourceManager?
         weak var previews: PreviewManager?

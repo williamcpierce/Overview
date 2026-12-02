@@ -68,6 +68,8 @@ final class TitleOverlayTests: XCTestCase {
     }
 
     /// An empty title showed as an empty dark box.
+    ///
+    /// Fixed in 784ffe7.
     func testAnEmptyTitleShowsNothing() {
         XCTAssertNil(
             TitleOverlay.title(ofType: .windowTitle, applicationTitle: "App", windowTitle: ""))
