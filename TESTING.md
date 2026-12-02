@@ -23,6 +23,7 @@ Each file covers one area, named after it.
 | --- | --- |
 | `CaptureTests`, `PreviewTests` | Live previews (below) |
 | `CaptureCoordinatorTests` | Stream recovery, races, frame delivery, stream size |
+| `AudioMeterTests` | Frequency bands from sample buffers, and when a stream captures audio |
 | `WindowManagerTests`, `WindowTests` | Opening, closing, saving and placing previews |
 | `PreviewLogicTests` | When a preview shows, its title, size and the menu bar icon |
 | `SourceTests` | Filtering, listing and finding windows again |
@@ -60,6 +61,13 @@ them to the Overview target as usual.
 - The window titles editor for a shortcut (⋯ > Edit Window Titles): type, reorder,
   remove, save; the blue focus ring around each title field is not cut off
 - Clicking a preview switches to its application
+- The audio meter (Overlays > Audio Meter) with real applications: each preview's
+  bars rise only with its own application's sound, such as one EVE client's alert
+  among several, and low and high sounds move different bars; after the sound,
+  faint bars stay on that preview until you switch to its client, or for the time
+  chosen under Keep showing, and none stay for the client in use; turning it on and
+  off while previews run takes effect without reopening them; previews look and
+  switch as before with it on (issue 25)
 - Pressing global shortcuts: a window shortcut, cycling and hold-to-edit
 - Dragging and resizing previews in edit mode: after a resize, the picture is
   sharp again within a moment, also after moving a preview to another display

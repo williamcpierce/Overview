@@ -193,6 +193,66 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         try await waitForPicture(of: preview, "the icon appears") { covered($0) > 0.2 }
     }
 
+    /// Issue #25. The test process plays no sound, so levels are sent as a stream
+    /// would send them.
+    func testTheAudioMeterShowsTheSourcesSound() async throws {
+        Defaults[.audioMeterColor] = .blue
+        _ = openTarget("Loud")
+        let (preview, coordinator) = try await startShowing("Loud")
+        try XCTSkipIf(
+            coordinator.isSourceWindowFocused,
+            "The test process is in front, so the meter rightly keeps none of its sound")
+        /// Pixels in the left corner on the given side, away from the title, that are
+        /// the live bars' blue, or with `faint`, at least bluer than red.
+        func meterPixels(_ image: NSBitmapImageRep, atTop: Bool, faint: Bool = false) -> Int {
+            let width = image.pixelsWide
+            let height = image.pixelsHigh
+            let rows = atTop ? 0..<(height / 4) : (height * 3 / 4)..<height
+            return rows.reduce(0) { count, row in
+                count
+                    + (0..<(width / 6)).filter { column in
+                        let color =
+                            image.colorAt(x: column, y: row)?.usingColorSpace(.sRGB) ?? .clear
+                        return faint
+                            ? color.blueComponent > color.redComponent + 0.1
+                            : isMostly(.blue, color)
+                    }.count
+            }
+        }
+        var sending = true
+        let sound = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            Task { @MainActor in
+                if sending { coordinator.audioLevels.send([1, 1, 1, 1]) }
+            }
+        }
+        defer { sound.invalidate() }
+
+        try await Task.sleep(nanoseconds: 500_000_000)
+        try await waitForPicture(of: preview, "no meter while it is off") {
+            meterPixels($0, atTop: false) == 0
+        }
+
+        Defaults[.audioMeterEnabled] = true
+        try await waitForPicture(of: preview, "the bars rise") {
+            meterPixels($0, atTop: false) > 20
+        }
+
+        Defaults[.sourceTitleAtTop] = false
+        try await waitForPicture(of: preview, "the bars move away from the title") {
+            meterPixels($0, atTop: true) > 20 && meterPixels($0, atTop: false) == 0
+        }
+
+        sending = false
+        try await waitForPicture(of: preview, "the live bars fall in silence") {
+            meterPixels($0, atTop: true) == 0
+        }
+        // Well after the live bars have gone, the faint peaks still say who it was.
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        try await waitForPicture(of: preview, "the peaks stay after the sound") {
+            meterPixels($0, atTop: true) == 0 && meterPixels($0, atTop: true, faint: true) > 20
+        }
+    }
+
     /// Issue #151, measured on the real stream.
     func testHiddenPreviewsCanRunAtALowerFrameRate() async throws {
         let target = openTarget("Busy")

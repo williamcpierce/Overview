@@ -70,6 +70,8 @@ final class ConfigurationTests: OverviewTestCase {
         XCTAssertTrue(Defaults[.titleFilterTerms].isEmpty)
         XCTAssertTrue(Defaults[.groupSourcesByApplication])
         XCTAssertFalse(Defaults[.sourceIconEnabled])
+        XCTAssertFalse(Defaults[.audioMeterEnabled], "audio is captured only on request")
+        XCTAssertEqual(Defaults[.audioMeterHold], .untilSwitchedTo)
         XCTAssertFalse(Defaults[.slowHiddenPreviews])
         XCTAssertFalse(Defaults[.enableBetaUpdates], "stable releases only, unless asked")
         XCTAssertTrue(Defaults[.rememberPreviewSources])

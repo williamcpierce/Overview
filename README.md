@@ -20,6 +20,8 @@ For help, feedback and development updates, join the Discord:
 
 **Glanceable Info Overlays:** Display source app names, window titles, and focus status at a glance
 
+**Audio Visualizer:** See which window's application just played a sound, such as a game client's alert
+
 **Saved Preview Layouts:** Save and restore collections of preconfigured preview windows
 
 ## System Requirements
@@ -64,7 +66,8 @@ Every settings section has an info button explaining each of its options.
     aspect ratio with the source's; on top, all desktops and Mission Control; hide
     previews of inactive applications or of the focused window
 -   **Overlays:** focus border; title with what to show, position and style;
-    application icon
+    application icon; audio meter for the sound each source's application plays,
+    which keeps showing who made a sound until you switch to it
 -   **Capture:** frame rate, 1 FPS while hidden, closing a preview when its
     capture stops; grouping the source list by application, and a blocklist or
     allowlist by application and window title

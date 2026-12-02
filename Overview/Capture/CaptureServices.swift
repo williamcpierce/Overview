@@ -39,10 +39,11 @@ final class CaptureServices {
         source: SCWindow,
         engine: CaptureEngine,
         frameRate: Double,
-        size: CGSize
+        size: CGSize,
+        capturesAudio: Bool
     ) async throws -> AsyncThrowingStream<CapturedFrame, Error> {
         let (config, filter) = configService.createConfiguration(
-            source, frameRate: frameRate, size: size)
+            source, frameRate: frameRate, size: size, capturesAudio: capturesAudio)
         return engine.startCapture(configuration: config, filter: filter)
     }
 
@@ -50,9 +51,10 @@ final class CaptureServices {
         source: SCWindow,
         stream: SCStream?,
         frameRate: Double,
-        size: CGSize
+        size: CGSize,
+        capturesAudio: Bool
     ) async throws {
         try await configService.updateConfiguration(
-            stream, source, frameRate: frameRate, size: size)
+            stream, source, frameRate: frameRate, size: size, capturesAudio: capturesAudio)
     }
 }
