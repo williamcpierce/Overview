@@ -6,15 +6,11 @@
  meter.
 */
 
-import Defaults
 import SwiftUI
 
 struct PreviewCapture: View {
     // Dependencies
     @ObservedObject private var captureCoordinator: CaptureCoordinator
-
-    // Window Settings
-    @Default(.windowOpacity) private var windowOpacity
 
     init(captureCoordinator: CaptureCoordinator) {
         self.captureCoordinator = captureCoordinator
@@ -78,6 +74,5 @@ struct PreviewCapture: View {
                     windowTitle: captureCoordinator.sourceWindowTitle,
                     applicationTitle: captureCoordinator.sourceApplicationTitle)
             )
-            .opacity(windowOpacity)
     }
 }

@@ -26,6 +26,8 @@ struct WindowAccessor: NSViewRepresentable {
     // Passed in rather than read here: this view updates only when its values
     // change, so a setting read from storage would wait for something else to.
     let hasShadow: Bool
+    /// The whole window's opacity, so the picture and its overlays fade as one.
+    let alphaValue: CGFloat
     let showsInMissionControl: Bool
     let showsOnAllDesktops: Bool
     private let configService = WindowServices.shared.windowConfiguration
@@ -69,6 +71,9 @@ struct WindowAccessor: NSViewRepresentable {
     private func synchronizeEditableState(_ window: NSWindow) {
         configService.updateResizability(window, isEditable: previewManager.editModeEnabled)
         configService.updateMovability(window, isMovable: previewManager.editModeEnabled)
+        if window.alphaValue != alphaValue {
+            window.alphaValue = alphaValue
+        }
     }
 
     private func synchronizeLayoutAndBehavior(_ window: NSWindow) {

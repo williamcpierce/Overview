@@ -9,7 +9,8 @@ extension InfoPopoverContent {
         sections: [
             Section(
                 title: "Opacity",
-                text: "How solid previews are, from mostly see-through to fully opaque."
+                text:
+                    "How solid previews are, from mostly see-through to fully opaque. The whole preview fades as one, its title and other overlays included, at any frame rate."
             ),
             Section(
                 title: "Shadows",
