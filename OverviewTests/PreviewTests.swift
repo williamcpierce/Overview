@@ -207,28 +207,30 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         }
         defer { animation.invalidate() }
 
-        func framesInTwoSeconds() async throws -> Int {
-            try await Task.sleep(nanoseconds: 1_500_000_000)
+        /// Frames delivered in a second and a half, once the stream has settled.
+        func framesInASecondAndAHalf(frameRate: Double) async throws -> Int {
+            try await waitUntil("the stream runs at \(frameRate) a second") {
+                coordinator.frameRate == frameRate
+            }
+            try await Task.sleep(nanoseconds: 500_000_000)
             var count = 0
             let watching = coordinator.frames.sink { _ in count += 1 }
-            try await Task.sleep(nanoseconds: 2_000_000_000)
+            try await Task.sleep(nanoseconds: 1_500_000_000)
             watching.cancel()
             return count
         }
 
         previews.hideAllPreviews = true
-        let unchanged = try await framesInTwoSeconds()
-        XCTAssertGreaterThan(unchanged, 10, "off by default")
+        let unchanged = try await framesInASecondAndAHalf(frameRate: Defaults[.captureFrameRate])
+        XCTAssertGreaterThan(unchanged, 7, "off by default")
 
         Defaults[.slowHiddenPreviews] = true
-        let slowed = try await framesInTwoSeconds()
-        XCTAssertLessThanOrEqual(slowed, 4, "about one a second while hidden")
-        XCTAssertEqual(coordinator.frameRate, 1)
+        let slowed = try await framesInASecondAndAHalf(frameRate: 1)
+        XCTAssertLessThanOrEqual(slowed, 3, "about one a second while hidden")
 
         previews.hideAllPreviews = false
-        let restored = try await framesInTwoSeconds()
-        XCTAssertGreaterThan(restored, 10, "full rate again once shown")
-        XCTAssertEqual(coordinator.frameRate, Defaults[.captureFrameRate])
+        let restored = try await framesInASecondAndAHalf(frameRate: Defaults[.captureFrameRate])
+        XCTAssertGreaterThan(restored, 7, "full rate again once shown")
     }
 
     /// Issue #253, as drawn on this version of macOS.
@@ -262,6 +264,8 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
     /// Each window setting reaches open previews when it changes, not at the next
     /// change of something else. Previews no longer redraw for every frame, which
     /// used to hide that these were not watched.
+    ///
+    /// Issues #203 and #209: settings reaching open previews.
     func testWindowSettingsApplyToOpenPreviewsStraightAway() async throws {
         _ = openTarget("Settings")
         let (preview, _) = try await startShowing("Settings")

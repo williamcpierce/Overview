@@ -8,6 +8,7 @@ import XCTest
 
 @MainActor
 final class LayoutTests: OverviewTestCase {
+    /// Issue #351: layout names are unique.
     func testLayoutsPersistAndNamesStayUnique() throws {
         let manager = LayoutManager()
         let mining = try XCTUnwrap(manager.createLayout(name: "Mining"))
@@ -20,6 +21,15 @@ final class LayoutTests: OverviewTestCase {
 
         manager.updateLayout(id: mining.id, name: "Hauling")
         XCTAssertEqual(LayoutManager().layouts.map(\.name), ["Hauling", "Combat"])
+    }
+
+    /// Issues #361 and #391: names may contain spaces, and stay unique with them.
+    func testLayoutNamesCanContainSpaces() throws {
+        let manager = LayoutManager()
+        _ = try XCTUnwrap(manager.createLayout(name: "Mining Fleet"))
+        XCTAssertNil(manager.createLayout(name: "mining fleet"), "still unique")
+        XCTAssertNotNil(manager.createLayout(name: "Mining"), "a prefix is a different name")
+        XCTAssertEqual(LayoutManager().layouts.map(\.name), ["Mining Fleet", "Mining"])
     }
 
     func testDeletingTheLaunchLayoutClearsIt() throws {
@@ -128,6 +138,7 @@ final class LayoutJSONTests: OverviewTestCase {
         XCTAssertEqual(manager.layouts.first?.id, first.id, "it keeps its identity")
     }
 
+    /// Issue #351: layout names are unique.
     func testOneLayoutCannotTakeAnotherLayoutsName() throws {
         let manager = LayoutManager()
         let first = try XCTUnwrap(manager.createLayout(name: "First"))

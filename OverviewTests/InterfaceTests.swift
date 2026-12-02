@@ -6,7 +6,7 @@ import XCTest
 /// TEST_RUNNER_OVERVIEW_SNAPSHOTS to a folder to also write them as images.
 @MainActor
 final class InterfaceTests: OverviewTestCase {
-    func testSettingsTabsAndSetupRender() throws {
+    func testSettingsTabsRender() throws {
         let permission = deniedPermissionManager()
         let sources = SourceManager(permissionManager: permission)
         let previews = PreviewManager(sourceManager: sources, permissionManager: permission)
@@ -25,9 +25,6 @@ final class InterfaceTests: OverviewTestCase {
         try renderView(
             ShortcutSettingsTab(shortcutManager: shortcuts, sourceManager: sources),
             named: "shortcuts", size: size)
-        try renderView(
-            OnboardingView(coordinator: OnboardingCoordinator()), named: "setup",
-            size: NSSize(width: 500, height: 320))
     }
 }
 

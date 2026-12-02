@@ -45,6 +45,7 @@ final class NumberFieldTests: OverviewTestCase {
         try await Task.sleep(nanoseconds: 400_000_000)
     }
 
+    /// Issue #200 and PR #216: numeric input validation.
     func testAValueCanBeTypedSlowly() async throws {
         let width = try field(showing: "288")
         let editor = try await edit(width)
@@ -59,6 +60,7 @@ final class NumberFieldTests: OverviewTestCase {
         try await waitUntil("the value applies") { Defaults[.defaultWindowWidth] == 300 }
     }
 
+    /// Issues #200 and #262: validation applies when editing ends.
     func testTheMinimumAppliesWhenEditingEnds() async throws {
         let height = try field(showing: "162")
         let editor = try await edit(height)

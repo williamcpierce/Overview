@@ -49,10 +49,18 @@ struct UpdateSettingsSection: View {
         }
     }
 
+    /// Automatic downloads only happen while checking is on, so the toggle shows off otherwise.
+    static func downloadToggleIsOn(checks: Bool, downloads: Bool) -> Bool {
+        checks && downloads
+    }
+
     // Shows off while checking is disabled, without discarding the saved choice.
     private var downloadToggleState: Binding<Bool> {
         Binding(
-            get: { automaticallyChecksForUpdates && automaticallyDownloadsUpdates },
+            get: {
+                Self.downloadToggleIsOn(
+                    checks: automaticallyChecksForUpdates, downloads: automaticallyDownloadsUpdates)
+            },
             set: { automaticallyDownloadsUpdates = $0 }
         )
     }

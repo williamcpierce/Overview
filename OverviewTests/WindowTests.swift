@@ -12,6 +12,7 @@ final class ScreenGeometryTests: XCTestCase {
         XCTAssertFalse(NSRect(x: 100, y: 100, width: 300, height: 200).isReachable(in: []))
     }
 
+    /// Issues #144 and #145: off-screen and shifted previews.
     func testFarOffScreenFramesAreBroughtBack() throws {
         let screen = try XCTUnwrap(NSScreen.main)
         let lost = NSRect(x: 100_000, y: 100_000, width: 300, height: 200)
@@ -125,6 +126,7 @@ final class WindowServiceTests: OverviewTestCase {
         XCTAssertEqual(service.previewLevel(keepOnTop: false), .normal)
     }
 
+    /// Issue #212: Mission Control.
     func testMissionControlSetting() throws {
         let window = try makeWindow()
         let configuration = WindowServices.shared.windowConfiguration
@@ -136,6 +138,8 @@ final class WindowServiceTests: OverviewTestCase {
     }
 
     /// "Show on all desktops" changes only its own behavior.
+    ///
+    /// Issues #217 and #237: all desktops.
     func testAllDesktopsSetting() throws {
         let window = try makeWindow()
         let configuration = WindowServices.shared.windowConfiguration
@@ -189,6 +193,7 @@ final class MenuBarPlacementTests: XCTestCase {
         XCTAssertEqual(constrained(NSRect(x: 5000, y: 0, width: 3000, height: 100)).minX, 1950)
     }
 
+    /// Issue #144: placement near the menu bar.
     @MainActor func testRestoredFramesKeepTheirPlaceOverTheMenuBar() throws {
         let screen = try XCTUnwrap(NSScreen.screens.first).frame
         let atTop = NSRect(x: screen.minX + 50, y: screen.maxY - 100, width: 300, height: 100)

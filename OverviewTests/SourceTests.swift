@@ -42,6 +42,14 @@ final class SourceFilterTests: XCTestCase {
             filtered(windows, names: ["Notes"], blocklist: false).map(\.applicationName), ["Notes"])
         XCTAssertTrue(filtered(windows, blocklist: false).isEmpty)
     }
+
+    /// Issue #197: only saved filter entries narrow the list, so an empty blocklist offers
+    /// every suitable window and an unsaved entry cannot hide any.
+    func testAnEmptyBlocklistOffersEveryWindow() {
+        let windows = [FakeWindow(), FakeWindow(applicationName: "Notes")]
+        XCTAssertEqual(filtered(windows, names: []).count, 2)
+        XCTAssertEqual(filtered(windows, names: ["  "]).count, 2, "a blank entry matches nothing")
+    }
 }
 
 /// Issue #184.
@@ -184,6 +192,7 @@ final class SavedSourceTests: XCTestCase {
 /// than that. The next tick is then skipped rather than started alongside.
 @MainActor
 final class SourceObserverTests: OverviewTestCase {
+    /// Issues #310 and #326: overlapping window-list checks.
     func testASlowCheckIsNotDoubledUp() async throws {
         let observer = SourceObserverService()
         let id = UUID()
@@ -192,14 +201,48 @@ final class SourceObserverTests: OverviewTestCase {
             id: id, onFocusChanged: {},
             onTitleChanged: {
                 started += 1
-                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
             })
         defer { observer.removeObserver(id: id) }
 
         try await waitUntil("the first check starts", timeout: 3) { started == 1 }
         // Ticks come every tenth of a second, while the check still runs.
-        try await Task.sleep(nanoseconds: 1_800_000_000)
+        try await Task.sleep(nanoseconds: 600_000_000)
 
         XCTAssertEqual(started, 1)
+    }
+
+    /// Issue #59: titles are checked repeatedly, so a renamed window is noticed.
+    func testTitlesAreCheckedRepeatedly() async throws {
+        let observer = SourceObserverService()
+        let id = UUID()
+        var checks = 0
+        observer.addObserver(id: id, onFocusChanged: {}, onTitleChanged: { checks += 1 })
+        try await waitUntil("several checks", timeout: 3) { checks >= 3 }
+
+        observer.removeObserver(id: id)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        let after = checks
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(checks, after, "a removed observer is not called again")
+    }
+
+    /// Issue #306: any application becoming active, including another window of the
+    /// application already in front, tells observers that focus may have changed.
+    func testFocusObserversAreToldWhenAnApplicationBecomesActive() async throws {
+        let observer = SourceObserverService()
+        let id = UUID()
+        var told = 0
+        observer.addObserver(id: id, onFocusChanged: { told += 1 }, onTitleChanged: {})
+        defer { observer.removeObserver(id: id) }
+
+        for _ in 0..<2 {
+            NSWorkspace.shared.notificationCenter.post(
+                name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        }
+        try await waitUntil("both activations", timeout: 3) { told >= 2 }
+
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: nil)
+        try await waitUntil("a window becoming key", timeout: 3) { told >= 3 }
     }
 }
