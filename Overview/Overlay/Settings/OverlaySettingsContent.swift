@@ -80,7 +80,12 @@ extension InfoPopoverContent {
             Section(
                 title: "Privacy",
                 text:
-                    "The sound is measured as it plays, to draw the bar, and is never recorded or saved. It needs no permission beyond Screen Recording."
+                    "The sound is measured as it plays, to draw the bars, and is never recorded or saved. It needs no permission beyond Screen Recording."
+            ),
+            Section(
+                title: "At 0 FPS",
+                text:
+                    "Previews at 0 FPS still show the meter. Their capture stays open for the sound alone, asking for almost no picture; with the meter off, nothing is captured at all."
             ),
             Section(
                 title: "Color",

@@ -15,7 +15,7 @@ extension InfoPopoverContent {
             Section(
                 title: "Choosing a Rate",
                 text:
-                    "• 0 FPS: no capture; previews are blank, keeping their overlays: focus border, title and application icon\n• 1 FPS: the least work\n• 5 or 10 FPS: a good balance for most uses\n• 30 FPS and above: smooth motion, at a much higher cost"
+                    "• 0 FPS: no video; previews are blank, keeping their overlays: focus border, title, application icon and audio meter. Nothing is captured unless the audio meter is on, which still needs the sound\n• 1 FPS: the least work\n• 5 or 10 FPS: a good balance for most uses\n• 30 FPS and above: smooth motion, at a much higher cost"
             ),
             Section(
                 title: "1 FPS While Hidden",

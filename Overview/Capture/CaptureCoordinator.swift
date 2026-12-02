@@ -20,8 +20,9 @@ final class CaptureCoordinator: ObservableObject {
     /// The size of the latest frame. It changes far less often than the frames do.
     @Published private(set) var frameSize: CGSize?
     @Published private(set) var isCapturing: Bool = false
-    /// True while the frame rate is 0: the stream is closed and there is no frame,
-    /// but `isCapturing` stays true, so the preview stays open.
+    /// True while the frame rate is 0: there is no frame, but `isCapturing` stays
+    /// true, so the preview stays open. The stream is closed, unless the audio
+    /// meter needs its sound (`isListening`).
     @Published private(set) var isPaused: Bool = false
     @Published private(set) var isSourceAppFocused: Bool = false
     @Published private(set) var isSourceWindowFocused: Bool = false
@@ -60,6 +61,18 @@ final class CaptureCoordinator: ObservableObject {
     private let captureEngine = CaptureEngine()
     private let captureServices: CaptureServices = CaptureServices.shared
     private let logger = AppLogger.capture
+
+    /// True while paused with a stream kept open only for the audio meter. Its
+    /// frames are dropped. Not published: nothing on screen depends on it.
+    private(set) var isListening: Bool = false
+
+    /// Whether a stream is open, which a paused preview has only while listening.
+    var hasOpenStream: Bool { captureEngine.stream != nil }
+
+    /// While listening, the stream asks for as little picture as it can: a frame a
+    /// minute at most, of a few pixels. A stream cannot capture sound alone.
+    nonisolated static let listeningFrameRate: Double = 1.0 / 60
+    nonisolated static let listeningSize = CGSize(width: 16, height: 16)
 
     // Private State
     private var activeFrameProcessingTask: Task<Void, Never>?
@@ -117,6 +130,7 @@ final class CaptureCoordinator: ObservableObject {
         let stopCountAtStart = stopCount
         recoveryAttempts = 0
         if isPaused { isPaused = false }
+        isListening = false
         let stream = try await openStream()
 
         // The preview may have been closed while the stream was opening.
@@ -151,8 +165,8 @@ final class CaptureCoordinator: ObservableObject {
             source: source,
             capturesAudio: capturesAudio,
             engine: captureEngine,
-            frameRate: Self.streamFrameRate(for: frameRate),
-            size: size
+            frameRate: isPaused ? Self.listeningFrameRate : Self.streamFrameRate(for: frameRate),
+            size: isPaused ? Self.listeningSize : size
         )
     }
 
@@ -160,6 +174,7 @@ final class CaptureCoordinator: ObservableObject {
         stopCount += 1
         previewResizeTask?.cancel()
         if isPaused { isPaused = false }
+        isListening = false
         guard isCapturing else { return }
 
         activeFrameProcessingTask?.cancel()
@@ -172,27 +187,41 @@ final class CaptureCoordinator: ObservableObject {
         logger.debug("Capture stopped")
     }
 
+    /// Follows the frame rate and the audio meter being changed.
     func updateStreamConfiguration() async {
-        guard isCapturing, let source: SCWindow = selectedSource else { return }
+        guard isCapturing, selectedSource != nil else { return }
         logger.debug("Updating stream configuration: frameRate=\(frameRate)")
 
         if frameRate == 0 {
-            await pauseStream()
+            if isPaused {
+                await followAudioMeterWhilePaused()
+            } else {
+                await pauseStream()
+            }
             return
         }
         if isPaused {
             await resumeStream()
             return
         }
+        await reconfigureStream()
+    }
 
+    /// Applies the current settings to the open stream: the preview's, or while
+    /// listening, the least picture a stream can ask for.
+    private func reconfigureStream() async {
+        guard let source: SCWindow = selectedSource else { return }
         do {
             try await captureServices.updateStreamConfiguration(
                 source: source,
                 capturesAudio: capturesAudio,
                 stream: captureEngine.stream,
-                frameRate: Self.streamFrameRate(for: frameRate),
-                size: configuredSize
-                    ?? Self.streamSize(source: source.frame.size, preview: previewPixelSize)
+                frameRate: isListening
+                    ? Self.listeningFrameRate : Self.streamFrameRate(for: frameRate),
+                size: isListening
+                    ? Self.listeningSize
+                    : configuredSize
+                        ?? Self.streamSize(source: source.frame.size, preview: previewPixelSize)
             )
             logger.info("Stream configuration updated successfully")
         } catch {
@@ -213,20 +242,70 @@ final class CaptureCoordinator: ObservableObject {
         max(1, frameRate)
     }
 
-    /// Closes the stream but not the preview.
+    /// Shows no frame, but keeps the preview. The stream is closed, unless the audio
+    /// meter is on: then it stays open for its sound, asking for as little picture
+    /// as it can.
     private func pauseStream() async {
         guard !isPaused else { return }
         isPaused = true
         capturedFrame = nil
         previewResizeTask?.cancel()
+        if capturesAudio {
+            isListening = true
+            await reconfigureStream()
+            logger.info("Capture paused at 0 FPS, listening for the audio meter")
+        } else {
+            await closeStream()
+            logger.info("Capture paused at 0 FPS")
+        }
+    }
+
+    private func closeStream() async {
+        isListening = false
         activeFrameProcessingTask?.cancel()
         activeFrameProcessingTask = nil
         await captureEngine.stopCapture()
-        logger.info("Capture paused at 0 FPS")
+    }
+
+    /// Opens or closes a paused preview's stream as the audio meter is switched on
+    /// or off, so that there is no capture at 0 FPS without it.
+    private func followAudioMeterWhilePaused() async {
+        guard capturesAudio != isListening else { return }
+        guard capturesAudio else {
+            await closeStream()
+            logger.info("Stopped listening at 0 FPS")
+            return
+        }
+
+        let stopCountAtStart = stopCount
+        do {
+            // Opened with the listening settings, since the preview is paused.
+            let stream = try await openStream()
+            guard stopCount == stopCountAtStart, isCapturing, isPaused else {
+                await captureEngine.stopCapture()
+                return
+            }
+            isListening = true
+            processFrames(from: stream)
+            logger.info("Listening at 0 FPS for the audio meter")
+        } catch {
+            logger.logError(error, context: "Failed to listen at 0 FPS")
+        }
     }
 
     private func resumeStream() async {
         guard isPaused else { return }
+        if isListening, let source = selectedSource {
+            // The stream is open: it needs only the preview's settings again, at a
+            // size for the source as it is now.
+            isPaused = false
+            isListening = false
+            configuredSize = Self.streamSize(
+                source: latestSize(of: source) ?? source.frame.size, preview: previewPixelSize)
+            await reconfigureStream()
+            logger.info("Capture resumed")
+            return
+        }
         let stopCountAtResume = stopCount
         do {
             let stream = try await openStream()
@@ -287,13 +366,15 @@ final class CaptureCoordinator: ObservableObject {
             do {
                 for try await frame in stream {
                     if Task.isCancelled { break }
+                    // A stream kept open at 0 FPS is there only for its sound.
+                    if isPaused { continue }
 
                     self.capturedFrame = frame
 
                     // A capture that starts at 0 FPS needs only its first frame.
                     if frameRate == 0 {
                         await pauseStream()
-                        break
+                        if !isListening { break }
                     }
                 }
 
@@ -340,7 +421,8 @@ final class CaptureCoordinator: ObservableObject {
     /// Replaces a failed stream. `isCapturing` stays true meanwhile, so the preview
     /// neither returns to the source list nor closes while there is still hope.
     private func recoverFromError() async {
-        guard isCapturing, !isPaused else { return }
+        // A paused preview has a stream to replace only while listening.
+        guard isCapturing, !isPaused || isListening else { return }
 
         guard recoveryAttempts < recoveryBackoff.count else {
             logger.warning("Giving up on the capture after \(recoveryAttempts) attempts")
