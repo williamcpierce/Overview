@@ -60,47 +60,32 @@ extension InfoPopoverContent {
             Section(
                 title: "Summary",
                 text:
-                    "Shows four small bars in a corner of each preview, away from the title, that rise with the sound its window's application plays, so you can see which client sounded an alert, even after it ends."
-            ),
-            Section(
-                title: "The Bars",
-                text:
-                    "From left to right, low to high sounds: a rumble moves the first, a voice the middle two, a beep or alarm the last. A fainter bar marks the loudest each has been."
+                    "Four bars in the corner of each preview that move with its application's sound, low pitches on the left. A faint bar marks each one's peak, so you can tell which client made a noise after it stops."
             ),
             Section(
                 title: "Keep Showing",
                 text:
-                    "After a sound ends, its faint bars stay until you switch to that window's application, and sounds from the application you are using are not kept. Or they stay for the time chosen here, counted from the latest sound, whichever application you are using. Either way they fade out."
+                    "How long the peaks stay. Until switched to clears them when you switch to that application, and ignores sound from the one you're using. A set time counts from the last sound, whatever you switch to."
+            ),
+            Section(
+                title: "Size, Background and Color",
+                text:
+                    "Size scales the whole meter, up to twice as large. Background sets how dark the box behind the bars is; 0% hides it. Color sets the bars' color."
             ),
             Section(
                 title: "Whose Sound",
                 text:
-                    "The sound of the window's whole application, not only that window. Each EVE Online client is its own application, so each preview shows its own client's sound. Overview's own sounds are left out."
-            ),
-            Section(
-                title: "Privacy",
-                text:
-                    "The sound is measured as it plays, to draw the bars, and is never recorded or saved. It needs no permission beyond Screen Recording."
+                    "Each preview shows its whole application's sound, not just that window's. Every EVE client is a separate application, so each gets its own meter. Overview's own sounds are ignored."
             ),
             Section(
                 title: "At 0 FPS",
                 text:
-                    "Previews at 0 FPS still show the meter. Their capture stays open for the sound alone, asking for almost no picture; with the meter off, nothing is captured at all."
+                    "The meter still works. Overview keeps listening without capturing the picture. With the meter off, nothing is captured."
             ),
             Section(
-                title: "Size",
+                title: "Privacy",
                 text:
-                    "How large the bars are drawn: small, half as large again, or twice as large."
-            ),
-            Section(
-                title: "Background",
-                text:
-                    "How dark the plate behind the bars is. A darker plate keeps them readable over a bright window; at 0% only the bars are drawn."
-            ),
-            Section(
-                title: "Color",
-                text:
-                    "The color of the bars. Pick one that stands out against the windows you preview."
+                    "Sound is only measured, never recorded or saved. No permission is needed beyond Screen Recording."
             ),
         ]
     )
