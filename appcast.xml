@@ -3,6 +3,43 @@
     <channel>
         <title>Overview Updates</title>
         <item>
+            <title>v1.4.0-beta</title>
+            <pubDate>Wed, 02 Dec 2026 20:20:42 +0000</pubDate>
+            <sparkle:version>1.4.0</sparkle:version>
+            <sparkle:shortVersionString>v1.4.0-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
+            <description><![CDATA[
+                <h3>Changes in Overview v1.4.0-beta</h3>
+                <h4>Features</h4>
+                <ul>
+                    <li>An audio meter that shows which window's application just played a sound, with fade, hold time, size and background options<!-- #440 #441 #442 #443 --></li>
+                    <li>A 0 FPS frame rate that pauses capture and blanks the preview, keeping its overlays<!-- #439 --></li>
+                    <li>Layouts that open each preview whenever its window appears<!-- #433 --></li>
+                    <li>Keep Overview in the Dock and app switcher<!-- #434 --></li>
+                    <li>Settings regrouped into six tabs, with help for every section<!-- #429 #437 --></li>
+                    <li>Edit mode and the hide-all keys in the menu bar icon's menu<!-- #430 --></li>
+                    <li>The frame rate setting is labeled FPS<!-- #445 --></li>
+                </ul>
+                <h4>Bug Fixes</h4>
+                <ul>
+                    <li>Fixed preview opacity fading only part of the window, including at 0 FPS<!-- #444 --></li>
+                    <li>Fixed a blurry preview after going from 0 FPS to another frame rate<!-- #447 --></li>
+                    <li>Fixed closing, saving and settings of preview windows<!-- #427 --></li>
+                    <li>Fixed redraws after restarting, switching apps and opening settings<!-- #428 --></li>
+                    <li>Previews are drawn directly and captured at their own size<!-- #426 --></li>
+                    <li>Fixed the aspect ratio setting's wording, and hid its width option when off<!-- #435 --></li>
+                    <li>Fixed a white bar above Reset All Settings in light mode<!-- #432 --></li>
+                </ul>
+            ]]>
+            </description>
+            <enclosure
+                url="https://williampierce.io/overview/releases/v1.4.0-beta/Overview.dmg"
+                sparkle:edSignature="HNsPqzi1ir2U29PsI9Qsac0Ue4spI1fL+dJuGTCmrheSjmS1VPiJ0bCp/QFA8mUsCcCsuP8knd5/++oOzV/tDw=="
+                length="2873524"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>v1.3.0-beta</title>
             <pubDate>Tue, 01 Dec 2026 08:05:28 +0000</pubDate>
             <sparkle:version>1.3.0</sparkle:version>
