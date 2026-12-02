@@ -108,6 +108,19 @@ final class AudioSpectrumTests: XCTestCase {
         XCTAssertTrue(on.excludesCurrentProcessAudio)
         XCTAssertEqual(on.width, 100)
         XCTAssertEqual(on.height, 50)
+        XCTAssertEqual(on.minimumFrameInterval.seconds, 0.1, accuracy: 0.001)
+    }
+
+    /// At 0 FPS, a stream kept for its sound asks for as little picture as it can.
+    func testAListeningStreamAsksForAlmostNoPicture() {
+        let listening = CaptureConfigurationService.streamConfiguration(
+            capturesAudio: true, frameRate: CaptureCoordinator.listeningFrameRate,
+            size: CaptureCoordinator.listeningSize)
+
+        XCTAssertEqual(listening.minimumFrameInterval.seconds, 60, accuracy: 0.01)
+        XCTAssertEqual(listening.width, 16)
+        XCTAssertEqual(listening.height, 16)
+        XCTAssertTrue(listening.capturesAudio)
     }
 
     // MARK: - Support

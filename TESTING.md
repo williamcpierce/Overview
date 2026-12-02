@@ -61,6 +61,9 @@ them to the Overview target as usual.
 - The window titles editor for a shortcut (⋯ > Edit Window Titles): type, reorder,
   remove, save; the blue focus ring around each title field is not cut off
 - Clicking a preview switches to its application
+- At 0 FPS with the audio meter on, a real client's sound still moves its
+  paused preview's bars; with the meter off, Activity Monitor shows Overview
+  doing no capture work for paused previews (issue 25)
 - The audio meter (Overlays > Audio Meter) with real applications: each preview's
   bars rise only with its own application's sound, such as one EVE client's alert
   among several, and low and high sounds move different bars; after the sound,

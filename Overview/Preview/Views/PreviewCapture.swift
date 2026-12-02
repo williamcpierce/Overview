@@ -48,6 +48,11 @@ struct PreviewCapture: View {
                 SourceIconOverlay(
                     processID: captureCoordinator.selectedSource?.owningApplication?.processID)
             )
+            .overlay(
+                AudioMeterOverlay(
+                    captureCoordinator: captureCoordinator,
+                    isSourceFocused: captureCoordinator.isSourceWindowFocused)
+            )
             .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
             .overlay(
                 TitleOverlay(
