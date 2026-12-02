@@ -2,10 +2,7 @@
  Window/Services/WindowPositionService.swift
  Overview
 
- Created by William Pierce on 1/13/25.
-
- Manages window positioning and frame calculations, handling screen
- boundaries and cascading window placement.
+ Where a new preview opens: centered, each one a little offset from the last.
 */
 
 import AppKit
@@ -15,8 +12,6 @@ final class WindowPositionService {
     private struct Constants {
         static let cascadeOffset: CGFloat = 25
         static let fallbackPosition: CGFloat = 100
-        static let minWidth: CGFloat = 80
-        static let minHeight: CGFloat = 40
     }
 
     // Dependencies
@@ -26,7 +21,7 @@ final class WindowPositionService {
         defaultWidth: CGFloat,
         defaultHeight: CGFloat,
         windowCount: Int
-    ) throws -> NSRect {
+    ) -> NSRect {
         guard let screen = NSScreen.main else {
             logger.warning("No main screen detected, using fallback dimensions")
             return createFallbackFrame(defaultWidth: defaultWidth, defaultHeight: defaultHeight)
@@ -46,11 +41,11 @@ final class WindowPositionService {
         let frame = NSRect(
             x: Constants.fallbackPosition,
             y: Constants.fallbackPosition,
-            width: max(defaultWidth, Constants.minWidth),
-            height: max(defaultHeight, Constants.minHeight)
+            width: max(defaultWidth, PreviewWindow.minimumSize.width),
+            height: max(defaultHeight, PreviewWindow.minimumSize.height)
         )
 
-        logger.debug("Created fallback frame: \\(frame.size.width)x\\(frame.size.height)")
+        logger.debug("Created fallback frame: \(frame.size.width)x\(frame.size.height)")
         return frame
     }
 
@@ -60,8 +55,8 @@ final class WindowPositionService {
         defaultHeight: CGFloat,
         windowCount: Int
     ) -> NSRect {
-        let width: CGFloat = max(defaultWidth, Constants.minWidth)
-        let height: CGFloat = max(defaultHeight, Constants.minHeight)
+        let width: CGFloat = max(defaultWidth, PreviewWindow.minimumSize.width)
+        let height: CGFloat = max(defaultHeight, PreviewWindow.minimumSize.height)
 
         let centerX: CGFloat = visibleFrame.minX + (visibleFrame.width - width) / 2
         let centerY: CGFloat = visibleFrame.minY + (visibleFrame.height - height) / 2

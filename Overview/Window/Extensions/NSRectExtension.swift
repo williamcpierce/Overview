@@ -2,10 +2,8 @@
  Window/Extensions/NSRectExtension.swift
  Overview
 
- Created by William Pierce on 1/7/25.
-
- Provides screen boundary management functionality for NSRect frames,
- ensuring windows remain on a display, including the menu bar and Dock areas.
+ Keeping a preview's frame within reach on the connected displays, including
+ over the menu bar and Dock.
 */
 
 import AppKit
@@ -13,8 +11,6 @@ import AppKit
 extension NSRect {
     // Constants
     private struct Constraints {
-        static let minWidth: CGFloat = 100
-        static let minHeight: CGFloat = 50
         static let maxWidth: CGFloat = 5120
         static let maxHeight: CGFloat = 2880
         static let minVisiblePortion: CGFloat = 50
@@ -83,8 +79,8 @@ extension NSRect {
         let maxWidth: CGFloat = min(targetFrame.width, Constraints.maxWidth)
         let maxHeight: CGFloat = min(targetFrame.height, Constraints.maxHeight)
 
-        let adjustedWidth: CGFloat = min(max(Constraints.minWidth, width), maxWidth)
-        let adjustedHeight: CGFloat = min(max(Constraints.minHeight, height), maxHeight)
+        let adjustedWidth: CGFloat = min(max(PreviewWindow.minimumSize.width, width), maxWidth)
+        let adjustedHeight: CGFloat = min(max(PreviewWindow.minimumSize.height, height), maxHeight)
 
         return NSSize(
             width: adjustedWidth,
@@ -96,14 +92,13 @@ extension NSRect {
         var adjustedX: CGFloat = origin.x
         var adjustedY: CGFloat = origin.y
 
-        /// Ensure minimum visibility on x-axis
+        // A frame with less than `minVisiblePortion` on the screen goes to its edge.
         if origin.x + size.width < targetFrame.minX + Constraints.minVisiblePortion {
             adjustedX = targetFrame.minX
         } else if origin.x > targetFrame.maxX - Constraints.minVisiblePortion {
             adjustedX = targetFrame.maxX - size.width
         }
 
-        /// Ensure minimum visibility on y-axis
         if origin.y + size.height < targetFrame.minY + Constraints.minVisiblePortion {
             adjustedY = targetFrame.minY
         } else if origin.y > targetFrame.maxY - Constraints.minVisiblePortion {

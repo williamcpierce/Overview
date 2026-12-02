@@ -14,7 +14,6 @@ final class WindowManagerTests: OverviewTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        _ = NSApplication.shared
         let permission = deniedPermissionManager()
         let sources = SourceManager(permissionManager: permission)
         let previews = PreviewManager(sourceManager: sources, permissionManager: permission)
@@ -52,6 +51,8 @@ final class WindowManagerTests: OverviewTestCase {
     }
 
     /// A closed preview must not be saved into layouts or keep its capture.
+    ///
+    /// Issues #234, #254 and #257 (PR #427): closing previews.
     func testClosingAPreviewReleasesIt() async throws {
         try open(frames)
         let window = try XCTUnwrap(previewWindows().first)
@@ -63,11 +64,56 @@ final class WindowManagerTests: OverviewTestCase {
         XCTAssertEqual(storage.collectWindows().count, 1)
     }
 
+    /// Closing takes effect at once, so saving or cycling straight afterwards, before
+    /// the capture has stopped, leaves the closed preview out.
+    func testAClosedPreviewIsLeftOutStraightAway() throws {
+        try open(frames)
+        let window = try XCTUnwrap(previewWindows().first)
+
+        manager.closeWindow(window)
+
+        XCTAssertFalse(window.isVisible)
+        XCTAssertEqual(storage.collectWindows().count, 1)
+        XCTAssertEqual(manager.captureCoordinators.count, 1)
+    }
+
+    /// Saved previews that cannot be read are kept aside, not overwritten on quit.
+    func testUnreadableSavedPreviewsAreKeptAside() throws {
+        let unreadable = Data("not windows".utf8)
+        Defaults[.storedWindows] = unreadable
+        Defaults[.createOnLaunch] = false
+
+        manager.handleWindowsOnLaunch()
+        manager.handleWindowsOnQuit()
+
+        XCTAssertEqual(
+            UserDefaults.standard.data(forKey: "\(Defaults.Keys.storedWindows.name).unreadable"),
+            unreadable)
+    }
+
+    /// A first launch, or one with saving turned off: nothing to restore, and
+    /// nothing reported as unreadable.
+    func testWithNothingSavedNothingIsRestored() {
+        XCTAssertEqual(storage.savedWindows(), [])
+        XCTAssertNil(
+            UserDefaults.standard.data(forKey: "\(Defaults.Keys.storedWindows.name).unreadable"))
+    }
+
+    /// A preview's stream is sized in pixels, which depend on the display's scale.
+    func testAPreviewsPixelSizeFollowsItsDisplay() throws {
+        let window = try manager.createWindow(at: frames[0])
+        let scale = window.backingScaleFactor
+
+        XCTAssertEqual(
+            WindowManager.pixelSize(of: window),
+            CGSize(width: frames[0].width * scale, height: frames[0].height * scale))
+    }
+
     /// Issues #249 and #261.
     func testApplyingALayoutReplacesOpenPreviews() async throws {
         Defaults[.closeWindowsOnApply] = true
         try open(frames)
-        let layout = Layout(name: "one", windows: [Window(frame: frames[1])])
+        let layout = Layout(name: "one", windows: [SavedWindow(frame: frames[1])])
 
         manager.applyLayout(layout)
 
@@ -78,7 +124,7 @@ final class WindowManagerTests: OverviewTestCase {
     func testApplyingALayoutCanKeepOpenPreviews() throws {
         Defaults[.closeWindowsOnApply] = false
         try open([frames[0]])
-        manager.applyLayout(Layout(name: "one", windows: [Window(frame: frames[1])]))
+        manager.applyLayout(Layout(name: "one", windows: [SavedWindow(frame: frames[1])]))
         XCTAssertEqual(openFrames, frames)
     }
 
@@ -100,19 +146,19 @@ final class WindowManagerTests: OverviewTestCase {
     /// Launching without permission never restores the saved previews. Quitting
     /// then must not replace them with whatever happens to be open.
     func testQuittingBeforePreviewsAreRestoredKeepsTheSavedOnes() throws {
-        let saved = [Window(frame: frames[0], source: nil)]
+        let saved = [SavedWindow(frame: frames[0], source: nil)]
         Defaults[.storedWindows] = try JSONEncoder().encode(saved)
         try open([frames[1]])
 
         manager.handleWindowsOnQuit()
 
-        XCTAssertEqual(StoredJSON.load([Window].self, from: .storedWindows), saved)
+        XCTAssertEqual(StoredJSON.load([SavedWindow].self, from: .storedWindows), saved)
     }
 
     /// Launch without permission, then permission is granted later, for instance
     /// from a preview's source list: the saved previews open then.
     func testSavedPreviewsOpenOncePermissionIsGranted() async throws {
-        let saved = [Window(frame: frames[0]), Window(frame: frames[1])]
+        let saved = [SavedWindow(frame: frames[0]), SavedWindow(frame: frames[1])]
         Defaults[.storedWindows] = try JSONEncoder().encode(saved)
         let permission = PermissionManager(accessCheck: {})
         let sources = SourceManager(permissionManager: permission)

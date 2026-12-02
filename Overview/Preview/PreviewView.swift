@@ -2,10 +2,8 @@
  Preview/PreviewView.swift
  Overview
 
- Created by William Pierce on 9/15/24.
-
- The main preview interface, coordinating capture state, window visibility,
- and user interactions across the application's preview functionality.
+ One preview window's content: the source list or the capture, with its
+ overlays, and the rules for when it is shown.
 */
 
 import Defaults
@@ -15,7 +13,6 @@ struct PreviewView: View {
     // Dependencies
     @ObservedObject private var previewManager: PreviewManager
     @ObservedObject private var sourceManager: SourceManager
-    @ObservedObject private var permissionManager: PermissionManager
     @ObservedObject private var captureCoordinator: CaptureCoordinator
     private let logger = AppLogger.interface
     let onClose: () -> Void
@@ -37,18 +34,23 @@ struct PreviewView: View {
     @Default(.syncAspectRatio) private var syncAspectRatio
     @Default(.aspectAdjustsWidth) private var aspectAdjustsWidth
     @Default(.keepPreviewsOnTop) private var keepPreviewsOnTop
+    @Default(.windowShadowEnabled) private var windowShadowEnabled
+    @Default(.windowOpacity) private var windowOpacity
+    @Default(.managedByMissionControl) private var managedByMissionControl
+    @Default(.assignPreviewsToAllDesktops) private var assignPreviewsToAllDesktops
+
+    // Overlay Settings
+    @Default(.audioMeterEnabled) private var audioMeterEnabled
 
     init(
         previewManager: PreviewManager,
         sourceManager: SourceManager,
-        permissionManager: PermissionManager,
         captureCoordinator: CaptureCoordinator,
         onClose: @escaping () -> Void,
         onDuplicate: @escaping () -> Void = {}
     ) {
         self.previewManager = previewManager
         self.sourceManager = sourceManager
-        self.permissionManager = permissionManager
         self.captureCoordinator = captureCoordinator
         self.onClose = onClose
         self.onDuplicate = onDuplicate
@@ -82,8 +84,8 @@ struct PreviewView: View {
             setupCapture()
         }
         .onDisappear(perform: teardownCapture)
-        .onChange(of: captureCoordinator.capturedFrame?.size) { newSize in
-            updatePreviewDimensions(from: captureCoordinator.capturedFrame?.size, to: newSize)
+        .onChange(of: captureCoordinator.frameSize) { newSize in
+            updatePreviewDimensions(to: newSize)
         }
         .onChange(of: captureCoordinator.isCapturing) { _ in
             updateViewState()
@@ -110,17 +112,20 @@ struct PreviewView: View {
             updatePreviewVisibility()
         }
         .onChange(of: captureFrameRate) { _ in
-            updatePreviewFrameRate()
+            updateStreamConfiguration()
         }
         .onChange(of: slowHiddenPreviews) { _ in
-            updatePreviewFrameRate()
+            updateStreamConfiguration()
+        }
+        .onChange(of: audioMeterEnabled) { _ in
+            updateStreamConfiguration()
         }
     }
 
-    /// At least 100 by 50. While the aspect ratio is locked, both limits are also
-    /// kept in that ratio, so that they can be satisfied together.
+    /// At least `PreviewWindow.minimumSize`. While the aspect ratio is locked, both
+    /// limits are kept in that ratio, so that they can be satisfied together.
     static func minimumSize(lockedAspectRatio ratio: CGFloat) -> CGSize {
-        let base = CGSize(width: 100, height: 50)
+        let base = PreviewWindow.minimumSize
         guard ratio > 0 else { return base }
 
         return ratio > base.width / base.height
@@ -176,7 +181,12 @@ struct PreviewView: View {
             previewManager: previewManager,
             syncAspectRatio: syncAspectRatio,
             aspectAdjustsWidth: aspectAdjustsWidth,
-            keepPreviewsOnTop: keepPreviewsOnTop
+            keepPreviewsOnTop: keepPreviewsOnTop,
+            hasShadow: windowShadowEnabled,
+            // The source list stays solid, to be read.
+            alphaValue: isSelectionViewVisible ? 1 : windowOpacity,
+            showsInMissionControl: managedByMissionControl,
+            showsOnAllDesktops: assignPreviewsToAllDesktops
         )
     }
 
@@ -197,8 +207,8 @@ struct PreviewView: View {
 
     // MARK: - State Updates
 
-    private func updatePreviewDimensions(from oldSize: CGSize?, to newSize: CGSize?) {
-        guard let size: CGSize = newSize else { return }
+    private func updatePreviewDimensions(to newSize: CGSize?) {
+        guard let size: CGSize = newSize, size.height > 0 else { return }
         let newRatio: CGFloat = size.width / size.height
         logger.debug("Updating preview dimensions: \(Int(size.width))x\(Int(size.height))")
         previewAspectRatio = newRatio
@@ -230,8 +240,9 @@ struct PreviewView: View {
         captureCoordinator.setPreviewHidden(!isPreviewVisible)
     }
 
-    private func updatePreviewFrameRate() {
-        logger.info("Updating capture frame rate")
+    /// After a change of frame rate or of whether audio is captured.
+    private func updateStreamConfiguration() {
+        logger.info("Updating the capture's frame rate and audio")
         Task {
             await captureCoordinator.updateStreamConfiguration()
         }

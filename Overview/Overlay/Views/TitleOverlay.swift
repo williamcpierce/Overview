@@ -1,11 +1,8 @@
 /*
- Preview/Views/TitleOverlay.swift
+ Overlay/Views/TitleOverlay.swift
  Overview
 
- Created by William Pierce on 12/31/24.
-
- Renders a configurable title overlay for preview windows with
- customizable opacity and font size.
+ The title shown on a preview: the window's, its application's, or both.
 */
 
 import Defaults
@@ -20,49 +17,37 @@ struct TitleOverlay: View {
     @Default(.sourceTitleEnabled) private var sourceTitleEnabled
     @Default(.sourceTitleFontSize) private var sourceTitleFontSize
     @Default(.sourceTitleBackgroundOpacity) private var sourceTitleBackgroundOpacity
-    @Default(.sourceTitleLocation) private var sourceTitleLocation
+    @Default(.sourceTitleAtTop) private var sourceTitleAtTop
     @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
 
     var body: some View {
-        Group {
-            if sourceTitleEnabled && sourceTitleType == .windowTitle,
-                let title = windowTitle
-            {
-                titleContainer(for: title)
-            }
-
-            if sourceTitleEnabled && sourceTitleType == .appName,
-                let title = applicationTitle
-            {
-                titleContainer(for: title)
-            } else if sourceTitleEnabled && sourceTitleType == .fullTitle {
-                let combinedTitle = Self.fullTitle(
-                    applicationTitle: applicationTitle,
-                    windowTitle: windowTitle
-                )
-
-                if let title = combinedTitle, !title.isEmpty {
-                    titleContainer(for: title)
-                }
-            }
+        if sourceTitleEnabled,
+            let title = Self.title(
+                ofType: sourceTitleType, applicationTitle: applicationTitle,
+                windowTitle: windowTitle)
+        {
+            titleContainer(for: title)
         }
     }
 
-    // MARK: - Private Views
+    // MARK: - Title Text
 
-    private func titleContainer(for title: String) -> some View {
-        TitleContainerView(
-            title: title,
-            fontSize: sourceTitleFontSize,
-            backgroundOpacity: sourceTitleBackgroundOpacity,
-            sourceTitleLocation: sourceTitleLocation,
-            alignment: sourceTitleAlignment
-        )
+    /// The text to show for the chosen title type, or nil if there is none.
+    static func title(ofType type: TitleType, applicationTitle: String?, windowTitle: String?)
+        -> String?
+    {
+        let title: String?
+        switch type {
+        case .windowTitle: title = windowTitle
+        case .appName: title = applicationTitle
+        case .fullTitle:
+            title = fullTitle(applicationTitle: applicationTitle, windowTitle: windowTitle)
+        }
+        return title?.isEmpty == false ? title : nil
     }
 
-    // MARK: - Helper for Combined Title
-
+    /// The application's name and the window's title, or whichever there is.
     static func fullTitle(applicationTitle: String?, windowTitle: String?) -> String? {
         switch (applicationTitle, windowTitle) {
         case (.some(let app), .some(let window)):
@@ -75,6 +60,19 @@ struct TitleOverlay: View {
             return nil
         }
     }
+
+    // MARK: - Private Views
+
+    private func titleContainer(for title: String) -> some View {
+        TitleContainerView(
+            title: title,
+            fontSize: sourceTitleFontSize,
+            backgroundOpacity: sourceTitleBackgroundOpacity,
+            isAtTop: sourceTitleAtTop,
+            alignment: sourceTitleAlignment
+        )
+    }
+
 }
 
 private struct TitleContainerView: View {
@@ -82,12 +80,12 @@ private struct TitleContainerView: View {
     let title: String
     let fontSize: Double
     let backgroundOpacity: Double
-    let sourceTitleLocation: Bool
+    let isAtTop: Bool
     let alignment: TitleAlignment
 
     var body: some View {
         VStack {
-            if sourceTitleLocation {
+            if isAtTop {
                 titleBar
                 Spacer()
             } else {

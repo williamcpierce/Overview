@@ -2,9 +2,8 @@
  Layout/LayoutManager.swift
  Overview
 
- Created by William Pierce on 2/24/25.
-
- Manages window layout storage, retrieval, and application.
+ The saved layouts: creating, updating, deleting and importing them, and which
+ one applies on launch. Applying one is the window manager's job.
 */
 
 import Defaults
@@ -68,6 +67,15 @@ final class LayoutManager: ObservableObject {
         layouts[index] = layout
     }
 
+    func setOpensWithWindows(id: UUID, _ opensWithWindows: Bool) {
+        guard let index = layouts.firstIndex(where: { $0.id == id }) else {
+            logger.warning("Attempted to update non-existent layout: \(id)")
+            return
+        }
+        layouts[index].update(opensWithWindows: opensWithWindows)
+        logger.info("Layout '\(layouts[index].name)' opens with its windows: \(opensWithWindows)")
+    }
+
     func deleteLayout(id: UUID) {
         guard layouts.contains(where: { $0.id == id }) else {
             logger.warning("Attempted to delete non-existent layout: \(id)")
@@ -101,9 +109,13 @@ final class LayoutManager: ObservableObject {
         layouts = imported.map { entry in
             let match = layouts.first { $0.name.lowercased() == entry.name.lowercased() }
             guard var layout = match else {
-                return Layout(name: entry.name, windows: entry.windows)
+                return Layout(
+                    name: entry.name, windows: entry.windows,
+                    opensWithWindows: entry.opensWithWindows)
             }
-            layout.update(name: entry.name, windows: entry.windows)
+            layout.update(
+                name: entry.name, windows: entry.windows,
+                opensWithWindows: entry.opensWithWindows)
             return layout
         }
 
@@ -115,10 +127,53 @@ final class LayoutManager: ObservableObject {
 
     /// Every layout as the text shown by the JSON editor.
     func exportJSON() -> String {
+        Self.text(for: layouts.map(Self.entry), otherwise: "[]")
+    }
+
+    /// One layout as the text shown by the JSON editor, or nil if it is gone.
+    func exportJSON(id: UUID) -> String? {
+        guard let layout = layouts.first(where: { $0.id == id }) else { return nil }
+        return Self.text(for: Self.entry(for: layout), otherwise: "{}")
+    }
+
+    /// Replaces one layout with the one in the text, keeping its identity, so
+    /// "apply layout on launch" still points to it. Returns why not, if it
+    /// cannot; nothing changes then.
+    func importJSON(_ text: String, into id: UUID) -> String? {
+        let entry: LayoutJSON
+        do {
+            entry = try JSONDecoder().decode(
+                LayoutJSON.self, from: Data(text.withStraightQuotes.utf8))
+        } catch {
+            logger.logError(error, context: "Failed to import a layout from JSON")
+            return "JSON Error: \(error.localizedDescription)"
+        }
+
+        if entry.name.isEmpty {
+            return "Layout names cannot be empty"
+        }
+        if !isLayoutNameUnique(entry.name, excludingId: id) {
+            return "Another layout is already called '\(entry.name)'"
+        }
+        guard let index = layouts.firstIndex(where: { $0.id == id }) else {
+            return "This layout no longer exists"
+        }
+
+        layouts[index].update(
+            name: entry.name, windows: entry.windows, opensWithWindows: entry.opensWithWindows)
+        logger.info("Imported layout '\(entry.name)' with \(entry.windows.count) windows")
+        return nil
+    }
+
+    private static func entry(for layout: Layout) -> LayoutJSON {
+        LayoutJSON(
+            name: layout.name, windows: layout.windows, opensWithWindows: layout.opensWithWindows)
+    }
+
+    private static func text(for value: some Encodable, otherwise fallback: String) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let entries = layouts.map { LayoutJSON(name: $0.name, windows: $0.windows) }
-        let data = (try? encoder.encode(entries)) ?? Data("[]".utf8)
+        let data = (try? encoder.encode(value)) ?? Data(fallback.utf8)
         return String(decoding: data, as: UTF8.self)
     }
 
@@ -141,15 +196,10 @@ final class LayoutManager: ObservableObject {
         return nil
     }
 
-    func getLaunchLayout() -> Layout? {
-        guard let uuid = Defaults[.launchLayoutUUID] else {
-            return nil
-        }
-        return layouts.first(where: { $0.id == uuid })
-    }
-
-    func shouldApplyLayoutOnLaunch() -> Bool {
-        return getLaunchLayout() != nil
+    /// The layout chosen to apply when Overview starts, if it still exists.
+    var launchLayout: Layout? {
+        guard let uuid = Defaults[.launchLayoutUUID] else { return nil }
+        return layouts.first { $0.id == uuid }
     }
 
     func isLayoutNameUnique(_ name: String, excludingId: UUID? = nil) -> Bool {

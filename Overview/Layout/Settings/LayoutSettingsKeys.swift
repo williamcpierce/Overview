@@ -1,8 +1,6 @@
 /*
  Layout/Settings/LayoutSettingsKeys.swift
  Overview
-
- Created by William Pierce on 2/24/25.
 */
 
 import Defaults

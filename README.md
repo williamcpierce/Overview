@@ -20,6 +20,8 @@ For help, feedback and development updates, join the Discord:
 
 **Glanceable Info Overlays:** Display source app names, window titles, and focus status at a glance
 
+**Audio Visualizer:** See which window's application just played a sound, such as a game client's alert
+
 **Saved Preview Layouts:** Save and restore collections of preconfigured preview windows
 
 ## System Requirements
@@ -45,33 +47,37 @@ For help, feedback and development updates, join the Discord:
 ### Controls
 
 -   Left-click preview: switch to the source application
--   Right-click preview: context menu
-    -   Edit Mode, to move and resize previews
-    -   Stop capture
-    -   Duplicate the preview
-    -   Close the preview
--   `⌘N` new preview window
--   `⌘E` toggle edit mode
--   `⌘,` open settings
+-   Right-click preview: Edit Mode (to move and resize previews), Stop Capture,
+    Duplicate Window, Close Window
+-   Menu bar menu: New Window (`⌘N`), Edit Mode (`⌘E`), Hide All Previews, Apply
+    Layout, Settings (`⌘,`); the keys work while the menu is open
+-   Global shortcuts, set in Settings > Shortcuts: hide all previews, next and
+    previous previewed application, hold to edit, and one per window shortcut
+-   The menu bar icon shows when all previews are hidden, and when edit mode is on
 
 ### Settings
 
-Each settings tab has info buttons with more detail.
+Every settings section has an info button explaining each of its options.
 
--   **Previews:** frame rate; hide previews for inactive applications or for the
-    focused window; lower the frame rate of hidden previews; shortcut to hide all
--   **Windows:** opacity, default size, shadows; match the source's aspect ratio by
-    height or width; Mission Control and all desktops; keep above other windows;
-    launch at login; remember each preview's window; save and restore positions
--   **Overlays:** focus border; source title with position and alignment; source
+-   **General:** launch at login and keeping Overview in the Dock and app
+    switcher; saving and restoring previews, and reopening each preview's window;
+    checking and downloading updates automatically, optionally including betas
+-   **Previews:** opacity, shadows, size of new previews and synchronizing their
+    aspect ratio with the source's; on top, all desktops and Mission Control; hide
+    previews of inactive applications or of the focused window
+-   **Overlays:** focus border; audio meter for the sound each source's
+    application plays, which keeps showing who made a sound until you switch to
+    it; title with what to show, position and style;
     application icon
--   **Layouts:** save, apply and update arrangements, including which window each
-    preview showed; apply one on launch; edit as JSON
--   **Shortcuts:** switch to windows by title or application name, cycling through
-    several; cycle through previewed applications; hold to edit previews
--   **Sources:** block or allow applications and window titles; group the source
-    list by application
--   **Updates:** check and download automatically; optionally include betas
+-   **Capture:** frame rate (down to 0 FPS, which pauses capture and blanks the preview, keeping its overlays and, if on, the audio meter's sound), 1 FPS while hidden, closing a preview when its
+    capture stops; grouping the source list by application, and a blocklist or
+    allowlist by application and window title
+-   **Layouts:** save, apply and replace arrangements, including which window each
+    preview showed; apply one on launch; open each preview whenever its window
+    appears, such as a game client starting; edit one or all as JSON
+-   **Shortcuts:** hide or show all previews, hold to edit previews; switch to
+    the next or previous previewed application, or to windows by title or
+    application name
 
 ## Privacy & Security
 
@@ -79,7 +85,7 @@ Overview requires Screen Recording permission to function, but:
 
 -   Window content is only used for previews, and is never stored or sent
 -   Window titles are saved on this Mac with layouts and shortcuts
--   Update checks are the only network requests the app makes
+-   Checking for and downloading updates are the only network requests the app makes
 -   A diagnostic report is only created when you ask, and includes window titles
 
 ## Known Issues

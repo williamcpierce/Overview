@@ -2,121 +2,58 @@
  Window/Settings/WindowSettingsTab.swift
  Overview
 
- Created by William Pierce on 1/12/25.
+ The Previews tab: how previews look and how big they are, where they are
+ shown, and when they hide.
 */
 
 import Defaults
 import SwiftUI
 
 struct WindowSettingsTab: View {
-    // Private State
-    @State private var showingAppearanceInfo: Bool = false
-    @State private var showingVisibilityInfo: Bool = false
-    @State private var showingManagementInfo: Bool = false
-
     // Window Settings
     @Default(.windowOpacity) private var windowOpacity
     @Default(.defaultWindowWidth) private var defaultWindowWidth
     @Default(.defaultWindowHeight) private var defaultWindowHeight
+    @Default(.syncAspectRatio) private var syncAspectRatio
 
     var body: some View {
         Form {
-
-            // MARK: - Appearance Section
-
             Section {
-                HStack {
-                    Text("Appearance")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .windowAppearance,
-                        isPresented: $showingAppearanceInfo
-                    )
-                }
-                .padding(.bottom, 4)
+                SettingsSectionHeader(title: "Appearance", info: .windowAppearance)
 
-                HStack(spacing: 8) {
-                    Text("Opacity")
-                    OpacitySlider(value: $windowOpacity)
-                    Text("\(Int(windowOpacity * 100))%")
-                        .foregroundColor(.secondary)
-                        .frame(width: 40)
-                }
-
-                VStack {
-                    HStack {
-                        Text("Default width")
-                        Spacer()
-                        NumberField(value: $defaultWindowWidth, minimum: 100)
-                            .frame(width: 120)
-                            .textFieldStyle(.roundedBorder)
-                        Text("px")
-                            .foregroundColor(.secondary)
-                    }
-
-                    HStack {
-                        Text("Default height")
-                        Spacer()
-                        NumberField(value: $defaultWindowHeight, minimum: 50)
-                            .frame(width: 120)
-                            .textFieldStyle(.roundedBorder)
-                        Text("px")
-                            .foregroundColor(.secondary)
-                    }
-                }
-
+                OpacityRow(label: "Opacity", value: $windowOpacity)
                 Defaults.Toggle("Shadows", key: .windowShadowEnabled)
-                Defaults.Toggle("Synchronize aspect ratio", key: .syncAspectRatio)
+
+                SettingsSubsection(title: "Size") {
+                    PointsRow(
+                        label: "New preview width", value: $defaultWindowWidth, minimum: 100)
+                    PointsRow(
+                        label: "New preview height", value: $defaultWindowHeight, minimum: 50)
+                }
+
+                SettingsSubsection(title: "Aspect Ratio") {
+                    Defaults.Toggle("Synchronize aspect ratio", key: .syncAspectRatio)
+                    if syncAspectRatio {
+                        Defaults.Toggle(
+                            "Adjust width instead of height", key: .aspectAdjustsWidth)
+                    }
+                }
+            }
+
+            Section {
+                SettingsSectionHeader(title: "Placement", info: .windowVisibility)
+
+                Defaults.Toggle("Keep previews on top", key: .keepPreviewsOnTop)
+                Defaults.Toggle("Show on all desktops", key: .assignPreviewsToAllDesktops)
+                Defaults.Toggle("Show in Mission Control", key: .managedByMissionControl)
+            }
+
+            Section {
+                SettingsSectionHeader(title: "Hiding", info: .previewHiding)
+
                 Defaults.Toggle(
-                    "Keep height and change width instead", key: .aspectAdjustsWidth)
-            }
-
-            // MARK: - System Visibility Section
-
-            Section {
-                HStack {
-                    Text("System Visibility")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .windowVisibility,
-                        isPresented: $showingVisibilityInfo
-                    )
-                }
-                .padding(.bottom, 4)
-                VStack {
-                    Defaults.Toggle(
-                        "Show windows in Mission Control", key: .managedByMissionControl)
-                    Defaults.Toggle(
-                        "Show windows on all desktops", key: .assignPreviewsToAllDesktops)
-                    Defaults.Toggle("Keep previews above other windows", key: .keepPreviewsOnTop)
-                }
-            }
-
-            // MARK: - Window Management Section
-
-            Section {
-                HStack {
-                    Text("Management")
-                        .font(.headline)
-                    Spacer()
-                    InfoPopover(
-                        content: .windowManagement,
-                        isPresented: $showingManagementInfo
-                    )
-                }
-                .padding(.bottom, 4)
-                VStack {
-                    LaunchAtLoginToggle()
-                    Defaults.Toggle("Always create window on launch", key: .createOnLaunch)
-                    Defaults.Toggle("Close window with preview source", key: .closeOnCaptureStop)
-                    Defaults.Toggle(
-                        "Remember each preview's window", key: .rememberPreviewSources)
-                    Defaults.Toggle("Save window positions on quit", key: .saveWindowsOnQuit)
-                    Defaults.Toggle(
-                        "Restore window positions on launch", key: .restoreWindowsOnLaunch)
-                }
+                    "Hide previews of inactive applications", key: .hideInactiveApplications)
+                Defaults.Toggle("Hide the focused window's preview", key: .hideActiveWindow)
             }
         }
         .formStyle(.grouped)

@@ -1,8 +1,6 @@
 /*
  Onboarding/OnboardingCoordinator.swift
  Overview
-
- Created by William Pierce on 2/10/25.
 */
 
 import ScreenCaptureKit
@@ -10,13 +8,6 @@ import SwiftUI
 
 @MainActor
 final class OnboardingCoordinator: ObservableObject {
-    // Permission state tracking
-    enum PermissionStatus: Equatable {
-        case unknown
-        case denied
-        case granted
-    }
-
     // Dependencies
     private let logger = AppLogger.interface
 
@@ -139,17 +130,19 @@ final class OnboardingCoordinator: ObservableObject {
         permissionCheckTimer = nil
     }
 
+    /// Runs twice a second while the setup window waits, so it logs only changes.
     private func checkPermissions() async {
+        let previous = screenRecordingPermission
         do {
             _ = try await SCShareableContent.current
             screenRecordingPermission = .granted
-            logger.info("Screen recording permission granted")
         } catch {
             screenRecordingPermission = .denied
-            logger.info("Screen recording permission still denied: \(error.localizedDescription)")
+        }
+        if screenRecordingPermission != previous {
+            logger.info("Screen recording permission is now \(screenRecordingPermission)")
         }
 
-        // Notify permission manager of changes
         onPermissionStatusChanged?(
             screenRecordingPermission == .granted
         )

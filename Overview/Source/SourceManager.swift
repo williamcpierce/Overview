@@ -2,10 +2,8 @@
  Source/SourceManager.swift
  Overview
 
- Created by William Pierce on 12/10/24.
-
- Coordinates source window management operations including focus handling,
- filtering, and state observation across the application.
+ The windows that can be previewed, their titles and sizes, which application
+ is in use, and switching to a source.
 */
 
 import Defaults
@@ -85,12 +83,8 @@ final class SourceManager: ObservableObject {
         return success
     }
 
-    func getAvailableSources() async throws -> [SCWindow] {
-        try await permissionManager.ensurePermission()
-        return try await allWindows()
-    }
-
-    func getFilteredSources() async throws -> [SCWindow] {
+    /// The windows a preview may show, after the source filter.
+    func filteredSources() async throws -> [SCWindow] {
         if permissionManager.permissionStatus != .granted {
             logger.debug("Skipping source retrieval: permission not granted")
             return []
@@ -116,11 +110,11 @@ final class SourceManager: ObservableObject {
         if let listWindows {
             return try await listWindows()
         }
-        return try await captureServices.getAvailableSources()
+        return try await captureServices.availableSources()
     }
 
     private func setupObservers() {
-        sourceServices.sourceObserver.addObserver(
+        sourceServices.addObserver(
             id: observerId,
             onFocusChanged: { [weak self] in await self?.updateFocusedSource() },
             onTitleChanged: { [weak self] in await self?.updateSourceTitles() }

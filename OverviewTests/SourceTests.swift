@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 private struct FakeWindow: FilterableWindow {
@@ -41,6 +42,14 @@ final class SourceFilterTests: XCTestCase {
             filtered(windows, names: ["Notes"], blocklist: false).map(\.applicationName), ["Notes"])
         XCTAssertTrue(filtered(windows, blocklist: false).isEmpty)
     }
+
+    /// Issue #197: only saved filter entries narrow the list, so an empty blocklist offers
+    /// every suitable window and an unsaved entry cannot hide any.
+    func testAnEmptyBlocklistOffersEveryWindow() {
+        let windows = [FakeWindow(), FakeWindow(applicationName: "Notes")]
+        XCTAssertEqual(filtered(windows, names: []).count, 2)
+        XCTAssertEqual(filtered(windows, names: ["  "]).count, 2, "a blank entry matches nothing")
+    }
 }
 
 /// Issue #184.
@@ -66,75 +75,39 @@ final class SourceTitleFilterTests: XCTestCase {
     }
 }
 
-/// Issue #183.
-final class ShortcutTargetMatchingTests: XCTestCase {
-    private func window(_ title: String, owner: String, pid: pid_t, layer: Int = 0)
-        -> [CFString: Any]
-    {
-        [
-            kCGWindowName: title, kCGWindowOwnerName: owner, kCGWindowOwnerPID: pid,
-            kCGWindowLayer: layer,
-        ]
+/// Issue #193.
+final class SourceListingTests: XCTestCase {
+    private struct Window: FilterableWindow {
+        let title: String?
+        let applicationName: String?
+        var frame = CGRect.zero
+        var windowLayer = 0
+        var bundleIdentifier: String?
     }
 
-    private func match(_ title: String, in windows: [[CFString: Any]]) -> pid_t? {
-        SourceFocusService.processID(matching: title, in: windows)
+    private let windows = [
+        Window(title: "Zebra", applicationName: "Alpha"),
+        Window(title: "Apple", applicationName: "Beta"),
+        Window(title: "Mango", applicationName: "Alpha"),
+    ]
+
+    private func listing(grouped: Bool) -> [(String?, [String?])] {
+        SourceListing.sections(windows, groupedByApplication: grouped)
+            .map { ($0.application, $0.sources.map(\.title)) }
     }
 
-    func testAWindowTitleWinsOverAnApplicationName() {
-        let windows = [
-            window("Start Page", owner: "Notes", pid: 1),
-            window("Notes", owner: "Safari", pid: 2),
-        ]
-        XCTAssertEqual(match("Notes", in: windows), 2)
-        XCTAssertEqual(match("Safari", in: windows), 2)
-        XCTAssertEqual(match("Start Page", in: windows), 1)
+    func testGroupedByApplication() {
+        let sections = listing(grouped: true)
+        XCTAssertEqual(sections.map(\.0), ["Alpha", "Beta"])
+        XCTAssertEqual(sections.map(\.1), [["Mango", "Zebra"], ["Apple"]])
     }
 
-    func testOnlyOrdinaryWindowsMatchByApplicationName() {
-        let windows = [window("", owner: "Clock", pid: 3, layer: 25)]
-        XCTAssertNil(match("Clock", in: windows))
-        XCTAssertNil(match("", in: windows))
-        XCTAssertNil(match("Missing", in: windows))
-    }
-}
-
-final class PreviewVisibilityTests: XCTestCase {
-    func testShownByDefault() {
-        XCTAssertTrue(PreviewVisibility().isVisible)
-    }
-
-    func testHideAllWinsOverEverything() {
-        XCTAssertFalse(PreviewVisibility(hideAllPreviews: true, isEditing: true).isVisible)
-    }
-
-    func testHidingRules() {
-        XCTAssertFalse(PreviewVisibility(hidesInactiveApplications: true).isVisible)
+    func testOneListByTitle() {
+        let sections = listing(grouped: false)
+        XCTAssertEqual(sections.map(\.0), [nil])
+        XCTAssertEqual(sections.map(\.1), [["Apple", "Mango", "Zebra"]])
         XCTAssertTrue(
-            PreviewVisibility(hidesInactiveApplications: true, isSourceAppFocused: true).isVisible)
-        XCTAssertFalse(
-            PreviewVisibility(hidesFocusedWindow: true, isSourceWindowFocused: true).isVisible)
-        XCTAssertTrue(PreviewVisibility(hidesFocusedWindow: true).isVisible)
-    }
-
-    func testAlwaysShownWhileSelectingEditingOrUsingOverview() {
-        for keyPath: WritableKeyPath<PreviewVisibility, Bool> in [
-            \.isSelectingSource, \.isEditing, \.isOverviewActive,
-        ] {
-            var state = PreviewVisibility(hidesInactiveApplications: true)
-            state[keyPath: keyPath] = true
-            XCTAssertTrue(state.isVisible)
-        }
-    }
-}
-
-final class TitleOverlayTests: XCTestCase {
-    func testCombinedTitle() {
-        XCTAssertEqual(
-            TitleOverlay.fullTitle(applicationTitle: "App", windowTitle: "Win"), "App: Win")
-        XCTAssertEqual(TitleOverlay.fullTitle(applicationTitle: "App", windowTitle: nil), "App")
-        XCTAssertEqual(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: "Win"), "Win")
-        XCTAssertNil(TitleOverlay.fullTitle(applicationTitle: nil, windowTitle: nil))
+            SourceListing.sections([Window](), groupedByApplication: false).isEmpty)
     }
 }
 
@@ -173,7 +146,8 @@ final class SavedSourceTests: XCTestCase {
     /// One unreadable source would otherwise hide every saved layout.
     func testASourceWithMissingFieldsStillLoads() throws {
         let stored = Data(#"[{"x":1,"y":2,"width":3,"height":4,"source":{"windowID":7}}]"#.utf8)
-        let source = try XCTUnwrap(JSONDecoder().decode([Window].self, from: stored).first?.source)
+        let source = try XCTUnwrap(
+            JSONDecoder().decode([SavedWindow].self, from: stored).first?.source)
 
         XCTAssertEqual(source, SavedSource(title: "", bundleID: nil, windowID: 7))
         XCTAssertEqual(
@@ -210,6 +184,65 @@ final class SavedSourceTests: XCTestCase {
 
     func testOlderStoredWindowsHaveNoSource() throws {
         let stored = Data(#"[{"x":1,"y":2,"width":3,"height":4}]"#.utf8)
-        XCTAssertNil(try JSONDecoder().decode([Window].self, from: stored).first?.source)
+        XCTAssertNil(try JSONDecoder().decode([SavedWindow].self, from: stored).first?.source)
+    }
+}
+
+/// The window list is checked ten times a second, and a check can take longer
+/// than that. The next tick is then skipped rather than started alongside.
+@MainActor
+final class SourceObserverTests: OverviewTestCase {
+    /// Issues #310 and #326: overlapping window-list checks.
+    func testASlowCheckIsNotDoubledUp() async throws {
+        let observer = SourceObserverService()
+        let id = UUID()
+        var started = 0
+        observer.addObserver(
+            id: id, onFocusChanged: {},
+            onTitleChanged: {
+                started += 1
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            })
+        defer { observer.removeObserver(id: id) }
+
+        try await waitUntil("the first check starts", timeout: 3) { started == 1 }
+        // Ticks come every tenth of a second, while the check still runs.
+        try await Task.sleep(nanoseconds: 600_000_000)
+
+        XCTAssertEqual(started, 1)
+    }
+
+    /// Issue #59: titles are checked repeatedly, so a renamed window is noticed.
+    func testTitlesAreCheckedRepeatedly() async throws {
+        let observer = SourceObserverService()
+        let id = UUID()
+        var checks = 0
+        observer.addObserver(id: id, onFocusChanged: {}, onTitleChanged: { checks += 1 })
+        try await waitUntil("several checks", timeout: 3) { checks >= 3 }
+
+        observer.removeObserver(id: id)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        let after = checks
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(checks, after, "a removed observer is not called again")
+    }
+
+    /// Issue #306: any application becoming active, including another window of the
+    /// application already in front, tells observers that focus may have changed.
+    func testFocusObserversAreToldWhenAnApplicationBecomesActive() async throws {
+        let observer = SourceObserverService()
+        let id = UUID()
+        var told = 0
+        observer.addObserver(id: id, onFocusChanged: { told += 1 }, onTitleChanged: {})
+        defer { observer.removeObserver(id: id) }
+
+        for _ in 0..<2 {
+            NSWorkspace.shared.notificationCenter.post(
+                name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        }
+        try await waitUntil("both activations", timeout: 3) { told >= 2 }
+
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: nil)
+        try await waitUntil("a window becoming key", timeout: 3) { told >= 3 }
     }
 }
