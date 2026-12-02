@@ -27,6 +27,7 @@ Each file covers one area, named after it.
 | `WindowManagerTests`, `WindowTests` | Opening, closing, saving and placing previews |
 | `PreviewLogicTests` | When a preview shows, its title, size and the menu bar icon |
 | `SourceTests` | Filtering, listing and finding windows again; the window census and the shared window list |
+| `StressTests` | Opt-in load test (`OVERVIEW_STRESS=1`): many fast previews with title and window churn, reporting frame rates, main-thread stalls and memory |
 | `ShortcutTests`, `LayoutTests` | Shortcuts and their titles; layouts and JSON |
 | `LayoutFollowingTests` | Layouts that open with their windows: the decisions, storage, and against test windows |
 | `SettingsTests`, `InterfaceTests`, `NumberFieldTests` | Settings, help and screens |
