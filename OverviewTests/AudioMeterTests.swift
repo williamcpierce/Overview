@@ -98,9 +98,9 @@ final class AudioSpectrumTests: XCTestCase {
     func testAudioIsCapturedOnlyForTheMeter() {
         let size = CGSize(width: 100, height: 50)
         let off = CaptureConfigurationService.streamConfiguration(
-            frameRate: 10, size: size, capturesAudio: false)
+            capturesAudio: false, frameRate: 10, size: size)
         let on = CaptureConfigurationService.streamConfiguration(
-            frameRate: 10, size: size, capturesAudio: true)
+            capturesAudio: true, frameRate: 10, size: size)
 
         XCTAssertFalse(off.capturesAudio)
         XCTAssertTrue(on.capturesAudio)

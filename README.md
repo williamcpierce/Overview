@@ -65,9 +65,10 @@ Every settings section has an info button explaining each of its options.
 -   **Previews:** opacity, shadows, size of new previews and synchronizing their
     aspect ratio with the source's; on top, all desktops and Mission Control; hide
     previews of inactive applications or of the focused window
--   **Overlays:** focus border; title with what to show, position and style;
-    application icon; audio meter for the sound each source's application plays,
-    which keeps showing who made a sound until you switch to it
+-   **Overlays:** focus border; audio meter for the sound each source's
+    application plays, which keeps showing who made a sound until you switch to
+    it; title with what to show, position and style;
+    application icon
 -   **Capture:** frame rate, 1 FPS while hidden, closing a preview when its
     capture stops; grouping the source list by application, and a blocklist or
     allowlist by application and window title

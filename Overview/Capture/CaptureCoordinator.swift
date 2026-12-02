@@ -145,10 +145,10 @@ final class CaptureCoordinator: ObservableObject {
 
         return try await captureServices.startCapture(
             source: source,
+            capturesAudio: capturesAudio,
             engine: captureEngine,
             frameRate: frameRate,
-            size: size,
-            capturesAudio: capturesAudio
+            size: size
         )
     }
 
@@ -174,11 +174,11 @@ final class CaptureCoordinator: ObservableObject {
         do {
             try await captureServices.updateStreamConfiguration(
                 source: source,
+                capturesAudio: capturesAudio,
                 stream: captureEngine.stream,
                 frameRate: frameRate,
                 size: configuredSize
-                    ?? Self.streamSize(source: source.frame.size, preview: previewPixelSize),
-                capturesAudio: capturesAudio
+                    ?? Self.streamSize(source: source.frame.size, preview: previewPixelSize)
             )
             logger.info("Stream configuration updated successfully")
         } catch {

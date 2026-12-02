@@ -12,14 +12,14 @@ final class CaptureConfigurationService {
     private let logger = AppLogger.capture
 
     func createConfiguration(
-        _ source: SCWindow, frameRate: Double, size: CGSize, capturesAudio: Bool
+        _ source: SCWindow, capturesAudio: Bool, frameRate: Double, size: CGSize
     ) -> (SCStreamConfiguration, SCContentFilter) {
         logger.debug(
             "Creating configuration for window: '\(source.title ?? "unknown")', frameRate: \(frameRate)"
         )
 
         let config = Self.streamConfiguration(
-            frameRate: frameRate, size: size, capturesAudio: capturesAudio)
+            capturesAudio: capturesAudio, frameRate: frameRate, size: size)
         let filter = SCContentFilter(desktopIndependentWindow: source)
 
         logger.info("Configuration created successfully")
@@ -27,7 +27,7 @@ final class CaptureConfigurationService {
     }
 
     /// A stream's settings, apart from the window it captures.
-    static func streamConfiguration(frameRate: Double, size: CGSize, capturesAudio: Bool)
+    static func streamConfiguration(capturesAudio: Bool, frameRate: Double, size: CGSize)
         -> SCStreamConfiguration
     {
         let config = SCStreamConfiguration()
@@ -47,8 +47,8 @@ final class CaptureConfigurationService {
     }
 
     func updateConfiguration(
-        _ stream: SCStream?, _ source: SCWindow, frameRate: Double, size: CGSize,
-        capturesAudio: Bool
+        _ stream: SCStream?, _ source: SCWindow, capturesAudio: Bool, frameRate: Double,
+        size: CGSize
     ) async throws {
         logger.debug("Updating stream configuration: frameRate=\(frameRate)")
 
@@ -58,7 +58,7 @@ final class CaptureConfigurationService {
         }
 
         let (config, filter) = createConfiguration(
-            source, frameRate: frameRate, size: size, capturesAudio: capturesAudio)
+            source, capturesAudio: capturesAudio, frameRate: frameRate, size: size)
 
         do {
             try await stream.updateConfiguration(config)
