@@ -17,5 +17,5 @@ extension Defaults.Keys {
 
 // Constants
 enum PreviewConstants {
-    static let availableCaptureFrameRates: [Double] = [1.0, 5.0, 10.0, 30.0, 60.0, 120.0]
+    static let availableCaptureFrameRates: [Double] = [0.0, 1.0, 5.0, 10.0, 30.0, 60.0, 120.0]
 }
