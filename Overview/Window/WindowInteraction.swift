@@ -45,6 +45,17 @@ struct WindowInteraction: NSViewRepresentable {
     }
 }
 
+/// Where a window goes as the pointer drags it: it keeps its offset from the
+/// pointer, in screen coordinates.
+struct WindowDrag {
+    let pointer: NSPoint
+    let origin: NSPoint
+
+    func origin(movedTo current: NSPoint) -> NSPoint {
+        NSPoint(x: origin.x + current.x - pointer.x, y: origin.y + current.y - pointer.y)
+    }
+}
+
 private final class WindowInteractionHandler: NSView, NSMenuDelegate {
     // Menu Items
     private let editModeItem: NSMenuItem
@@ -54,6 +65,7 @@ private final class WindowInteractionHandler: NSView, NSMenuDelegate {
     // State
     private var editModeEnabled = false
     private var isSelectionVisible = false
+    private var drag: WindowDrag?
 
     // Actions
     var onEditModeToggle: (() -> Void)?
@@ -106,12 +118,12 @@ private final class WindowInteractionHandler: NSView, NSMenuDelegate {
 
     override func mouseDown(with event: NSEvent) {
         if editModeEnabled {
-            // Start the drag explicitly rather than relying on
-            // `isMovableByWindowBackground`, which needs the click to travel up the
-            // responder chain to the window. This view overrides `mouseDown`, so that
-            // only happened while the capture overlay sat in front of it, leaving
-            // previews without an active capture impossible to move.
-            window?.performDrag(with: event)
+            // The window is moved here, by the pointer's travel, rather than with
+            // `performDrag` or `isMovableByWindowBackground`: neither moves a
+            // preview that is still showing its source list.
+            drag = window.map {
+                WindowDrag(pointer: NSEvent.mouseLocation, origin: $0.frame.origin)
+            }
             return
         }
 
@@ -121,6 +133,20 @@ private final class WindowInteractionHandler: NSView, NSMenuDelegate {
         }
 
         super.mouseDown(with: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard editModeEnabled, let window, let drag else {
+            super.mouseDragged(with: event)
+            return
+        }
+
+        window.setFrameOrigin(drag.origin(movedTo: NSEvent.mouseLocation))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        drag = nil
+        super.mouseUp(with: event)
     }
 
     func menuWillOpen(_ menu: NSMenu) {
