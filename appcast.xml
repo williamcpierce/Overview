@@ -3,6 +3,27 @@
     <channel>
         <title>Overview Updates</title>
         <item>
+            <title>v1.4.1-beta</title>
+            <pubDate>Thu, 03 Dec 2026 00:44:28 +0000</pubDate>
+            <sparkle:version>1.4.1</sparkle:version>
+            <sparkle:shortVersionString>v1.4.1-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
+            <description><![CDATA[
+                <h3>Changes in Overview v1.4.1-beta</h3>
+                <h4>Hotfixes</h4>
+                <ul>
+                    <li>Fixed previews that still show their source list not moving when dragged in edit mode<!-- #456 --></li>
+                </ul>
+            ]]>
+            </description>
+            <enclosure
+                url="https://williampierce.io/overview/releases/v1.4.1-beta/Overview.dmg"
+                sparkle:edSignature="5tLJ7dEwEmCump/DucOmorwo299K/Km4AKPaebOF/8OrZOeIe6qH2jcSemjzwIU3TRiTft4jlN593b4zPsa6DA=="
+                length="2875256"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>v1.4.0-beta</title>
             <pubDate>Wed, 02 Dec 2026 20:20:42 +0000</pubDate>
             <sparkle:version>1.4.0</sparkle:version>

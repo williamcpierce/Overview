@@ -247,3 +247,16 @@ final class NewPreviewPlacementTests: OverviewTestCase {
         XCTAssertEqual(frame(10, 10, count: 0).size, PreviewWindow.minimumSize)
     }
 }
+
+/// Dragging a preview in edit mode moves the window itself, by the pointer's
+/// travel, because `performDrag` did nothing for a preview showing its source
+/// list.
+final class WindowDragTests: XCTestCase {
+    func testWindowFollowsThePointer() {
+        let drag = WindowDrag(pointer: NSPoint(x: 500, y: 400), origin: NSPoint(x: 100, y: 200))
+
+        XCTAssertEqual(drag.origin(movedTo: NSPoint(x: 500, y: 400)), NSPoint(x: 100, y: 200))
+        XCTAssertEqual(drag.origin(movedTo: NSPoint(x: 560, y: 350)), NSPoint(x: 160, y: 150))
+        XCTAssertEqual(drag.origin(movedTo: NSPoint(x: 300, y: 450)), NSPoint(x: -100, y: 250))
+    }
+}
