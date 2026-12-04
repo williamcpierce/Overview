@@ -63,7 +63,9 @@ them to the Overview target as usual.
 
 - First run: the permission prompt appears and the setup buttons are readable;
   Continue stays disabled until both Screen Recording and Accessibility are
-  allowed, and each row turns green as it is granted in System Settings
+  allowed, and each row turns green as it is granted in System Settings, without
+  reopening Overview; Accessibility too while macOS's Screen Recording prompt is
+  still open
 - Updating from a release without Accessibility: the setup window opens at launch
   with Screen Recording already shown as allowed
 - Quit while the setup window is open, then grant permission: saved previews

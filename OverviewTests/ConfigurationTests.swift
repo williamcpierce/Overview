@@ -149,3 +149,49 @@ final class UpdateToggleTests: XCTestCase {
         XCTAssertFalse(on(false, false))
     }
 }
+
+/// The setup window's permission rows, with macOS stood in for.
+@MainActor
+final class OnboardingPermissionTests: OverviewTestCase {
+    /// Granting Accessibility shows at once, even while the Screen Recording check
+    /// is still waiting for macOS, as it does while its prompt is open.
+    func testAccessibilityShowsAsAllowedWhileScreenRecordingIsStillBeingChecked() async throws {
+        var isTrusted = false
+        let coordinator = OnboardingCoordinator(
+            isAccessibilityGranted: { isTrusted },
+            canListWindows: {
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                return false
+            },
+            askForScreenRecording: {})
+        defer { coordinator.completeOnboarding() }
+
+        coordinator.requestScreenRecordingPermission()
+        XCTAssertEqual(coordinator.accessibilityPermission, .denied)
+
+        isTrusted = true
+        try await waitUntil("Accessibility shows as allowed", timeout: 3) {
+            coordinator.accessibilityPermission == .granted
+        }
+    }
+
+    func testBothPermissionsAreReportedOnceGranted() async throws {
+        var isTrusted = false
+        var reported: [Bool] = []
+        let coordinator = OnboardingCoordinator(
+            isAccessibilityGranted: { isTrusted }, canListWindows: { true },
+            askForScreenRecording: {})
+        coordinator.onPermissionStatusChanged = { reported.append($0) }
+        defer { coordinator.completeOnboarding() }
+
+        coordinator.requestScreenRecordingPermission()
+        try await waitUntil("Screen Recording shows as allowed") {
+            coordinator.screenRecordingPermission == .granted
+        }
+        XCTAssertFalse(coordinator.hasAllPermissions)
+
+        isTrusted = true
+        try await waitUntil("both are reported") { reported.last == true }
+        XCTAssertTrue(coordinator.hasAllPermissions)
+    }
+}
