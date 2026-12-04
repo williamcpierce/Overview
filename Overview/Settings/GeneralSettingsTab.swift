@@ -2,7 +2,8 @@
  Settings/GeneralSettingsTab.swift
  Overview
 
- The first settings tab: starting Overview, restoring previews, and updating.
+ The first settings tab: starting Overview, restoring previews, switching to
+ windows, and updating.
 */
 
 import Defaults
@@ -22,6 +23,7 @@ struct GeneralSettingsTab: View {
             }
 
             LaunchSettingsSection()
+            SwitchingSettingsSection()
             UpdateSettingsSection(updateManager: updateManager)
         }
         .formStyle(.grouped)

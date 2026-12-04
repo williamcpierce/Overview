@@ -2,8 +2,8 @@
  Preview/Views/PreviewCapture.swift
  Overview
 
- A capture with its overlays: focus border, title, application icon and audio
- meter.
+ A capture with its overlays: focus border, title, application icon, audio
+ meter, and whether its window is minimized.
 */
 
 import SwiftUI
@@ -50,6 +50,7 @@ struct PreviewCapture: View {
                     isSourceFocused: captureCoordinator.isSourceWindowFocused)
             )
             .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
+            .overlay(MinimizedOverlay(isMinimized: captureCoordinator.isSourceMinimized))
             .overlay(
                 TitleOverlay(
                     windowTitle: captureCoordinator.sourceWindowTitle,
@@ -69,6 +70,7 @@ struct PreviewCapture: View {
                     isSourceFocused: captureCoordinator.isSourceWindowFocused)
             )
             .overlay(FocusBorderOverlay(isWindowFocused: captureCoordinator.isSourceWindowFocused))
+            .overlay(MinimizedOverlay(isMinimized: captureCoordinator.isSourceMinimized))
             .overlay(
                 TitleOverlay(
                     windowTitle: captureCoordinator.sourceWindowTitle,

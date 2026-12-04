@@ -2,8 +2,8 @@
  Permission/PermissionManager.swift
  Overview
 
- Whether Overview may record the screen, and asking for it through the setup
- flow when it may not.
+ Whether Overview has the permissions it needs, Screen Recording and
+ Accessibility, and asking for them through the setup flow when it does not.
 */
 
 import CoreGraphics
@@ -42,7 +42,7 @@ final class PermissionManager: ObservableObject {
 
     // MARK: - Public Methods
 
-    /// Returns once screen recording is allowed, showing the setup flow if needed.
+    /// Returns once both permissions are granted, showing the setup flow if needed.
     /// Callers that arrive while a request is open wait for the same answer.
     func ensurePermission() async throws {
         if permissionStatus == .granted {
@@ -68,7 +68,7 @@ final class PermissionManager: ObservableObject {
             return
         }
 
-        if CGPreflightScreenCaptureAccess() {
+        if CGPreflightScreenCaptureAccess() && AccessibilityPermission.isGranted {
             permissionStatus = .granted
             return
         }
@@ -86,17 +86,24 @@ final class PermissionManager: ObservableObject {
     private func refreshPermissionStatus() async {
         do {
             _ = try await SCShareableContent.current
-            permissionStatus = .granted
         } catch {
             permissionStatus = .denied
             logger.info("Screen recording permission still denied: \(error.localizedDescription)")
+            return
         }
+
+        guard AccessibilityPermission.isGranted else {
+            permissionStatus = .denied
+            logger.info("Accessibility permission still denied")
+            return
+        }
+        permissionStatus = .granted
     }
 }
 
 // MARK: - Support Types
 
-/// Whether Overview may record the screen. Shared by the setup flow.
+/// Whether a permission, or both, are granted. Shared by the setup flow.
 enum PermissionStatus: Equatable {
     case unknown
     case denied
@@ -111,7 +118,7 @@ enum PermissionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            return "Screen recording permission was denied"
+            return "Screen recording or Accessibility permission was denied"
         }
     }
 }
