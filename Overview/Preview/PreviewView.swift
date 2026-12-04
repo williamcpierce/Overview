@@ -31,6 +31,7 @@ struct PreviewView: View {
     @Default(.hideInactiveApplications) private var hideInactiveApplications
     @Default(.hideActiveWindow) private var hideActiveWindow
     @Default(.slowHiddenPreviews) private var slowHiddenPreviews
+    @Default(.slowFocusedPreviews) private var slowFocusedPreviews
 
     // Window Settings
     @Default(.closeOnCaptureStop) private var closeOnCaptureStop
@@ -121,6 +122,9 @@ struct PreviewView: View {
             updateStreamConfiguration()
         }
         .onChange(of: slowHiddenPreviews) { _ in
+            updateStreamConfiguration()
+        }
+        .onChange(of: slowFocusedPreviews) { _ in
             updateStreamConfiguration()
         }
         .onChange(of: audioMeterEnabled) { _ in

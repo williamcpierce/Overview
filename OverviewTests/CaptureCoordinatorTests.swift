@@ -374,4 +374,27 @@ final class StreamSizeTests: XCTestCase {
         XCTAssertEqual(CaptureCoordinator.streamFrameRate(for: 30), 30)
         XCTAssertTrue(PreviewConstants.availableCaptureFrameRates.contains(0))
     }
+
+    /// Issue #151.
+    func testHiddenOrFocusedPreviewsAreSlowedOnlyWhenAsked() {
+        func slowed(_ hidden: Bool, _ slowsHidden: Bool, _ focused: Bool, _ slowsFocused: Bool)
+            -> Bool
+        {
+            CaptureCoordinator.isSlowed(
+                isHidden: hidden, slowsHidden: slowsHidden, isFocused: focused,
+                slowsFocused: slowsFocused)
+        }
+        XCTAssertFalse(slowed(false, true, false, true), "shown and not in use")
+        XCTAssertFalse(slowed(true, false, true, false), "neither setting is on")
+        XCTAssertTrue(slowed(true, true, false, false))
+        XCTAssertTrue(slowed(false, false, true, true))
+        XCTAssertFalse(slowed(true, false, false, true), "hidden, but only focus slows")
+        XCTAssertFalse(slowed(false, true, true, false), "focused, but only hiding slows")
+    }
+
+    func testASlowedPreviewRunsAtOneFPSAtMost() {
+        XCTAssertEqual(CaptureCoordinator.frameRate(chosen: 30, isSlowed: true), 1)
+        XCTAssertEqual(CaptureCoordinator.frameRate(chosen: 30, isSlowed: false), 30)
+        XCTAssertEqual(CaptureCoordinator.frameRate(chosen: 0, isSlowed: true), 0, "stays paused")
+    }
 }

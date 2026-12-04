@@ -25,9 +25,9 @@ extension Defaults.Keys {
         sourceTitleType.name, audioMeterEnabled.name, audioMeterColor.name,
         audioMeterHold.name, audioMeterSize.name, audioMeterBackgroundOpacity.name,
         // Capture
-        captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
-        groupSourcesByApplication.name, filterMode.name, appFilterNames.name,
-        titleFilterTerms.name, titlePollingRate.name,
+        captureFrameRate.name, slowHiddenPreviews.name, slowFocusedPreviews.name,
+        closeOnCaptureStop.name, groupSourcesByApplication.name, filterMode.name,
+        appFilterNames.name, titleFilterTerms.name, titlePollingRate.name,
         // Switching
         switchesToExactWindow.name, nudgesPointerAfterSwitching.name,
         minimizesOtherSourcesOnSwitch.name,

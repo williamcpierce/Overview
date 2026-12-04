@@ -8,6 +8,7 @@ import Defaults
 extension Defaults.Keys {
     // Preview Capture Settings
     static let slowHiddenPreviews = Key<Bool>("slowHiddenPreviews", default: false)
+    static let slowFocusedPreviews = Key<Bool>("slowFocusedPreviews", default: false)
     static let captureFrameRate = Key<Double>("frameRate", default: 10.0)
 
     // Visibility Settings

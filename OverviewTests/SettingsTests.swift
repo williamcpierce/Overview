@@ -108,6 +108,7 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.audioMeterSize] = .large
         Defaults[.audioMeterBackgroundOpacity] = 0.9
         Defaults[.slowHiddenPreviews] = true
+        Defaults[.slowFocusedPreviews] = true
         Defaults[.enableBetaUpdates] = true
         Defaults[.rememberPreviewSources] = false
         Defaults[.switchesToExactWindow] = false

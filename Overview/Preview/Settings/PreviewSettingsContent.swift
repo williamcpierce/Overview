@@ -23,6 +23,11 @@ extension InfoPopoverContent {
                     "Previews hidden by Settings > Previews > Hiding, or by Hide All Previews, keep updating once a second, so they are nearly current when they reappear, for much less work."
             ),
             Section(
+                title: "1 FPS While Focused",
+                text:
+                    "The preview of the window you are using updates once a second, since the window itself is in front of you. With several clients of a game such as EVE Online, the one you are playing is then not captured at full rate as well. Its preview returns to the chosen rate as soon as you switch away."
+            ),
+            Section(
                 title: "Check Titles",
                 text:
                     "How many times a second Overview asks macOS for the title and size of every window. This is how a preview notices its window being renamed, resized or closed, and how its title overlay stays current. The default is 2 Hz; the range is 1 to 10 Hz."
