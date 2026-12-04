@@ -29,9 +29,9 @@ extension InfoPopoverContent {
         title: "Window Shortcuts",
         sections: [
             Section(
-                title: "Previewed Applications",
+                title: "Previewed Windows",
                 text:
-                    "Switch to the Next and Switch to the Previous go to the application of the next or previous preview, from top to bottom and then left to right on screen. Several previews of one application count as one stop."
+                    "Switch to the Next and Switch to the Previous go to the window of the next or previous preview, from top to bottom and then left to right on screen. Each window is a stop, even two of one application; two previews of the same window count as one. Without Accessibility permission, each application is one stop."
             ),
             Section(
                 title: "Windows by Title",

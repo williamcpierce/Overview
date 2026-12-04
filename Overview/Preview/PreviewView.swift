@@ -166,8 +166,11 @@ struct PreviewView: View {
         WindowInteraction(
             editModeEnabled: $previewManager.editModeEnabled,
             isSelectionViewVisible: $isSelectionViewVisible,
+            isSourceMinimized: captureCoordinator.isSourceMinimized,
             onEditModeToggle: { previewManager.editModeEnabled.toggle() },
             onSourceWindowFocus: { captureCoordinator.focusSource() },
+            onSourceAction: { captureCoordinator.performSourceAction($0) },
+            sourceWindowState: { await captureCoordinator.sourceWindowState() },
             teardownCapture: teardownCapture,
             onClose: onClose,
             onDuplicate: onDuplicate

@@ -33,6 +33,7 @@ Each file covers one area, named after it.
 | `SettingsTests`, `InterfaceTests`, `NumberFieldTests` | Settings, help and screens |
 | `StoredDataTests`, `ConfigurationTests` | Data from older versions; defaults, updates, permission |
 | `DiagnosticsTests`, `CompatibilityTests`, `SystemIntegrationTests` | Report, symbols, login item, color panel |
+| `AccessibilityTests` | Finding a window's Accessibility element, on other desktops too; per-window focus, window shortcut targets, the Source Window menu |
 
 `TestSupport` and `LivePreviewSupport` hold the shared base classes.
 
@@ -46,22 +47,61 @@ skipped before macOS 14.4.
 
 Two limits: the source picker is drawn by SwiftUI and cannot be operated, so
 tests make the same call it makes; and every source belongs to the test process,
-so switching between applications is not covered.
+so switching between applications is not covered. Nor is anything that needs
+Accessibility permission: tests never ask for it, and decisions are tested
+without it.
+
+Accessibility permission belongs to a signed build. A build signed differently,
+such as a debug build, needs its own entry in System Settings > Privacy &
+Security > Accessibility, and may need it removed and added again after being
+re-signed.
 
 New files in the app's folders are picked up by the tests automatically; add
 them to the Overview target as usual.
 
 ## Check by hand before a release
 
-- First run: the permission prompt appears and the setup buttons are readable
+- First run: the permission prompt appears and the setup buttons are readable;
+  Continue stays disabled until both Screen Recording and Accessibility are
+  allowed, and each row turns green as it is granted in System Settings
+- Updating from a release without Accessibility: the setup window opens at launch
+  with Screen Recording already shown as allowed
 - Quit while the setup window is open, then grant permission: saved previews
   still reopen
 - Diagnostic Report asks first and says the report includes window titles
-- Previews of other applications, including full screen and other Spaces
+- Previews of other applications, including full screen and other Spaces; a full
+  screen Safari window's preview has its shape, with no band at the top or bar
+  at the side, and keeps it while the pointer at the top of the screen brings
+  down the menu bar and toolbar, which the preview does not show
 - Picking a source from a preview's list, grouped and ungrouped
 - The window titles editor for a shortcut (⋯ > Edit Window Titles): type, reorder,
   remove, save; the blue focus ring around each title field is not cut off
-- Clicking a preview switches to its application
+- Clicking a preview switches to that exact window: two Safari windows, two
+  previews, each click brings its own forward; a minimized window is restored and
+  its preview said "Minimized" until then; a window on another desktop, and a
+  full screen Safari window while another Safari window is on the current
+  desktop, is switched to itself, not to the other window
+- With Settings > General > "Switch to the previewed window" off, only the
+  application comes forward, as in earlier releases
+- The focus border and "Hide the focused window's preview" follow the exact window in use,
+  including between two windows of one application (issue 306)
+- Cycling with two windows of one application stops at each
+- Source Window menu: Minimize and Restore, full screen, and Close, on a real
+  application and on an EVE client; for a full screen window, Minimize is
+  disabled and the item reads Exit Full Screen; from another desktop, a full screen
+  window leaves full screen without switching desktops, and a window there can be
+  minimized and closed
+- Moving the pointer after a shortcut switches (off by default): with it on, the
+  first click in an EVE client after a shortcut lands where the pointer is
+  (issue 408)
+- Minimizing other windows when switching (off by default): with it on and three
+  EVE clients previewed, switching to one by a click, a shortcut and cycling
+  minimizes the other two and restores the one switched to; their previews say
+  "Minimized"; a previewed window of another application, and a full screen
+  client, are left as they are (issue 60)
+- Withdraw Accessibility while Overview runs: clicking still switches
+  applications, the Source Window menu is disabled, and nothing hangs
+- A hung or very busy client does not freeze previews for more than a moment
 - Preview opacity below 100%: the title and audio meter cover the picture as they do
   when opaque, with the whole preview fading as one, at 0 FPS too
 - At 0 FPS with the audio meter on, a real client's sound still moves its
@@ -77,7 +117,8 @@ them to the Overview target as usual.
   slider darkens or clears the plate behind the bars; turning it on and
   off while previews run takes effect without reopening them; previews look and
   switch as before with it on (issue 25)
-- Pressing global shortcuts: a window shortcut, cycling and hold-to-edit
+- Pressing global shortcuts: a window shortcut, cycling and hold-to-edit; a window
+  shortcut brings forward the titled window, not only its application
 - Dragging and resizing previews in edit mode: after a resize, the picture is
   sharp again within a moment, also after moving a preview to another display
 - Small text in a source, such as a game's interface, is as readable in a

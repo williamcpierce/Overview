@@ -44,6 +44,33 @@ final class CaptureTests: LivePreviewTestCase {
         }
     }
 
+    /// A full screen window's toolbar is a child window that waits above the
+    /// screen while hidden. Captured with it, the picture was taller than the
+    /// window, with a band at the top and a black bar at the side.
+    func testAChildWindowOutsideTheSourceIsLeftOut() async throws {
+        let target = openTarget("Parent", size: NSSize(width: 640, height: 320))
+        let child = makeTargetWindow(
+            title: "Child", color: .blue, size: NSSize(width: 640, height: 120),
+            at: NSPoint(x: target.frame.minX, y: target.frame.maxY))
+        target.addChildWindow(child, ordered: .above)
+        defer {
+            target.removeChildWindow(child)
+            child.close()
+        }
+        let shape = target.frame.width / target.frame.height
+
+        let (preview, coordinator) = try await startShowing("Parent")
+
+        try await waitUntil("frames have the window's own shape", timeout: 10) {
+            guard let size = coordinator.capturedFrame?.size else { return false }
+            return abs(size.width / size.height - shape) < 0.05
+        }
+        try await waitForPicture(of: preview, "the window fills the preview, without its child") {
+            isMostly(.red, color(in: $0, atX: 0.5, y: 0.2))
+                && isMostly(.red, color(in: $0, atX: 0.95, y: 0.7))
+        }
+    }
+
     /// A small preview of a large window does not capture every pixel of it: the
     /// stream is sized for what the preview can show, and follows its resizing.
     func testTheStreamIsSizedForThePreview() async throws {

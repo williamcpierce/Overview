@@ -57,6 +57,10 @@ final class OverviewAppDelegate: NSObject, NSApplicationDelegate {
         shortcutManager.cycleTargets = { [weak self] in
             self?.windowManager.cycleTargets() ?? []
         }
+        sourceManager.previewedSources = { [weak self] in
+            self?.windowManager.previewedSources() ?? []
+        }
+        AccessibilityPermission.limitMessagingTime()
 
         setupObservers()
     }

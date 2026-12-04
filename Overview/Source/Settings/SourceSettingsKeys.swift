@@ -12,6 +12,11 @@ extension Defaults.Keys {
     static let titleFilterTerms = Key<[String]>("titleFilterTerms", default: [])
     static let filterMode = Key<Bool>("isFilterBlocklist", default: FilterMode.blocklist)
     static let titlePollingRate = Key<Double>("titlePollingRate", default: TitlePolling.defaultRate)
+    static let switchesToExactWindow = Key<Bool>("switchesToExactWindow", default: true)
+    static let nudgesPointerAfterSwitching = Key<Bool>(
+        "nudgesPointerAfterSwitching", default: false)
+    static let minimizesOtherSourcesOnSwitch = Key<Bool>(
+        "minimizesOtherSourcesOnSwitch", default: false)
 }
 
 /// How often the window server is asked for every window's title and size, in

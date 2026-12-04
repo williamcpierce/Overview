@@ -76,6 +76,7 @@ final class ConfigurationTests: OverviewTestCase {
         XCTAssertEqual(Defaults[.audioMeterSize], .small)
         XCTAssertEqual(Defaults[.audioMeterBackgroundOpacity], 0.35)
         XCTAssertFalse(Defaults[.slowHiddenPreviews])
+        XCTAssertFalse(Defaults[.minimizesOtherSourcesOnSwitch], "never minimizes unasked")
         XCTAssertFalse(Defaults[.enableBetaUpdates], "stable releases only, unless asked")
         XCTAssertTrue(Defaults[.rememberPreviewSources])
     }

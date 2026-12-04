@@ -110,6 +110,9 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.slowHiddenPreviews] = true
         Defaults[.enableBetaUpdates] = true
         Defaults[.rememberPreviewSources] = false
+        Defaults[.switchesToExactWindow] = false
+        Defaults[.nudgesPointerAfterSwitching] = true
+        Defaults[.minimizesOtherSourcesOnSwitch] = true
         _ = layouts.createLayout(name: "Layout")
         _ = shortcuts.shortcutStorage.createShortcut(windowTitles: ["One"])
         XCTAssertEqual(
@@ -267,7 +270,7 @@ final class SettingsHelpTests: XCTestCase {
         .capture, .previewHiding, .windowAppearance, .windowVisibility, .loginAndDock,
         .restoringPreviews, .windowFocus, .sourceTitle, .sourceIcon, .audioMeter,
         .windowLayouts, .layoutOptions, .allPreviewsShortcuts, .windowShortcuts,
-        .sourceApplications, .sourceTitles, .sourceList, .updates,
+        .sourceApplications, .sourceTitles, .sourceList, .updates, .switching,
     ]
 
     func testEveryPopoverHasContent() {
