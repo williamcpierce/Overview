@@ -94,6 +94,7 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.launchLayoutUUID] = UUID()
         Defaults[.closeWindowsOnApply] = false
         Defaults[.captureFrameRate] = 60
+        Defaults[.titlePollingRate] = 10
         Defaults[.hideInactiveApplications] = true
         Defaults[.hideActiveWindow] = true
         Defaults[.filterMode] = FilterMode.allowlist

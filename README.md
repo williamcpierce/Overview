@@ -77,7 +77,7 @@ Every settings section has an info button explaining each of its options.
     application icon
 -   **Capture:** frame rate (down to 0 FPS, which pauses capture and blanks the preview, keeping its overlays and, if on, the audio meter's sound), 1 FPS while hidden, closing a preview when its
     capture stops; grouping the source list by application, and a blocklist or
-    allowlist by application and window title
+    allowlist by application and window title; how often window titles are checked (1 to 10 times a second)
 -   **Layouts:** save, apply and replace arrangements, including which window each
     preview showed; apply one on launch; open each preview whenever its window
     appears, such as a game client starting; edit one or all as JSON

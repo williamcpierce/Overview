@@ -23,13 +23,23 @@ struct SourceListView: View {
     var previewText: String = "Select source window..."
 
     var body: some View {
-        Picker("", selection: $selectedSource) {
-            Text(previewText).tag(nil as SCWindow?)
+        Picker("", selection: selection) {
+            Text(previewText).tag(nil as CGWindowID?)
             sourcesListContent
         }
         .onChange(of: selectedSource) { newValue in
             handleSourceSelection(newValue)
         }
+    }
+
+    /// The picker tags its rows by window ID. Tagged by the windows themselves,
+    /// SwiftUI kept every one of them alive in a reference cycle after the list closed.
+    private var selection: Binding<CGWindowID?> {
+        Binding(
+            get: { selectedSource?.windowID },
+            set: { id in
+                selectedSource = id.flatMap { id in sources.first { $0.windowID == id } }
+            })
     }
 
     // MARK: - View Components
@@ -43,7 +53,7 @@ struct SourceListView: View {
                 Section(header: Text(application)) {
                     ForEach(section.sources, id: \.windowID) { source in
                         Text(truncateTitle(source.title ?? "Untitled"))
-                            .tag(Optional(source))
+                            .tag(Optional(source.windowID))
                     }
                 }
             } else {
@@ -52,7 +62,7 @@ struct SourceListView: View {
                         truncateTitle(source.title ?? "Untitled")
                             + " (\(source.applicationName ?? "Unknown"))"
                     )
-                    .tag(Optional(source))
+                    .tag(Optional(source.windowID))
                 }
             }
         }

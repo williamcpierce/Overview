@@ -53,6 +53,7 @@ final class ConfigurationTests: OverviewTestCase {
     /// Issues #189 and #418: defaults, including update checks on by default.
     func testDefaultSettings() {
         XCTAssertEqual(Defaults[.captureFrameRate], 10)
+        XCTAssertEqual(Defaults[.titlePollingRate], 2)
         XCTAssertEqual(Defaults[.windowOpacity], 0.95)
         XCTAssertEqual(Defaults[.defaultWindowWidth], 288)
         XCTAssertEqual(Defaults[.defaultWindowHeight], 162)

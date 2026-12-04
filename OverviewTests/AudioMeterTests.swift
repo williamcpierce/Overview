@@ -44,6 +44,21 @@ final class AudioSpectrumTests: XCTestCase {
         XCTAssertEqual(loud - quiet, 1 / 3, accuracy: 0.05, "20 dB quieter")
     }
 
+    /// The transform's working memory is kept between buffers, so one measured after
+    /// another of a different length must not carry anything over.
+    func testBuffersOfAnyLengthInTurnAreMeasuredAsOnTheirOwn() {
+        for (frequency, count) in [(700, 1_024), (100, 300), (5_500, 1_024), (2_000, 64)] {
+            let samples = tone(frequency: Float(frequency), amplitude: 1, count: count)
+            let reused = samples.withUnsafeBufferPointer {
+                spectrum.levels(of: $0, sampleRate: 16_000)
+            }
+            let fresh = samples.withUnsafeBufferPointer {
+                AudioSpectrum().levels(of: $0, sampleRate: 16_000)
+            }
+            XCTAssertEqual(reused, fresh, "\(frequency) Hz in \(count) samples")
+        }
+    }
+
     func testSilenceAndShortBuffersAreSilent() {
         let silence = [Float](repeating: 0, count: 512)
         silence.withUnsafeBufferPointer {

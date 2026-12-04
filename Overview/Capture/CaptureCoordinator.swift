@@ -380,6 +380,10 @@ final class CaptureCoordinator: ObservableObject {
 
         let openedAt = Date()
         activeFrameProcessingTask = Task { @MainActor in
+            // The settings are read once, not for every frame of every preview. A
+            // later change to 0 FPS reaches the stream through
+            // `updateStreamConfiguration`, which pauses it.
+            var checkedFirstFrame = false
             do {
                 for try await frame in stream {
                     if Task.isCancelled { break }
@@ -389,9 +393,12 @@ final class CaptureCoordinator: ObservableObject {
                     self.capturedFrame = frame
 
                     // A capture that starts at 0 FPS needs only its first frame.
-                    if frameRate == 0 {
-                        await pauseStream()
-                        if !isListening { break }
+                    if !checkedFirstFrame {
+                        checkedFirstFrame = true
+                        if frameRate == 0 {
+                            await pauseStream()
+                            if !isListening { break }
+                        }
                     }
                 }
 

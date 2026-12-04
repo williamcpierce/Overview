@@ -3,23 +3,30 @@
  Overview
 
  Tells observers when focus may have changed (another application, or one of
- Overview's windows, became active), and ten times a second, to check window
- titles and sizes.
+ Overview's windows, became active), and as often as the title polling rate
+ says (twice a second unless changed), to check window titles and sizes.
 */
 
+import Combine
+import Defaults
 import ScreenCaptureKit
 
 final class SourceObserverService {
     // Dependencies
     private let logger = AppLogger.sources
 
-    /// Short enough that a preview follows its window closing or being renamed
-    /// without a visible delay.
-    static let titleCheckInterval: TimeInterval = 0.1
+    /// Every check asks the window server, whose connection is shared with drawing,
+    /// so under many busy previews each one risks a stall of the main thread: ten
+    /// checks a second stalled it for up to half a second at a time. A preview
+    /// follows its window being renamed or closed within one interval.
+    static var titleCheckInterval: TimeInterval {
+        TitlePolling.interval(forRate: Defaults[.titlePollingRate])
+    }
 
     // Private State
     private var focusObservers: [UUID: () async -> Void] = [:]
     private var titleCheckTimer: Timer?
+    private var rateObserver: AnyCancellable?
     private var titleObservers: [UUID: () async -> Void] = [:]
     /// Listing windows can take longer than the interval, so a check is skipped
     /// while the last one is still running rather than piling up behind it.
@@ -65,6 +72,15 @@ final class SourceObserverService {
         setupWorkspaceObserver()
         setupSourceObserver()
         startTitleChecks()
+
+        // A new rate applies at once, not at the next launch.
+        rateObserver = Defaults.publisher(.titlePollingRate, options: [])
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.rateObserver != nil else { return }
+                    self.startTitleChecks()
+                }
+            }
     }
 
     private func stopObserving() {
@@ -77,6 +93,7 @@ final class SourceObserverService {
             NotificationCenter.default.removeObserver(observer)
         }
         titleCheckTimer?.invalidate()
+        rateObserver = nil
         workspaceObserver = nil
         sourceObserver = nil
         titleCheckTimer = nil
