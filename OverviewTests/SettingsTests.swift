@@ -111,6 +111,7 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.rememberPreviewSources] = false
         Defaults[.switchesToExactWindow] = false
         Defaults[.nudgesPointerAfterSwitching] = true
+        Defaults[.minimizesOtherSourcesOnSwitch] = true
         _ = layouts.createLayout(name: "Layout")
         _ = shortcuts.shortcutStorage.createShortcut(windowTitles: ["One"])
         XCTAssertEqual(

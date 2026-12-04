@@ -228,3 +228,72 @@ final class SourceWindowMenuTests: XCTestCase {
         XCTAssertTrue(menu.isCloseEnabled)
     }
 }
+
+/// Minimizing the other previewed windows of the application switched to, issue #60.
+final class MinimizeOtherSourcesTests: XCTestCase {
+    private typealias SourceID = SourceManager.SourceID
+
+    /// Processes 1 to 3 are EVE clients, 4 is another application.
+    private func bundle(_ processID: pid_t) -> String? {
+        switch processID {
+        case 1, 2, 3: return "com.ccpgames.eve"
+        case 4: return "com.apple.Safari"
+        default: return nil
+        }
+    }
+
+    private func minimized(
+        switchingTo processID: pid_t, _ windowID: CGWindowID?, exact: Bool = true,
+        previewed: [SourceID], alreadyMinimized: Set<SourceID> = []
+    ) -> [SourceID] {
+        SourceManager.sourcesToMinimize(
+            switchedTo: SourceManager.SwitchTarget(processID: processID, windowID: windowID),
+            switchesToExactWindow: exact, previewed: previewed, minimized: alreadyMinimized,
+            bundleIdentifier: bundle)
+    }
+
+    private let clients = [
+        SourceID(processID: 1, windowID: 10), SourceID(processID: 2, windowID: 20),
+        SourceID(processID: 3, windowID: 30),
+    ]
+    private let browser = SourceID(processID: 4, windowID: 40)
+
+    func testTheOtherClientsAreMinimized() {
+        XCTAssertEqual(
+            minimized(switchingTo: 2, 20, previewed: clients + [browser]),
+            [clients[0], clients[2]])
+    }
+
+    func testAnotherApplicationsWindowsAreLeftAlone() {
+        XCTAssertEqual(minimized(switchingTo: 4, 40, previewed: clients + [browser]), [])
+    }
+
+    func testAlreadyMinimizedAndDuplicatedPreviewsAreAskedOnce() {
+        XCTAssertEqual(
+            minimized(
+                switchingTo: 1, 10, previewed: clients + [clients[1], clients[2]],
+                alreadyMinimized: [clients[2]]),
+            [clients[1]])
+    }
+
+    func testAnotherWindowOfTheSameProcessIsMinimized() {
+        let second = SourceID(processID: 1, windowID: 11)
+        XCTAssertEqual(minimized(switchingTo: 1, 10, previewed: [clients[0], second]), [second])
+    }
+
+    /// When the application chooses its window, it may bring forward any of them.
+    func testNoWindowOfTheTargetProcessIsMinimizedWhenItChoosesTheWindow() {
+        let second = SourceID(processID: 1, windowID: 11)
+        let previewed = [clients[0], second, clients[1]]
+        XCTAssertEqual(minimized(switchingTo: 1, nil, previewed: previewed), [clients[1]])
+        XCTAssertEqual(
+            minimized(switchingTo: 1, 10, exact: false, previewed: previewed), [clients[1]])
+    }
+
+    func testAnUnknownApplicationMinimizesNothingElse() {
+        XCTAssertEqual(
+            minimized(
+                switchingTo: 9, 90, previewed: clients + [SourceID(processID: 8, windowID: 80)]),
+            [])
+    }
+}

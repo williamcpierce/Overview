@@ -71,6 +71,11 @@ extension InfoPopoverContent {
                     "After a shortcut switches windows, moves the pointer one point across and back. Some games take the first click where the pointer was when they were last in front until the pointer moves. Overview never clicks or types in other applications."
             ),
             Section(
+                title: "Minimizing Other Windows",
+                text:
+                    "When Overview switches to a window, by a click, a shortcut or cycling, it minimizes the other previewed windows of that application, such as the EVE Online clients you are not playing, so that they stop drawing. Switching to one restores it. Their previews say \"Minimized\" meanwhile, since a minimized window has nothing to capture. Windows that are not previewed, and full screen windows, are left as they are."
+            ),
+            Section(
                 title: "Accessibility Permission",
                 text:
                     "Needed to bring one window forward, tell which window of an application is in use, and minimize, close, make full screen or arrange source windows. Grant it in System Settings > Privacy & Security > Accessibility."
