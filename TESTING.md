@@ -56,7 +56,10 @@ them to the Overview target as usual.
 - Quit while the setup window is open, then grant permission: saved previews
   still reopen
 - Diagnostic Report asks first and says the report includes window titles
-- Previews of other applications, including full screen and other Spaces
+- Previews of other applications, including full screen and other Spaces; a full
+  screen Safari window's preview has its shape, with no band at the top or bar
+  at the side, and keeps it while the pointer at the top of the screen brings
+  down the menu bar and toolbar, which the preview does not show
 - Picking a source from a preview's list, grouped and ungrouped
 - The window titles editor for a shortcut (⋯ > Edit Window Titles): type, reorder,
   remove, save; the blue focus ring around each title field is not cut off

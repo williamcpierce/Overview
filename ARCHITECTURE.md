@@ -63,6 +63,12 @@ OverviewApp (menu bar, settings scene)
 - A stream keeps the size it began with, so the coordinator reconfigures it when
   the source window is resized, and when a preview's size has held for 0.3
   seconds, so that dragging an edge does not reconfigure it continuously.
+- A stream captures the window alone, without its child windows (macOS 14.2
+  and later). A full screen window's toolbar is a child window that waits above
+  the screen while hidden; captured with it, the picture was taller than the
+  window, with a band at the top and a bar at the side, and changed shape as the
+  toolbar slid in. Popovers and menus reaching outside a window would do the
+  same. Before macOS 14.2 they are still captured.
 - A hidden preview can run at one frame a second (a setting).
 - With the audio meter on, the stream also captures the audio of the source
   window's application, one channel at a low rate, leaving out Overview's own.
