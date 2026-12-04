@@ -120,17 +120,89 @@ final class SourceManager: ObservableObject {
             return
         }
         sourceServices.focusSource(source)
+        if let processID = source.owningApplication?.processID {
+            minimizeOtherSources(
+                switchedTo: SwitchTarget(processID: processID, windowID: source.windowID))
+        }
     }
 
     func focusSource(withTitle title: String) -> Bool {
         logger.debug("Processing title-based focus request: '\(title)'")
+        // Found before switching, while the window list is as the switch finds it.
+        let target = Defaults[.minimizesOtherSourcesOnSwitch] ? Self.switchTarget(for: title) : nil
         let success = sourceServices.focusSource(withTitle: title)
 
         if !success {
             logger.error("Failed to focus source window: '\(title)'")
+        } else if let target {
+            minimizeOtherSources(switchedTo: target)
         }
 
         return success
+    }
+
+    /// The window a switch went to, or only its process when the application
+    /// chooses the window.
+    struct SwitchTarget: Equatable {
+        let processID: pid_t
+        let windowID: CGWindowID?
+    }
+
+    /// The other previewed windows of the application switched to, which are not
+    /// minimized already (issue #60). When the application chooses its own
+    /// window, none of its process's windows is minimized, since that may be the
+    /// one it brings forward.
+    nonisolated static func sourcesToMinimize(
+        switchedTo target: SwitchTarget, switchesToExactWindow: Bool, previewed: [SourceID],
+        minimized: Set<SourceID>, bundleIdentifier: (pid_t) -> String?
+    ) -> [SourceID] {
+        let targetWindow = switchesToExactWindow ? target.windowID : nil
+        let targetBundle = bundleIdentifier(target.processID)
+        var seen = Set<SourceID>()
+        return previewed.filter { source in
+            guard seen.insert(source).inserted, !minimized.contains(source) else { return false }
+            if source.processID == target.processID {
+                guard let targetWindow else { return false }
+                return source.windowID != targetWindow
+            }
+            guard let targetBundle else { return false }
+            return bundleIdentifier(source.processID) == targetBundle
+        }
+    }
+
+    /// The window a title switch goes to, found as the switch finds it.
+    private static func switchTarget(for title: String) -> SwitchTarget? {
+        let windows =
+            CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[CFString: Any]] ?? []
+        return SourceFocusService.target(matching: title, in: windows).map {
+            SwitchTarget(processID: $0.processID, windowID: $0.window?.windowID)
+        }
+    }
+
+    /// When the setting is on, minimizes the other previewed windows of the
+    /// application just switched to, so that clients not in use stop drawing.
+    /// Each asks its application, so it is done off the main thread.
+    private func minimizeOtherSources(switchedTo target: SwitchTarget) {
+        guard Defaults[.minimizesOtherSourcesOnSwitch] else { return }
+        let others = Self.sourcesToMinimize(
+            switchedTo: target, switchesToExactWindow: Defaults[.switchesToExactWindow],
+            previewed: previewedSources(), minimized: minimizedSources,
+            bundleIdentifier: { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier })
+        guard !others.isEmpty else { return }
+
+        logger.info("Minimizing \(others.count) other previewed windows")
+        let windows = sourceServices.sourceWindows
+        Task { [weak self] in
+            await Task.detached(priority: .userInitiated) {
+                guard AccessibilityPermission.isGranted else { return }
+                for source in others {
+                    windows.perform(
+                        .minimize,
+                        on: SourceWindow(processID: source.processID, windowID: source.windowID))
+                }
+            }.value
+            self?.scheduleWindowCheck()
+        }
     }
 
     /// The windows a preview may show, after the source filter.

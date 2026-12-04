@@ -64,8 +64,9 @@ Every settings section has an info button explaining each of its options.
 
 -   **General:** launch at login and keeping Overview in the Dock and app
     switcher; saving and restoring previews, and reopening each preview's window;
-    switching to the exact window or only its application, and moving the pointer
-    slightly after a shortcut switches; checking and downloading updates
+    switching to the exact window or only its application, moving the pointer
+    slightly after a shortcut switches, and minimizing the application's other
+    previewed windows when switching; checking and downloading updates
     automatically, optionally including betas
 -   **Previews:** opacity, shadows, size of new previews and synchronizing their
     aspect ratio with the source's; on top, all desktops and Mission Control; hide

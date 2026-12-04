@@ -27,6 +27,9 @@ struct SwitchingSettingsSection: View {
             Defaults.Toggle(
                 "Move the pointer slightly after a shortcut switches windows",
                 key: .nudgesPointerAfterSwitching)
+            Defaults.Toggle(
+                "Minimize the application's other previewed windows when switching",
+                key: .minimizesOtherSourcesOnSwitch)
 
             LabeledContent("Accessibility permission") {
                 HStack {

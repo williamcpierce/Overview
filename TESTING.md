@@ -93,6 +93,11 @@ them to the Overview target as usual.
 - Moving the pointer after a shortcut switches (off by default): with it on, the
   first click in an EVE client after a shortcut lands where the pointer is
   (issue 408)
+- Minimizing other windows when switching (off by default): with it on and three
+  EVE clients previewed, switching to one by a click, a shortcut and cycling
+  minimizes the other two and restores the one switched to; their previews say
+  "Minimized"; a previewed window of another application, and a full screen
+  client, are left as they are (issue 60)
 - Withdraw Accessibility while Overview runs: clicking still switches
   applications, the Source Window menu is disabled, and nothing hangs
 - A hung or very busy client does not freeze previews for more than a moment

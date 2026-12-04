@@ -13,6 +13,8 @@ extension Defaults.Keys {
     static let switchesToExactWindow = Key<Bool>("switchesToExactWindow", default: true)
     static let nudgesPointerAfterSwitching = Key<Bool>(
         "nudgesPointerAfterSwitching", default: false)
+    static let minimizesOtherSourcesOnSwitch = Key<Bool>(
+        "minimizesOtherSourcesOnSwitch", default: false)
 }
 
 enum FilterMode {

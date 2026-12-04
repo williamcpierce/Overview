@@ -30,6 +30,7 @@ extension Defaults.Keys {
         titleFilterTerms.name,
         // Switching
         switchesToExactWindow.name, nudgesPointerAfterSwitching.name,
+        minimizesOtherSourcesOnSwitch.name,
         // Layouts
         launchLayoutUUID.name, closeWindowsOnApply.name,
     ]
