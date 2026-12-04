@@ -76,14 +76,18 @@ final class WindowConfigurationService {
         logger.debug("Window movability updated: movable=\(isMovable)")
     }
 
+    /// On every desktop, a full screen application's included: `.canJoinAllSpaces`
+    /// alone leaves previews off those, so the preview of the application in front
+    /// there vanished with all the others.
     func updateAllDesktops(_ window: NSWindow, joinsAll: Bool) {
-        guard window.collectionBehavior.contains(.canJoinAllSpaces) != joinsAll else { return }
+        let allDesktops: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let behavior =
+            joinsAll
+            ? window.collectionBehavior.union(allDesktops)
+            : window.collectionBehavior.subtracting(allDesktops)
+        guard behavior != window.collectionBehavior else { return }
 
-        if joinsAll {
-            window.collectionBehavior.insert(.canJoinAllSpaces)
-        } else {
-            window.collectionBehavior.remove(.canJoinAllSpaces)
-        }
+        window.collectionBehavior = behavior
         logger.debug("All desktops updated: joinsAll=\(joinsAll)")
     }
 

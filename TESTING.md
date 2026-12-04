@@ -127,6 +127,8 @@ them to the Overview target as usual.
 - Opening the menu bar menu and closing it again leaves Overview out of the Dock
   and ⌘-Tab; choosing Settings puts it there, in front, until Settings closes
   (issue 420)
+- With Previews > "Show on all desktops" on, previews stay over a full screen
+  application, its own preview included; with it off, they stay on their desktop
 - With Settings open and Previews > "Show on all desktops" on, open and close Mission
   Control over a full screen application: the desktop does not change (issue 238)
 - Dragging a preview over the menu bar, and that it stays there after a restart
