@@ -69,7 +69,7 @@ Every settings section has an info button explaining each of its options.
     application plays, which keeps showing who made a sound until you switch to
     it; title with what to show, position and style;
     application icon
--   **Capture:** frame rate (down to 0 FPS, which pauses capture and blanks the preview, keeping its overlays and, if on, the audio meter's sound), 1 FPS while hidden, closing a preview when its
+-   **Capture:** frame rate (down to 0 FPS, which pauses capture and blanks the preview, keeping its overlays and, if on, the audio meter's sound), 1 FPS while hidden or while the window is in use, closing a preview when its
     capture stops; grouping the source list by application, and a blocklist or
     allowlist by application and window title
 -   **Layouts:** save, apply and replace arrangements, including which window each

@@ -40,6 +40,8 @@ struct CaptureSettingsSection: View {
             }
 
             Defaults.Toggle("Update hidden previews at 1 FPS", key: .slowHiddenPreviews)
+            Defaults.Toggle(
+                "Update the focused window's preview at 1 FPS", key: .slowFocusedPreviews)
             Defaults.Toggle("Close a preview when its capture stops", key: .closeOnCaptureStop)
         }
     }

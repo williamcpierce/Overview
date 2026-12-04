@@ -234,11 +234,26 @@ final class CaptureCoordinator: ObservableObject {
         }
     }
 
-    /// The chosen frame rate, or 1 while the preview is hidden if hidden previews
-    /// are slowed. 0 means no capture: the preview shows no frame.
+    /// The chosen frame rate, or at most 1 while the preview is slowed. 0 means no
+    /// capture: the preview shows no frame.
     var frameRate: Double {
-        let chosen = Defaults[.captureFrameRate]
-        return isPreviewHidden && Defaults[.slowHiddenPreviews] ? min(1, chosen) : chosen
+        Self.frameRate(
+            chosen: Defaults[.captureFrameRate],
+            isSlowed: Self.isSlowed(
+                isHidden: isPreviewHidden, slowsHidden: Defaults[.slowHiddenPreviews],
+                isFocused: isSourceWindowFocused, slowsFocused: Defaults[.slowFocusedPreviews]))
+    }
+
+    nonisolated static func frameRate(chosen: Double, isSlowed: Bool) -> Double {
+        isSlowed ? min(1, chosen) : chosen
+    }
+
+    /// A preview is slowed while it is hidden, or while its source is the window
+    /// in use and so in front of the user (issue #151), if the settings ask for it.
+    nonisolated static func isSlowed(
+        isHidden: Bool, slowsHidden: Bool, isFocused: Bool, slowsFocused: Bool
+    ) -> Bool {
+        (isHidden && slowsHidden) || (isFocused && slowsFocused)
     }
 
     /// A stream cannot run at 0, so it is closed instead, and a stream that has
@@ -564,6 +579,12 @@ final class CaptureCoordinator: ObservableObject {
     // even when nothing changed, and these run whenever any window changes.
 
     private func synchronizeFocusState() {
+        let previousRate = frameRate
+        defer {
+            if frameRate != previousRate, isCapturing {
+                Task { await updateStreamConfiguration() }
+            }
+        }
         let application = selectedSource?.owningApplication
         let windowFocused =
             application != nil && application?.processID == sourceManager.focusedProcessId

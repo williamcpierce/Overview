@@ -253,31 +253,40 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         }
     }
 
-    /// Issue #151, measured on the real stream.
-    func testHiddenPreviewsCanRunAtALowerFrameRate() async throws {
-        let target = openTarget("Busy")
-        let (_, coordinator) = try await startShowing("Busy")
-        // Keeps the source changing, so that the stream has frames to deliver.
+    /// Keeps a source changing, so that its stream has frames to deliver.
+    private func animate(_ target: NSWindow) -> Timer {
         var blue = false
-        let animation = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+        return Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
             Task { @MainActor in
                 blue.toggle()
                 target.backgroundColor = blue ? .blue : .red
             }
         }
-        defer { animation.invalidate() }
+    }
 
-        /// Frames delivered in a second and a half, once the stream has settled.
+    /// Frames delivered in a second and a half, once the stream has settled.
+    private func framesInASecondAndAHalf(
+        of coordinator: CaptureCoordinator, frameRate: Double
+    ) async throws -> Int {
+        try await waitUntil("the stream runs at \(frameRate) a second") {
+            coordinator.frameRate == frameRate
+        }
+        try await Task.sleep(nanoseconds: 500_000_000)
+        var count = 0
+        let watching = coordinator.frames.sink { _ in count += 1 }
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        watching.cancel()
+        return count
+    }
+
+    /// Issue #151, measured on the real stream.
+    func testHiddenPreviewsCanRunAtALowerFrameRate() async throws {
+        let target = openTarget("Busy")
+        let (_, coordinator) = try await startShowing("Busy")
+        let animation = animate(target)
+        defer { animation.invalidate() }
         func framesInASecondAndAHalf(frameRate: Double) async throws -> Int {
-            try await waitUntil("the stream runs at \(frameRate) a second") {
-                coordinator.frameRate == frameRate
-            }
-            try await Task.sleep(nanoseconds: 500_000_000)
-            var count = 0
-            let watching = coordinator.frames.sink { _ in count += 1 }
-            try await Task.sleep(nanoseconds: 1_500_000_000)
-            watching.cancel()
-            return count
+            try await self.framesInASecondAndAHalf(of: coordinator, frameRate: frameRate)
         }
 
         previews.hideAllPreviews = true
@@ -291,6 +300,37 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         previews.hideAllPreviews = false
         let restored = try await framesInASecondAndAHalf(frameRate: Defaults[.captureFrameRate])
         XCTAssertGreaterThan(restored, 7, "full rate again once shown")
+    }
+
+    /// Issue #151: the window in use is in front of the user, so its preview can
+    /// run slowly. The target belongs to the test process, which is brought forward.
+    func testTheFocusedWindowsPreviewCanRunAtALowerFrameRate() async throws {
+        let target = openTarget("In Use")
+        let (_, coordinator) = try await startShowing("In Use")
+        let animation = animate(target)
+        defer { animation.invalidate() }
+
+        NSApp.activate(ignoringOtherApps: true)
+        target.makeKeyAndOrderFront(nil)
+        let deadline = Date().addingTimeInterval(5)
+        while !coordinator.isSourceWindowFocused, Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        try XCTSkipUnless(
+            coordinator.isSourceWindowFocused, "The test process could not be brought forward")
+
+        let unchanged = try await framesInASecondAndAHalf(
+            of: coordinator, frameRate: Defaults[.captureFrameRate])
+        XCTAssertGreaterThan(unchanged, 7, "off by default")
+
+        Defaults[.slowFocusedPreviews] = true
+        let slowed = try await framesInASecondAndAHalf(of: coordinator, frameRate: 1)
+        XCTAssertLessThanOrEqual(slowed, 3, "about one a second while in use")
+
+        Defaults[.slowFocusedPreviews] = false
+        let restored = try await framesInASecondAndAHalf(
+            of: coordinator, frameRate: Defaults[.captureFrameRate])
+        XCTAssertGreaterThan(restored, 7, "full rate again once the setting is off")
     }
 
     /// Issue #253, as drawn on this version of macOS.
