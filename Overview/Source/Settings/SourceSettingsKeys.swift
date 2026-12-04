@@ -10,6 +10,9 @@ extension Defaults.Keys {
     static let groupSourcesByApplication = Key<Bool>("groupSourcesByApplication", default: true)
     static let titleFilterTerms = Key<[String]>("titleFilterTerms", default: [])
     static let filterMode = Key<Bool>("isFilterBlocklist", default: FilterMode.blocklist)
+    static let switchesToExactWindow = Key<Bool>("switchesToExactWindow", default: true)
+    static let nudgesPointerAfterSwitching = Key<Bool>(
+        "nudgesPointerAfterSwitching", default: false)
 }
 
 enum FilterMode {

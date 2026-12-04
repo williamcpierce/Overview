@@ -56,4 +56,25 @@ extension InfoPopoverContent {
             ),
         ]
     )
+
+    static let switching = InfoPopoverContent(
+        title: "Switching to Windows",
+        sections: [
+            Section(
+                title: "Previewed Window",
+                text:
+                    "Clicking a preview, or a shortcut, brings that exact window to the front, restoring it if it is minimized. When off, or for a window on another desktop, its application comes to the front with whichever window it chooses."
+            ),
+            Section(
+                title: "Moving the Pointer",
+                text:
+                    "After a shortcut switches windows, moves the pointer one point across and back. Some games take the first click where the pointer was when they were last in front until the pointer moves. Overview never clicks or types in other applications."
+            ),
+            Section(
+                title: "Accessibility Permission",
+                text:
+                    "Needed to bring one window forward, tell which window of an application is in use, and minimize, close, make full screen or arrange source windows. Grant it in System Settings > Privacy & Security > Accessibility."
+            ),
+        ]
+    )
 }

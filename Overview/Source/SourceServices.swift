@@ -2,7 +2,7 @@
  Source/SourceServices.swift
  Overview
 
- The shared filter, focus and observer services for sources.
+ The shared filter, focus, window and observer services for sources.
 */
 
 import ScreenCaptureKit
@@ -13,6 +13,7 @@ final class SourceServices {
     let sourceFilter: SourceFilterService
     let sourceFocus: SourceFocusService
     let sourceObserver: SourceObserverService
+    let sourceWindows: SourceWindowService
     private let logger = AppLogger.sources
 
     // Singleton
@@ -20,7 +21,8 @@ final class SourceServices {
 
     private init() {
         self.sourceFilter = SourceFilterService()
-        self.sourceFocus = SourceFocusService()
+        self.sourceWindows = SourceWindowService()
+        self.sourceFocus = SourceFocusService(sourceWindows: sourceWindows)
         self.sourceObserver = SourceObserverService()
         logger.debug("Initializing source services")
     }

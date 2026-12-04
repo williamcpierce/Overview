@@ -176,6 +176,42 @@ final class PreviewCycleTests: XCTestCase {
         XCTAssertEqual(next([1, 1, 2], 1), 2)
         XCTAssertEqual(next([1, 2, 1], 2), 1)
     }
+
+    private func next(
+        _ windows: [(pid_t, CGWindowID)], focused: (pid_t, CGWindowID?), forward: Bool = true
+    ) -> CGWindowID? {
+        PreviewCycle.nextTarget(
+            in: windows.map { CycleTarget(processID: $0.0, windowID: $0.1, focus: {}) },
+            focusedProcessID: focused.0, focusedWindowID: focused.1, forward: forward)?
+            .windowID
+    }
+
+    /// With the window in use known, each window of one application is a stop.
+    func testEachWindowIsAStopWhenTheWindowInUseIsKnown() {
+        let windows: [(pid_t, CGWindowID)] = [(1, 10), (1, 11), (2, 20)]
+        XCTAssertEqual(next(windows, focused: (1, 10)), 11)
+        XCTAssertEqual(next(windows, focused: (1, 11)), 20)
+        XCTAssertEqual(next(windows, focused: (2, 20)), 10)
+        XCTAssertEqual(next(windows, focused: (1, 10), forward: false), 20)
+    }
+
+    func testOnlyApplicationsAreStopsWhenOnlyTheyAreKnown() {
+        let windows: [(pid_t, CGWindowID)] = [(1, 10), (1, 11), (2, 20)]
+        XCTAssertEqual(next(windows, focused: (1, nil)), 20)
+        XCTAssertEqual(next(windows, focused: (2, nil)), 10)
+    }
+
+    func testTwoPreviewsOfOneWindowAreOneStop() {
+        let windows: [(pid_t, CGWindowID)] = [(1, 10), (1, 10), (2, 20)]
+        XCTAssertEqual(next(windows, focused: (1, 10)), 20)
+    }
+
+    /// A window in use that has no preview counts as its application's first.
+    func testAnUnpreviewedWindowStartsFromItsApplication() {
+        let windows: [(pid_t, CGWindowID)] = [(1, 10), (1, 11), (2, 20)]
+        XCTAssertEqual(next(windows, focused: (1, 99)), 11)
+        XCTAssertEqual(next(windows, focused: (3, 30)), 10)
+    }
 }
 
 /// Issue #183.
