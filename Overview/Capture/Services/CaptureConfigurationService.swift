@@ -38,6 +38,15 @@ final class CaptureConfigurationService {
         config.queueDepth = 3
         config.showsCursor = false
 
+        // Only the window itself. A full screen window's toolbar is a child window
+        // that waits above the screen while hidden: captured with it, the picture
+        // is taller than the window, leaving a band at the top and a bar at the
+        // side, and changes shape as the toolbar slides in. Popovers and menus
+        // reaching outside a window would do the same as they come and go.
+        if #available(macOS 14.2, *) {
+            config.includeChildWindows = false
+        }
+
         // Audio only drives a meter, so one low-rate channel is plenty. A window's
         // stream carries the audio of the window's application.
         config.capturesAudio = capturesAudio
