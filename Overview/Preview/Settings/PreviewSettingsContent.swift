@@ -28,6 +28,16 @@ extension InfoPopoverContent {
                     "The preview of the window you are using updates once a second, since the window itself is in front of you. With several clients of a game such as EVE Online, the one you are playing is then not captured at full rate as well. Its preview returns to the chosen rate as soon as you switch away."
             ),
             Section(
+                title: "Check Titles",
+                text:
+                    "How many times a second Overview asks macOS for the title and size of every window. This is how a preview notices its window being renamed, resized or closed, and how its title overlay stays current. The default is 2 Hz; the range is 1 to 10 Hz."
+            ),
+            Section(
+                title: "Title Checks and Performance",
+                text:
+                    "Each check is a request to the window server, which also draws every preview. The cost grows with the number of windows on your Mac, and a request made while many previews are updating quickly can freeze Overview's windows for a moment. In testing with 24 previews at once, checking 10 times a second caused freezes of up to half a second.\n\nLower rates use less power and freeze less, but a rename or a closed window takes up to a second to show. Higher rates follow changes sooner, at a higher cost."
+            ),
+            Section(
                 title: "Close When Capture Stops",
                 text:
                     "Closes a preview when its capture ends: when its source window closes, or when you choose Stop Capture. When off, the preview offers the source list again."

@@ -56,7 +56,7 @@ struct ShortcutSettingsTab: View {
             Section {
                 SettingsSectionHeader(title: "Window Shortcuts", info: .windowShortcuts)
 
-                SettingsSubsection(title: "Previewed Applications") {
+                SettingsSubsection(title: "Previewed Windows") {
                     recorder("Switch to the next", name: .cyclePreviewsForward)
                     recorder("Switch to the previous", name: .cyclePreviewsBackward)
                 }

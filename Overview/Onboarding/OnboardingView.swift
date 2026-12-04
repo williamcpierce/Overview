@@ -12,6 +12,9 @@ struct OnboardingView: View {
     // View State
     @State private var tabIndex: Int
 
+    /// Tall enough for both permissions.
+    static let size = CGSize(width: 500, height: 460)
+
     init(coordinator: OnboardingCoordinator, startingAt tabIndex: Int = 0) {
         self.coordinator = coordinator
         _tabIndex = State(initialValue: tabIndex)
@@ -32,7 +35,7 @@ struct OnboardingView: View {
                     .combined(with: .opacity)
             )
         }
-        .frame(width: 500, height: 320)
+        .frame(width: Self.size.width, height: Self.size.height)
         .background(Material.thick)
         .background(backgroundGradient)
     }
@@ -82,13 +85,25 @@ struct OnboardingView: View {
                 requestPermission: coordinator.requestScreenRecordingPermission
             )
             .padding(.horizontal, 24)
+            .padding(.bottom, 12)
+
+            PermissionRow(
+                icon: "hand.raised",
+                title: "Accessibility",
+                description:
+                    "This permission is needed to switch to the exact window a preview shows, tell which window is in use, and minimize, close or arrange windows. Overview never types or clicks in other applications.",
+                state: coordinator.accessibilityPermission,
+                action: coordinator.openAccessibilityPreferences,
+                requestPermission: coordinator.requestAccessibilityPermission
+            )
+            .padding(.horizontal, 24)
 
             Spacer()
 
             primaryButton("Continue") {
                 nextTab()
             }
-            .disabled(coordinator.screenRecordingPermission != .granted)
+            .disabled(!coordinator.hasAllPermissions)
         }
         .padding(.bottom, 24)
     }

@@ -105,15 +105,17 @@ final class ShortcutManager: ObservableObject {
         let target = PreviewCycle.nextTarget(
             in: cycleTargets(),
             focusedProcessID: sourceManager.focusedProcessId,
+            focusedWindowID: sourceManager.focusedWindowId,
             forward: forward
         )
 
         guard let target else {
-            logger.debug("No previewed applications to cycle through")
+            logger.debug("No previewed windows to cycle through")
             return
         }
 
         target.focus()
+        PointerNudge.afterSwitching()
     }
 
     private func setupShortcutObserver(for shortcut: Shortcut) {
@@ -139,6 +141,15 @@ final class ShortcutManager: ObservableObject {
         }
 
         logger.debug("Checking for focused window in process: \(focusedProcessId)")
+
+        // The window in use, where it is known, before any other of its process.
+        if let focusedWindowId = sourceManager.focusedWindowId,
+            let title = sourceManager.sourceTitles[
+                SourceManager.SourceID(processID: focusedProcessId, windowID: focusedWindowId)],
+            titles.contains(title)
+        {
+            return title
+        }
 
         for (sourceId, title) in sourceManager.sourceTitles
         where sourceId.processID == focusedProcessId {
@@ -188,6 +199,7 @@ final class ShortcutManager: ObservableObject {
     private func focusWindow(withTitle title: String) -> Bool {
         let activated = sourceManager.focusSource(withTitle: title)
         if activated {
+            PointerNudge.afterSwitching()
             logger.info("Window focused via shortcut: '\(title)'")
             return true
         }

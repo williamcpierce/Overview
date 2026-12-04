@@ -26,6 +26,7 @@ final class CaptureCoordinator: ObservableObject {
     @Published private(set) var isPaused: Bool = false
     @Published private(set) var isSourceAppFocused: Bool = false
     @Published private(set) var isSourceWindowFocused: Bool = false
+    @Published private(set) var isSourceMinimized: Bool = false
     @Published private(set) var sourceWindowTitle: String?
     @Published private(set) var sourceApplicationTitle: String?
     @Published var selectedSource: SCWindow? {
@@ -34,6 +35,7 @@ final class CaptureCoordinator: ObservableObject {
             synchronizeSourceTitle(from: sourceManager.sourceTitles)
             sourceApplicationTitle = selectedSource?.owningApplication?.applicationName
             synchronizeFocusState()
+            synchronizeMinimizedState(from: sourceManager.minimizedSources)
         }
     }
 
@@ -376,6 +378,16 @@ final class CaptureCoordinator: ObservableObject {
         sourceManager.focusSource(source)
     }
 
+    func sourceWindowState() async -> SourceWindowState? {
+        guard let source: SCWindow = selectedSource else { return nil }
+        return await sourceManager.state(of: source)
+    }
+
+    func performSourceAction(_ action: SourceWindowAction) {
+        guard let source: SCWindow = selectedSource else { return }
+        sourceManager.perform(action, on: source)
+    }
+
     // MARK: - Frame Processing
 
     private func processFrames(from stream: AsyncThrowingStream<CapturedFrame, Error>) {
@@ -383,6 +395,10 @@ final class CaptureCoordinator: ObservableObject {
 
         let openedAt = Date()
         activeFrameProcessingTask = Task { @MainActor in
+            // The settings are read once, not for every frame of every preview. A
+            // later change to 0 FPS reaches the stream through
+            // `updateStreamConfiguration`, which pauses it.
+            var checkedFirstFrame = false
             do {
                 for try await frame in stream {
                     if Task.isCancelled { break }
@@ -392,9 +408,12 @@ final class CaptureCoordinator: ObservableObject {
                     self.capturedFrame = frame
 
                     // A capture that starts at 0 FPS needs only its first frame.
-                    if frameRate == 0 {
-                        await pauseStream()
-                        if !isListening { break }
+                    if !checkedFirstFrame {
+                        checkedFirstFrame = true
+                        if frameRate == 0 {
+                            await pauseStream()
+                            if !isListening { break }
+                        }
                     }
                 }
 
@@ -511,6 +530,14 @@ final class CaptureCoordinator: ObservableObject {
             .sink { [weak self] _ in Task { self?.synchronizeFocusState() } }
             .store(in: &subscriptions)
 
+        sourceManager.$focusedWindowId
+            .sink { [weak self] _ in Task { self?.synchronizeFocusState() } }
+            .store(in: &subscriptions)
+
+        sourceManager.$minimizedSources
+            .sink { [weak self] minimized in self?.synchronizeMinimizedState(from: minimized) }
+            .store(in: &subscriptions)
+
         sourceManager.$sourceTitles
             .sink { [weak self] titles in self?.synchronizeSourceTitle(from: titles) }
             .store(in: &subscriptions)
@@ -586,8 +613,10 @@ final class CaptureCoordinator: ObservableObject {
             }
         }
         let application = selectedSource?.owningApplication
-        let windowFocused =
-            application != nil && application?.processID == sourceManager.focusedProcessId
+        let windowFocused = Self.isFocused(
+            processID: application?.processID, windowID: selectedSource?.windowID,
+            focusedProcessID: sourceManager.focusedProcessId,
+            focusedWindowID: sourceManager.focusedWindowId)
         let appFocused =
             application != nil && application?.bundleIdentifier == sourceManager.focusedBundleId
 
@@ -596,6 +625,31 @@ final class CaptureCoordinator: ObservableObject {
         }
         if isSourceAppFocused != appFocused {
             isSourceAppFocused = appFocused
+        }
+    }
+
+    /// Whether a source is the window in use: the exact window where the focused
+    /// one is known, otherwise any window of the focused process.
+    nonisolated static func isFocused(
+        processID: pid_t?, windowID: CGWindowID?, focusedProcessID: pid_t?,
+        focusedWindowID: CGWindowID?
+    ) -> Bool {
+        guard let processID, processID == focusedProcessID else { return false }
+        guard let focusedWindowID else { return true }
+        return windowID == focusedWindowID
+    }
+
+    private func synchronizeMinimizedState(from minimized: Set<SourceManager.SourceID>) {
+        let isMinimized =
+            selectedSource.flatMap { source in
+                source.owningApplication.map {
+                    minimized.contains(
+                        SourceManager.SourceID(processID: $0.processID, windowID: source.windowID))
+                }
+            } ?? false
+
+        if isSourceMinimized != isMinimized {
+            isSourceMinimized = isMinimized
         }
     }
 

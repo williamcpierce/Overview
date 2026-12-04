@@ -12,7 +12,9 @@ import SwiftUI
 struct PreviewView: View {
     // Dependencies
     @ObservedObject private var previewManager: PreviewManager
-    @ObservedObject private var sourceManager: SourceManager
+    // Not observed: it publishes every window's title and size, and a change in any
+    // window on the system would redraw every preview. Only the part used is followed.
+    private let sourceManager: SourceManager
     @ObservedObject private var captureCoordinator: CaptureCoordinator
     private let logger = AppLogger.interface
     let onClose: () -> Void
@@ -22,6 +24,7 @@ struct PreviewView: View {
     @State private var isSelectionViewVisible: Bool = true
     @State private var isPreviewVisible: Bool = true
     @State private var previewAspectRatio: CGFloat = 0
+    @State private var isOverviewActive: Bool
 
     // Preview Settings
     @Default(.captureFrameRate) private var captureFrameRate
@@ -52,6 +55,7 @@ struct PreviewView: View {
     ) {
         self.previewManager = previewManager
         self.sourceManager = sourceManager
+        _isOverviewActive = State(initialValue: sourceManager.isOverviewActive)
         self.captureCoordinator = captureCoordinator
         self.onClose = onClose
         self.onDuplicate = onDuplicate
@@ -100,7 +104,9 @@ struct PreviewView: View {
         .onChange(of: captureCoordinator.isSourceWindowFocused) { _ in
             updatePreviewVisibility()
         }
-        .onChange(of: sourceManager.isOverviewActive) { _ in
+        // Published before the value changes, so keep the value received.
+        .onReceive(sourceManager.$isOverviewActive) { isOverviewActive = $0 }
+        .onChange(of: isOverviewActive) { _ in
             updatePreviewVisibility()
         }
         .onChange(of: hideInactiveApplications) { _ in
@@ -164,8 +170,11 @@ struct PreviewView: View {
         WindowInteraction(
             editModeEnabled: $previewManager.editModeEnabled,
             isSelectionViewVisible: $isSelectionViewVisible,
+            isSourceMinimized: captureCoordinator.isSourceMinimized,
             onEditModeToggle: { previewManager.editModeEnabled.toggle() },
             onSourceWindowFocus: { captureCoordinator.focusSource() },
+            onSourceAction: { captureCoordinator.performSourceAction($0) },
+            sourceWindowState: { await captureCoordinator.sourceWindowState() },
             teardownCapture: teardownCapture,
             onClose: onClose,
             onDuplicate: onDuplicate
@@ -235,7 +244,7 @@ struct PreviewView: View {
                 hideAllPreviews: previewManager.hideAllPreviews,
                 isSelectingSource: isSelectionViewVisible,
                 isEditing: previewManager.editModeEnabled,
-                isOverviewActive: sourceManager.isOverviewActive,
+                isOverviewActive: isOverviewActive,
                 hidesInactiveApplications: hideInactiveApplications,
                 isSourceAppFocused: captureCoordinator.isSourceAppFocused,
                 hidesFocusedWindow: hideActiveWindow,

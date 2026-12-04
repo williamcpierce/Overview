@@ -103,10 +103,21 @@ final class WindowManager: ObservableObject {
                     let processID = source.owningApplication?.processID
                 else { return nil }
 
-                return CycleTarget(processID: processID) { [weak self] in
+                return CycleTarget(processID: processID, windowID: source.windowID) {
+                    [weak self] in
                     self?.sourceManager.focusSource(source)
                 }
             }
+    }
+
+    /// The windows open previews show.
+    func previewedSources() -> [SourceManager.SourceID] {
+        windowCoordinators.values.compactMap { coordinator in
+            guard let source = coordinator.selectedSource,
+                let processID = source.owningApplication?.processID
+            else { return nil }
+            return SourceManager.SourceID(processID: processID, windowID: source.windowID)
+        }
     }
 
     /// Brings back previews left off screen, for example when a display is unplugged.

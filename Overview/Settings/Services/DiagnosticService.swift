@@ -80,6 +80,7 @@ final class DiagnosticService {
             "version": value("CFBundleShortVersionString"),
             "build": value("CFBundleVersion"),
             "bundleId": Bundle.main.bundleIdentifier ?? "unknown",
+            "accessibility": AccessibilityPermission.isGranted ? "granted" : "denied",
         ]
     }
 

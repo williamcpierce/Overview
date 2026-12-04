@@ -53,6 +53,7 @@ final class ConfigurationTests: OverviewTestCase {
     /// Issues #189 and #418: defaults, including update checks on by default.
     func testDefaultSettings() {
         XCTAssertEqual(Defaults[.captureFrameRate], 10)
+        XCTAssertEqual(Defaults[.titlePollingRate], 2)
         XCTAssertEqual(Defaults[.windowOpacity], 0.95)
         XCTAssertEqual(Defaults[.defaultWindowWidth], 288)
         XCTAssertEqual(Defaults[.defaultWindowHeight], 162)
@@ -76,6 +77,7 @@ final class ConfigurationTests: OverviewTestCase {
         XCTAssertEqual(Defaults[.audioMeterBackgroundOpacity], 0.35)
         XCTAssertFalse(Defaults[.slowHiddenPreviews])
         XCTAssertFalse(Defaults[.slowFocusedPreviews])
+        XCTAssertFalse(Defaults[.minimizesOtherSourcesOnSwitch], "never minimizes unasked")
         XCTAssertFalse(Defaults[.enableBetaUpdates], "stable releases only, unless asked")
         XCTAssertTrue(Defaults[.rememberPreviewSources])
     }

@@ -111,10 +111,10 @@ struct SettingsView: View {
 
     // Tabs with lists scroll, so they have no height of their own. Each opens tall
     // enough for its content with nothing added; a test checks these.
-    static let captureHeight: CGFloat = 698
+    static let captureHeight: CGFloat = 735
     static let layoutsHeight: CGFloat = 307
     static let shortcutsHeight: CGFloat = 490
-    static let maximumListHeight: CGFloat = 700
+    static let maximumListHeight: CGFloat = 740
 
     /// Above the previews, which would otherwise cover it.
     ///

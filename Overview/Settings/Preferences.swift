@@ -27,7 +27,10 @@ extension Defaults.Keys {
         // Capture
         captureFrameRate.name, slowHiddenPreviews.name, slowFocusedPreviews.name,
         closeOnCaptureStop.name, groupSourcesByApplication.name, filterMode.name,
-        appFilterNames.name, titleFilterTerms.name,
+        appFilterNames.name, titleFilterTerms.name, titlePollingRate.name,
+        // Switching
+        switchesToExactWindow.name, nudgesPointerAfterSwitching.name,
+        minimizesOtherSourcesOnSwitch.name,
         // Layouts
         launchLayoutUUID.name, closeWindowsOnApply.name,
     ]
