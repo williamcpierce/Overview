@@ -139,7 +139,9 @@ final class WindowServiceTests: OverviewTestCase {
 
     /// "Show on all desktops" changes only its own behavior.
     ///
-    /// Issues #217 and #237: all desktops.
+    /// Issues #217 and #237: all desktops. A full screen application's desktop
+    /// counts too: without `.fullScreenAuxiliary` no preview shows there, its own
+    /// application's included.
     func testAllDesktopsSetting() throws {
         let window = try makeWindow()
         let configuration = WindowServices.shared.windowConfiguration
@@ -147,10 +149,12 @@ final class WindowServiceTests: OverviewTestCase {
 
         configuration.updateAllDesktops(window, joinsAll: true)
         XCTAssertTrue(window.collectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertTrue(window.collectionBehavior.contains(.fullScreenAuxiliary))
         XCTAssertTrue(window.collectionBehavior.contains(.transient))
 
         configuration.updateAllDesktops(window, joinsAll: false)
         XCTAssertFalse(window.collectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertFalse(window.collectionBehavior.contains(.fullScreenAuxiliary))
         XCTAssertTrue(window.collectionBehavior.contains(.transient))
     }
 

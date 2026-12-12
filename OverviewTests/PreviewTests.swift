@@ -398,8 +398,8 @@ final class PreviewBehaviorTests: LivePreviewTestCase {
         try await waitUntil("the shadow goes", timeout: 2) { !preview.hasShadow }
 
         Defaults[.assignPreviewsToAllDesktops] = true
-        try await waitUntil("on all desktops", timeout: 2) {
-            preview.collectionBehavior.contains(.canJoinAllSpaces)
+        try await waitUntil("on all desktops, full screen ones too", timeout: 2) {
+            preview.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary])
         }
 
         Defaults[.managedByMissionControl] = false
