@@ -3,6 +3,45 @@
     <channel>
         <title>Overview Updates</title>
         <item>
+            <title>v1.4.2</title>
+            <pubDate>Sat, 12 Dec 2026 00:05:57 +0000</pubDate>
+            <sparkle:version>1.4.2</sparkle:version>
+            <sparkle:shortVersionString>v1.4.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:fullReleaseNotesLink>https://williampierce.io/overview/changelog/</sparkle:fullReleaseNotesLink>
+            <description><![CDATA[
+                <h3>Changes in Overview v1.4.2</h3>
+                <p>This release brings everything from the v1.4.0 and v1.4.1 betas to all users. If you already use v1.4.1-beta, only the version number changes.</p>
+                <h4>Features</h4>
+                <ul>
+                    <li>Layouts reopen their previews on their own: with Open with windows on, each preview opens in its saved place whenever its window appears, such as a game client starting<!-- #433 --></li>
+                    <li>An audio meter that shows which window's application just played a sound, with fade, hold time, size and background options<!-- #440 #441 #442 #443 --></li>
+                    <li>A 0 FPS frame rate that pauses capture and blanks the preview, keeping its overlays<!-- #439 --></li>
+                    <li>Keep Overview in the Dock and app switcher<!-- #434 --></li>
+                    <li>Settings regrouped into six tabs, with help for every section<!-- #429 #437 --></li>
+                    <li>Edit mode and the hide-all keys in the menu bar icon's menu<!-- #430 --></li>
+                    <li>The frame rate setting is labeled FPS<!-- #445 --></li>
+                </ul>
+                <h4>Bug Fixes</h4>
+                <ul>
+                    <li>Fixed preview opacity fading only part of the window, including at 0 FPS<!-- #444 --></li>
+                    <li>Fixed a blurry preview after going from 0 FPS to another frame rate<!-- #447 --></li>
+                    <li>Fixed closing, saving and settings of preview windows<!-- #427 --></li>
+                    <li>Fixed redraws after restarting, switching apps and opening settings<!-- #428 --></li>
+                    <li>Previews are drawn directly and captured at their own size<!-- #426 --></li>
+                    <li>Fixed previews that still show their source list not moving when dragged in edit mode<!-- #456 --></li>
+                    <li>Fixed the aspect ratio setting's wording, and hid its width option when off<!-- #435 --></li>
+                    <li>Fixed a white bar above Reset All Settings in light mode<!-- #432 --></li>
+                </ul>
+            ]]>
+            </description>
+            <enclosure
+                url="https://williampierce.io/overview/releases/v1.4.2/Overview.dmg"
+                sparkle:edSignature="GlqcnXr3fJuOHrS3MJZY44uke0sgEu75Ft1zzMe1iPhsXVp5R91O/cpCjHWVGH6+K6Ie/nk/LfxiDEfO+mXPDQ=="
+                length="2874932"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>v1.4.1-beta</title>
             <pubDate>Thu, 03 Dec 2026 00:44:28 +0000</pubDate>
             <sparkle:version>1.4.1</sparkle:version>
@@ -66,6 +105,7 @@
             <sparkle:version>1.3.0</sparkle:version>
             <sparkle:shortVersionString>v1.3.0-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.3.0-beta</h3>
                 <h4>Features</h4>
@@ -115,6 +155,7 @@
             <sparkle:version>1.2.4</sparkle:version>
             <sparkle:shortVersionString>v1.2.4-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.2.4-beta</h3>
                 <h4>Bug Fixes</h4>
@@ -137,6 +178,7 @@
             <sparkle:version>1.2.3</sparkle:version>
             <sparkle:shortVersionString>v1.2.3-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.2.3-beta</h3>
                 <h4>Features</h4>
@@ -157,6 +199,7 @@
             <sparkle:version>1.2.2</sparkle:version>
             <sparkle:shortVersionString>v1.2.2-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.2.2-beta</h3>
                 <h4>Features</h4>
@@ -183,6 +226,7 @@
             <sparkle:version>1.2.1</sparkle:version>
             <sparkle:shortVersionString>v1.2.1-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.2.1-beta</h3>
                 <h4>Features</h4>
@@ -208,6 +252,7 @@
             <sparkle:version>1.2.0</sparkle:version>
             <sparkle:shortVersionString>v1.2.0-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.2.0-beta</h3>
                 <h4>Features</h4>
@@ -233,6 +278,7 @@
             <sparkle:version>1.1.3</sparkle:version>
             <sparkle:shortVersionString>v1.1.3-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.1.3-beta</h3>
                 <h4>Features</h4>
@@ -260,6 +306,7 @@
             <sparkle:version>1.1.2</sparkle:version>
             <sparkle:shortVersionString>v1.1.2-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.1.2-beta</h3>
                 <h4>Features</h4>
@@ -286,6 +333,7 @@
             <sparkle:version>1.1.1</sparkle:version>
             <sparkle:shortVersionString>v1.1.1-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.1.1-beta</h3>
                 <h4>Bug Fixes</h4>
@@ -306,6 +354,7 @@
             <sparkle:version>1.1.0</sparkle:version>
             <sparkle:shortVersionString>v1.1.0-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.1.0-beta</h3>
                 <h4>Features</h4>
@@ -330,6 +379,7 @@
             <sparkle:version>1.0.1</sparkle:version>
             <sparkle:shortVersionString>v1.0.1-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.0.1-beta</h3>
                 <h4>Bug Fixes</h4>
@@ -350,6 +400,7 @@
             <sparkle:version>1.0.0</sparkle:version>
             <sparkle:shortVersionString>v1.0.0-beta</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:channel>beta</sparkle:channel>
             <description><![CDATA[
                 <h3>Changes in Overview v1.0.0-beta</h3>
                 <h4>Features</h4>
