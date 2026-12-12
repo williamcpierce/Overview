@@ -13,6 +13,9 @@ import SwiftUI
 final class OnboardingCoordinator: ObservableObject {
     // Dependencies
     private let logger = AppLogger.interface
+    private let isAccessibilityGranted: () -> Bool
+    private let canListWindows: () async -> Bool
+    private let askForScreenRecording: () -> Void
 
     // Actions
     /// Told whether both permissions are granted, whenever either is checked.
@@ -25,11 +28,30 @@ final class OnboardingCoordinator: ObservableObject {
     /// Screen Recording is checked by listing windows, which can itself prompt,
     /// so only once it has been asked for. Accessibility is checked from the start.
     private var isCheckingScreenRecording = false
+    /// Listing windows can wait a long time, for instance while macOS's Screen
+    /// Recording prompt is open, so only one check is made at a time.
+    private var isListingWindows = false
     private var hasRequestedAccessibility = false
 
     // Published State
     @Published var screenRecordingPermission: PermissionStatus = .denied
     @Published var accessibilityPermission: PermissionStatus = .denied
+
+    /// The parameters let tests stand in for macOS, so that no prompt appears.
+    init(
+        isAccessibilityGranted: @escaping () -> Bool = { AccessibilityPermission.isGranted },
+        canListWindows: @escaping () async -> Bool = OnboardingCoordinator.canListWindows,
+        askForScreenRecording: @escaping () -> Void = { CGRequestScreenCaptureAccess() }
+    ) {
+        self.isAccessibilityGranted = isAccessibilityGranted
+        self.canListWindows = canListWindows
+        self.askForScreenRecording = askForScreenRecording
+    }
+
+    /// Screen Recording is granted when ScreenCaptureKit will list windows.
+    nonisolated static func canListWindows() async -> Bool {
+        (try? await SCShareableContent.current) != nil
+    }
 
     var hasAllPermissions: Bool {
         screenRecordingPermission == .granted && accessibilityPermission == .granted
@@ -42,7 +64,7 @@ final class OnboardingCoordinator: ObservableObject {
         if CGPreflightScreenCaptureAccess() {
             screenRecordingPermission = .granted
         }
-        accessibilityPermission = AccessibilityPermission.isGranted ? .granted : .denied
+        accessibilityPermission = isAccessibilityGranted() ? .granted : .denied
         startPermissionMonitoring()
 
         await withCheckedContinuation { continuation in
@@ -93,27 +115,15 @@ final class OnboardingCoordinator: ObservableObject {
 
         // Asks macOS to show its prompt and add Overview to the Screen Recording
         // list. Querying shareable content alone does not reliably do either.
-        CGRequestScreenCaptureAccess()
-
-        Task {
-            do {
-                _ = try await SCShareableContent.current
-                screenRecordingPermission = .granted
-                logger.info("Screen recording permission granted after request")
-            } catch {
-                screenRecordingPermission = .denied
-                logger.info(
-                    "Screen recording permission denied after request: \(error.localizedDescription)"
-                )
-            }
-        }
+        askForScreenRecording()
+        checkScreenRecording()
     }
 
     func requestAccessibilityPermission() {
         logger.debug("Requesting Accessibility permission")
         startPermissionMonitoring()
 
-        if AccessibilityPermission.isGranted {
+        if isAccessibilityGranted() {
             accessibilityPermission = .granted
         } else if hasRequestedAccessibility {
             // macOS prompts only the first time, so after that go to the list itself.
@@ -158,12 +168,12 @@ final class OnboardingCoordinator: ObservableObject {
     private func startPermissionMonitoring() {
         guard permissionCheckTimer == nil else { return }
 
-        permissionCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) {
-            [weak self] _ in
-            Task { @MainActor [weak self] in
-                await self?.checkPermissions()
-            }
+        // In the common modes, so that checks go on while a control is tracking.
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.checkPermissions() }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        permissionCheckTimer = timer
     }
 
     private func stopPermissionMonitoring() {
@@ -172,27 +182,39 @@ final class OnboardingCoordinator: ObservableObject {
     }
 
     /// Runs twice a second while the setup window waits, so it logs only changes.
-    private func checkPermissions() async {
-        if isCheckingScreenRecording {
-            let previous = screenRecordingPermission
-            do {
-                _ = try await SCShareableContent.current
-                screenRecordingPermission = .granted
-            } catch {
-                screenRecordingPermission = .denied
-            }
-            if screenRecordingPermission != previous {
-                logger.info("Screen recording permission is now \(screenRecordingPermission)")
-            }
-        }
-
-        let accessibility: PermissionStatus =
-            AccessibilityPermission.isGranted ? .granted : .denied
+    /// Accessibility is read every time, without waiting for the Screen Recording
+    /// check: macOS can hold that one back, and Accessibility granted meanwhile
+    /// would otherwise not show until Overview was opened again.
+    private func checkPermissions() {
+        let accessibility: PermissionStatus = isAccessibilityGranted() ? .granted : .denied
         if accessibilityPermission != accessibility {
             accessibilityPermission = accessibility
             logger.info("Accessibility permission is now \(accessibility)")
         }
+        reportPermissionStatus()
 
+        if isCheckingScreenRecording {
+            checkScreenRecording()
+        }
+    }
+
+    /// Lists windows in the background, unless a check is already under way.
+    private func checkScreenRecording() {
+        guard !isListingWindows else { return }
+        isListingWindows = true
+
+        Task {
+            let screenRecording: PermissionStatus = await canListWindows() ? .granted : .denied
+            isListingWindows = false
+            if screenRecordingPermission != screenRecording {
+                screenRecordingPermission = screenRecording
+                logger.info("Screen recording permission is now \(screenRecording)")
+            }
+            reportPermissionStatus()
+        }
+    }
+
+    private func reportPermissionStatus() {
         onPermissionStatusChanged?(hasAllPermissions)
 
         if hasAllPermissions {
