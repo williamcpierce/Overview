@@ -20,12 +20,13 @@ struct TitleOverlay: View {
     @Default(.sourceTitleAtTop) private var sourceTitleAtTop
     @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
+    @Default(.sourceTitleTrimmedPrefixes) private var sourceTitleTrimmedPrefixes
 
     var body: some View {
         if sourceTitleEnabled,
             let title = Self.title(
                 ofType: sourceTitleType, applicationTitle: applicationTitle,
-                windowTitle: windowTitle)
+                windowTitle: windowTitle, trimmedPrefixes: sourceTitleTrimmedPrefixes)
         {
             titleContainer(for: title)
         }
@@ -33,18 +34,39 @@ struct TitleOverlay: View {
 
     // MARK: - Title Text
 
-    /// The text to show for the chosen title type, or nil if there is none.
-    static func title(ofType type: TitleType, applicationTitle: String?, windowTitle: String?)
-        -> String?
-    {
+    /// The text to show for the chosen title type, with the listed prefixes removed
+    /// from the window title, or nil if there is none.
+    static func title(
+        ofType type: TitleType, applicationTitle: String?, windowTitle: String?,
+        trimmedPrefixes: [String] = []
+    ) -> String? {
         let title: String?
         switch type {
-        case .windowTitle: title = windowTitle
-        case .appName: title = applicationTitle
+        case .windowTitle:
+            title = windowTitle.map { trimmed($0, prefixes: trimmedPrefixes) }
+        case .appName:
+            title = applicationTitle
         case .fullTitle:
-            title = fullTitle(applicationTitle: applicationTitle, windowTitle: windowTitle)
+            title = fullTitle(
+                applicationTitle: applicationTitle,
+                windowTitle: windowTitle.map { trimmed($0, prefixes: trimmedPrefixes) })
         }
         return title?.isEmpty == false ? title : nil
+    }
+
+    /// Some clients repeat the same prefix on every window, like EVE Online's
+    /// "EVE - <character>", and a stack of previews then shows it on each title.
+    /// The longest matching prefix is removed from the start; a title that is only
+    /// a prefix stays as it is.
+    static func trimmed(_ title: String, prefixes: [String]) -> String {
+        guard
+            let prefix =
+                prefixes
+                .filter({ title.hasPrefix($0) })
+                .max(by: { $0.count < $1.count }),
+            !title.dropFirst(prefix.count).isEmpty
+        else { return title }
+        return String(title.dropFirst(prefix.count))
     }
 
     /// The application's name and the window's title, or whichever there is.

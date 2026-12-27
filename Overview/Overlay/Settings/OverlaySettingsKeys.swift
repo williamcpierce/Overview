@@ -31,6 +31,8 @@ extension Defaults.Keys {
     static let sourceTitleAtTop = Key<Bool>("windowTitleLocation", default: true)
     static let sourceTitleType = Key<TitleType>("sourceTitleType", default: .windowTitle)
     static let sourceTitleAlignment = Key<TitleAlignment>("sourceTitleAlignment", default: .left)
+    /// Prefixes removed from the start of the window title shown on a preview.
+    static let sourceTitleTrimmedPrefixes = Key<[String]>("sourceTitleTrimmedPrefixes", default: [])
 }
 
 enum TitleAlignment: String, CaseIterable, Defaults.Serializable {

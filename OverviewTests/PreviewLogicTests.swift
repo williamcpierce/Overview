@@ -76,6 +76,57 @@ final class TitleOverlayTests: XCTestCase {
         XCTAssertNil(
             TitleOverlay.title(ofType: .fullTitle, applicationTitle: nil, windowTitle: nil))
     }
+
+    /// Some clients repeat the same prefix on every window, like EVE Online's
+    /// "EVE - <character>"; the repeated prefix is noise on a stack of previews.
+    func testAListedPrefixIsTrimmedFromTheWindowTitle() {
+        XCTAssertEqual(
+            TitleOverlay.title(
+                ofType: .windowTitle, applicationTitle: nil, windowTitle: "EVE - Eveokado",
+                trimmedPrefixes: ["EVE - "]),
+            "Eveokado")
+    }
+
+    func testTheLongestMatchingPrefixIsTrimmed() {
+        XCTAssertEqual(
+            TitleOverlay.trimmed("EVE - Eveokado", prefixes: ["E", "EVE - "]),
+            "Eveokado")
+    }
+
+    func testAWindowWithoutAListedPrefixIsUntouched() {
+        XCTAssertEqual(
+            TitleOverlay.title(
+                ofType: .windowTitle, applicationTitle: nil, windowTitle: "Meeting Notes",
+                trimmedPrefixes: ["EVE - "]),
+            "Meeting Notes")
+    }
+
+    func testATitleThatIsOnlyAPrefixKeepsItsText() {
+        XCTAssertEqual(TitleOverlay.trimmed("EVE - ", prefixes: ["EVE - "]), "EVE - ")
+    }
+
+    func testNoListedPrefixesLeavesTheTitleAsItIs() {
+        XCTAssertEqual(
+            TitleOverlay.title(
+                ofType: .windowTitle, applicationTitle: nil, windowTitle: "EVE - Eveokado"),
+            "EVE - Eveokado")
+    }
+
+    func testTheApplicationTitleIsNotTrimmed() {
+        XCTAssertEqual(
+            TitleOverlay.title(
+                ofType: .appName, applicationTitle: "EVE - Eveokado", windowTitle: nil,
+                trimmedPrefixes: ["EVE - "]),
+            "EVE - Eveokado")
+    }
+
+    func testTheWindowTitleIsAlsoTrimmedWhenBothTitlesAreShown() {
+        XCTAssertEqual(
+            TitleOverlay.title(
+                ofType: .fullTitle, applicationTitle: "EVE Online", windowTitle: "EVE - Eveokado",
+                trimmedPrefixes: ["EVE - "]),
+            "EVE Online: Eveokado")
+    }
 }
 
 /// The menu bar icon shows whether previews are hidden or being edited.

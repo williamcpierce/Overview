@@ -22,8 +22,9 @@ extension Defaults.Keys {
         focusBorderEnabled.name, focusBorderWidth.name, focusBorderColor.name,
         sourceIconEnabled.name, sourceTitleEnabled.name, sourceTitleFontSize.name,
         sourceTitleBackgroundOpacity.name, sourceTitleAtTop.name, sourceTitleAlignment.name,
-        sourceTitleType.name, audioMeterEnabled.name, audioMeterColor.name,
-        audioMeterHold.name, audioMeterSize.name, audioMeterBackgroundOpacity.name,
+        sourceTitleType.name, sourceTitleTrimmedPrefixes.name, audioMeterEnabled.name,
+        audioMeterColor.name, audioMeterHold.name, audioMeterSize.name,
+        audioMeterBackgroundOpacity.name,
         // Capture
         captureFrameRate.name, slowHiddenPreviews.name, closeOnCaptureStop.name,
         groupSourcesByApplication.name, filterMode.name, appFilterNames.name,

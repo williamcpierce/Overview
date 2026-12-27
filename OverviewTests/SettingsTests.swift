@@ -91,6 +91,7 @@ final class SettingsTests: OverviewTestCase {
         Defaults[.sourceTitleAtTop] = false
         Defaults[.sourceTitleAlignment] = .right
         Defaults[.sourceTitleType] = .appName
+        Defaults[.sourceTitleTrimmedPrefixes] = ["EVE - "]
         Defaults[.launchLayoutUUID] = UUID()
         Defaults[.closeWindowsOnApply] = false
         Defaults[.captureFrameRate] = 60
