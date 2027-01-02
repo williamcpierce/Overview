@@ -7,6 +7,9 @@ import Defaults
 import SwiftUI
 
 struct OverlaySettingsTab: View {
+    // Private State
+    @State private var newPrefix: String = ""
+
     // Focus Border Settings
     @Default(.focusBorderEnabled) private var focusBorderEnabled
     @Default(.focusBorderWidth) private var focusBorderWidth
@@ -19,6 +22,7 @@ struct OverlaySettingsTab: View {
     @Default(.sourceTitleAtTop) private var sourceTitleAtTop
     @Default(.sourceTitleAlignment) private var sourceTitleAlignment
     @Default(.sourceTitleType) private var sourceTitleType
+    @Default(.sourceTitleTrimmedPrefixes) private var sourceTitleTrimmedPrefixes
 
     // Application Icon Settings
     @Default(.sourceIconEnabled) private var sourceIconEnabled
@@ -52,6 +56,20 @@ struct OverlaySettingsTab: View {
                         Text("Both").tag(TitleType.fullTitle)
                     }
                     .pickerStyle(.menu)
+
+                    if sourceTitleType != .appName {
+                        SettingsSubsection(title: "Trimmed Prefixes") {
+                            Text(Self.trimmedPrefixesSummary)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        trimmedPrefixRows
+                        SettingsList.AddRow(
+                            placeholder: "Start of a window title, such as EVE -", text: $newPrefix,
+                            canAdd: Self.canAdd(newPrefix, to: sourceTitleTrimmedPrefixes),
+                            add: addPrefix)
+                    }
 
                     SettingsSubsection(title: "Position") {
                         segmentedRow("Edge", selection: $sourceTitleAtTop) {
@@ -100,6 +118,40 @@ struct OverlaySettingsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// What trimmed prefixes do, in words.
+    private static let trimmedPrefixesSummary =
+        "Removed from the start of the window title. Use it when a client repeats the same prefix on every window, like EVE Online's \"EVE -\"."
+
+    /// Whether an entry can be added: not blank, and not already in the list.
+    static func canAdd(_ entry: String, to list: [String]) -> Bool {
+        let trimmed = entry.trimmingCharacters(in: .whitespaces)
+        return !trimmed.isEmpty && !list.contains(trimmed)
+    }
+
+    @ViewBuilder
+    private var trimmedPrefixRows: some View {
+        if sourceTitleTrimmedPrefixes.isEmpty {
+            SettingsList.EmptyRow(text: "No prefixes")
+        }
+        ForEach(sourceTitleTrimmedPrefixes, id: \.self) { prefix in
+            HStack {
+                Text(prefix)
+                    .lineLimit(1)
+                    .help(prefix)
+                Spacer()
+                SettingsList.RemoveButton {
+                    sourceTitleTrimmedPrefixes.removeAll { $0 == prefix }
+                }
+            }
+        }
+    }
+
+    private func addPrefix() {
+        guard Self.canAdd(newPrefix, to: sourceTitleTrimmedPrefixes) else { return }
+        sourceTitleTrimmedPrefixes.append(newPrefix.trimmingCharacters(in: .whitespaces))
+        newPrefix = ""
     }
 
     /// A plain row: `LabeledContent` sets the label above the swatch.

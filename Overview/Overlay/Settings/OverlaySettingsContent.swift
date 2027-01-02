@@ -42,6 +42,11 @@ extension InfoPopoverContent {
                 text: "The window's title, its application's name, or both."
             ),
             Section(
+                title: "Trimmed Prefixes",
+                text:
+                    "Text removed from the start of window titles, with any spaces after it. With \"EVE -\" in the list, \"EVE - Name\" is shown as \"Name\". If several match, the longest is removed. A title that is nothing but the prefix is shown whole. Application names are not changed, and the list is hidden while only they are shown."
+            ),
+            Section(
                 title: "Position",
                 text:
                     "The edge of the preview the title is on, top or bottom, and its alignment there: left, center or right."
