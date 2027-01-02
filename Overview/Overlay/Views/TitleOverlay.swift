@@ -56,17 +56,18 @@ struct TitleOverlay: View {
 
     /// Some clients repeat the same prefix on every window, like EVE Online's
     /// "EVE - <character>", and a stack of previews then shows it on each title.
-    /// The longest matching prefix is removed from the start; a title that is only
-    /// a prefix stays as it is.
+    /// The longest matching prefix is removed from the start, with any spaces after
+    /// it, since Settings stores a prefix without the ones at its end. A title that
+    /// is only a prefix stays as it is.
     static func trimmed(_ title: String, prefixes: [String]) -> String {
         guard
             let prefix =
                 prefixes
                 .filter({ title.hasPrefix($0) })
-                .max(by: { $0.count < $1.count }),
-            !title.dropFirst(prefix.count).isEmpty
+                .max(by: { $0.count < $1.count })
         else { return title }
-        return String(title.dropFirst(prefix.count))
+        let rest = title.dropFirst(prefix.count).drop(while: \.isWhitespace)
+        return rest.isEmpty ? title : String(rest)
     }
 
     /// The application's name and the window's title, or whichever there is.

@@ -57,15 +57,16 @@ struct OverlaySettingsTab: View {
                     }
                     .pickerStyle(.menu)
 
-                    SettingsSubsection(title: "Trimmed Prefixes") {
-                        Text(Self.trimmedPrefixesSummary)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-
+                    if sourceTitleType != .appName {
+                        SettingsSubsection(title: "Trimmed Prefixes") {
+                            Text(Self.trimmedPrefixesSummary)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         trimmedPrefixRows
                         SettingsList.AddRow(
-                            placeholder: "Prefix to trim, e.g. \"EVE - \"", text: $newPrefix,
+                            placeholder: "Start of a window title, such as EVE -", text: $newPrefix,
                             canAdd: Self.canAdd(newPrefix, to: sourceTitleTrimmedPrefixes),
                             add: addPrefix)
                     }
@@ -121,7 +122,7 @@ struct OverlaySettingsTab: View {
 
     /// What trimmed prefixes do, in words.
     private static let trimmedPrefixesSummary =
-        "Removed from the start of the window title. Use it when a client repeats the same prefix on every window, like EVE Online's \"EVE - \"."
+        "Removed from the start of the window title. Use it when a client repeats the same prefix on every window, like EVE Online's \"EVE -\"."
 
     /// Whether an entry can be added: not blank, and not already in the list.
     static func canAdd(_ entry: String, to list: [String]) -> Bool {

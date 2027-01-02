@@ -67,7 +67,8 @@ Every settings section has an info button explaining each of its options.
     previews of inactive applications or of the focused window
 -   **Overlays:** focus border; audio meter for the sound each source's
     application plays, which keeps showing who made a sound until you switch to
-    it; title with what to show, position and style;
+    it; title with what to show, prefixes to trim from window titles, position and
+    style;
     application icon
 -   **Capture:** frame rate (down to 0 FPS, which pauses capture and blanks the preview, keeping its overlays and, if on, the audio meter's sound), 1 FPS while hidden, closing a preview when its
     capture stops; grouping the source list by application, and a blocklist or

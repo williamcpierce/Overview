@@ -87,6 +87,18 @@ final class TitleOverlayTests: XCTestCase {
             "Eveokado")
     }
 
+    /// Settings stores a prefix without the spaces at its end.
+    func testSpacesAfterAPrefixAreTrimmedToo() {
+        func title(_ type: TitleType) -> String? {
+            TitleOverlay.title(
+                ofType: type, applicationTitle: "EVE Online", windowTitle: "EVE - Eveokado",
+                trimmedPrefixes: ["EVE -"])
+        }
+
+        XCTAssertEqual(title(.windowTitle), "Eveokado")
+        XCTAssertEqual(title(.fullTitle), "EVE Online: Eveokado")
+    }
+
     func testTheLongestMatchingPrefixIsTrimmed() {
         XCTAssertEqual(
             TitleOverlay.trimmed("EVE - Eveokado", prefixes: ["E", "EVE - "]),
@@ -103,6 +115,7 @@ final class TitleOverlayTests: XCTestCase {
 
     func testATitleThatIsOnlyAPrefixKeepsItsText() {
         XCTAssertEqual(TitleOverlay.trimmed("EVE - ", prefixes: ["EVE - "]), "EVE - ")
+        XCTAssertEqual(TitleOverlay.trimmed("EVE - ", prefixes: ["EVE -"]), "EVE - ")
     }
 
     func testNoListedPrefixesLeavesTheTitleAsItIs() {
